@@ -102,6 +102,8 @@ pub enum Helper {
     /// Tests and development: actions are only logged.
     DryRun,
     Error,
+    /// This system has no way to block sites yet (macOS and Windows, D32).
+    Unsupported,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

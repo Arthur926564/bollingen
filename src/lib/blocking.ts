@@ -40,6 +40,8 @@ export function helperSentence(e: Enforcement): string {
       return "Site blocking is in use by another account on this computer. Apps are blocked either way.";
     case "error":
       return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+    case "unsupported":
+      return "Blocking works on Linux only for now.";
   }
 }
 
