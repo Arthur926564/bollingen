@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { NewSession } from "../../bindings/NewSession";
 import { SESSION_PRESETS } from "../../lib/session";
 import { ErrorNote } from "../Page";
+import { keyLabel } from "../../lib/platform";
 
 export function StartForm({
   defaultMinutes,
@@ -116,7 +117,7 @@ export function StartForm({
           Start session
         </button>
         <span className="text-muted text-sm">
-          <kbd>Ctrl</kbd> <kbd>Enter</kbd>
+          <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
         </span>
       </div>
     </form>

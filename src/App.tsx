@@ -17,6 +17,7 @@ import { ShutdownView } from "./views/ShutdownView";
 import { PlanView } from "./views/PlanView";
 import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
+import { keyLabel } from "./lib/platform";
 
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
@@ -95,7 +96,7 @@ export function App() {
             }}
           >
             {item.label}
-            <kbd aria-hidden title={`${i + 1} or Alt+${i + 1}`}>
+            <kbd aria-hidden title={`${i + 1} or ${keyLabel("Alt")}+${i + 1}`}>
               {i + 1}
             </kbd>
           </button>

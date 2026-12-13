@@ -12,6 +12,7 @@ import { formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { keyLabel } from "../lib/platform";
 
 export function ReviewView() {
   const data = useQuery(api.review);
@@ -148,7 +149,7 @@ function Review({ data }: { data: ReviewData }) {
           </button>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
-            Next <kbd>Ctrl</kbd> <kbd>Enter</kbd>
+            Next <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
           </button>
         )}
       </div>
