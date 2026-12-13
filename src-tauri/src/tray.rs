@@ -145,6 +145,31 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     if let Some(icon) = icon {
         builder = builder.icon(icon);
     }
+    // macOS menu bar: a template image, which the system tints for light and dark bars.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder
+            .icon(tauri::include_image!("icons/tray-template.png"))
+            .icon_as_template(true);
+    }
+    // Windows: a left click opens the app, as other tray apps do; the menu is a right click.
+    // (Linux trays send no clicks; macOS shows the menu on any click.)
+    #[cfg(windows)]
+    {
+        use tauri::tray::{MouseButton, MouseButtonState, TrayIconEvent};
+        builder = builder
+            .show_menu_on_left_click(false)
+            .on_tray_icon_event(|tray, event| {
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } = event
+                {
+                    actions::show_window(tray.app_handle());
+                }
+            });
+    }
     builder.build(app)?;
     *app.state::<TrayMenu>().0.lock().unwrap() = Some(None);
     refresh(app);
