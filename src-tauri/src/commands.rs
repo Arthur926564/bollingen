@@ -735,11 +735,12 @@ const RELEASES_URL: &str = "https://github.com/Arthur926564/bollingen/releases";
 /// network requests itself; on Linux the package manager brings new versions.
 #[tauri::command]
 pub fn open_releases() -> CommandResult<()> {
-    let program = if cfg!(target_os = "macos") {
-        "open"
+    // Full paths, not whatever PATH finds; never through a shell or `cmd /c start`.
+    let program: PathBuf = if cfg!(target_os = "macos") {
+        "/usr/bin/open".into()
     } else if cfg!(windows) {
-        // Hands the address to the default browser; never through `cmd /c start`.
-        "explorer.exe"
+        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+        PathBuf::from(root).join("explorer.exe")
     } else {
         return Err(
             bollingen_core::Error::conflict("Your package manager brings new versions.").into(),
@@ -749,8 +750,16 @@ pub fn open_releases() -> CommandResult<()> {
         .arg(RELEASES_URL)
         .spawn()
         .map_err(io_err)?;
-    // Reap it; explorer.exe exits with 1 even when it worked, so the status says nothing.
-    std::thread::spawn(move || child.wait());
+    if cfg!(target_os = "macos") {
+        // `open` returns at once, and its status means something (no browser, say).
+        let status = child.wait().map_err(io_err)?;
+        if !status.success() {
+            return Err(io_err(format!("open failed ({status}).")));
+        }
+    } else {
+        // Reap it later: explorer.exe exits with 1 even when it worked.
+        std::thread::spawn(move || child.wait());
+    }
     Ok(())
 }
 
