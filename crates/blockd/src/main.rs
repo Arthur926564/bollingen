@@ -1,11 +1,11 @@
-//! Usage: cloister-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
+//! Usage: bollingen-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
 //! `--clear` removes the managed section and exits (used by systemd ExecStopPost).
 
 use std::process::ExitCode;
 
 #[cfg(not(target_os = "linux"))]
 fn main() -> ExitCode {
-    eprintln!("cloister-blockd: runs on Linux only");
+    eprintln!("bollingen-blockd: runs on Linux only");
     ExitCode::FAILURE
 }
 
@@ -13,8 +13,8 @@ fn main() -> ExitCode {
 fn main() -> ExitCode {
     use std::path::PathBuf;
 
+    use bollingen_blockd::{clear_hosts, Config, Daemon};
     use bollingen_blockproto::DEFAULT_SOCKET;
-    use cloister_blockd::{clear_hosts, Config, Daemon};
 
     let mut config = Config {
         hosts: PathBuf::from("/etc/hosts"),
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
             other => Err(format!("unknown argument {other}")),
         };
         if let Err(e) = parsed {
-            eprintln!("cloister-blockd: {e}");
+            eprintln!("bollingen-blockd: {e}");
             return ExitCode::from(2);
         }
     }
@@ -48,7 +48,7 @@ fn main() -> ExitCode {
         return match clear_hosts(&config.hosts) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("cloister-blockd: {e}");
+                eprintln!("bollingen-blockd: {e}");
                 ExitCode::FAILURE
             }
         };
@@ -60,7 +60,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cloister-blockd: {e}");
+            eprintln!("bollingen-blockd: {e}");
             ExitCode::FAILURE
         }
     }

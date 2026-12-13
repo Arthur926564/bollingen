@@ -5,8 +5,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
+use bollingen_blockd::{Config, Daemon};
 use bollingen_blockproto::{Request, Response, BEGIN};
-use cloister_blockd::{Config, Daemon};
 
 const ORIGINAL: &str = "127.0.0.1 localhost\n::1 localhost\n";
 

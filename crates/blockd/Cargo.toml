@@ -1,5 +1,5 @@
 [package]
-name = "cloister-blockd"
+name = "bollingen-blockd"
 description = "Root helper that blocks sites in /etc/hosts under a lease"
 version.workspace = true
 edition.workspace = true

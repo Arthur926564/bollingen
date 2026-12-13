@@ -1,5 +1,5 @@
 //! Enforcing the blocklist. Two interfaces, each with a real and a dry-run implementation:
-//! - `SiteBlocker`: the `cloister-blockd` helper (hosts file under a lease), or a log.
+//! - `SiteBlocker`: the `bollingen-blockd` helper (hosts file under a lease), or a log.
 //! - `AppStopper`: SIGTERM to matching processes of this user, or a log.
 //!
 //! The real ones are Linux only (`linux.rs`); macOS and Windows get `Unsupported` (D32).

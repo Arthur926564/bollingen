@@ -11,7 +11,7 @@ makedepends=('rust' 'cargo' 'nodejs' 'npm' 'git')
 # The app was called Deep Work (package `deepwork`) until 0.1.0 (D26).
 conflicts=('deepwork')
 replaces=('deepwork')
-optdepends=('systemd: run the site-blocking helper (cloister-blockd@UID.service)')
+optdepends=('systemd: run the site-blocking helper (bollingen-blockd@UID.service)')
 options=('!lto' '!debug')
 source=()
 
@@ -31,21 +31,21 @@ build() {
   export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/usr/src/$pkgname"
   npm ci --no-audit --no-fund
   npx tauri build --no-bundle
-  cargo build --release --locked -p cloister-blockd
+  cargo build --release --locked -p bollingen-blockd
 }
 
 check() {
   cd "$srcdir/$pkgname"
   export CARGO_TARGET_DIR="$srcdir/target"
-  cargo test --release --locked -p bollingen-core -p bollingen-blockproto -p cloister-blockd
+  cargo test --release --locked -p bollingen-core -p bollingen-blockproto -p bollingen-blockd
 }
 
 package() {
   cd "$srcdir/$pkgname"
   install -Dm755 "$srcdir/target/release/cloister" "$pkgdir/usr/bin/cloister"
-  install -Dm755 "$srcdir/target/release/cloister-blockd" "$pkgdir/usr/bin/cloister-blockd"
-  install -Dm644 packaging/cloister-blockd@.service \
-    "$pkgdir/usr/lib/systemd/system/cloister-blockd@.service"
+  install -Dm755 "$srcdir/target/release/bollingen-blockd" "$pkgdir/usr/bin/bollingen-blockd"
+  install -Dm644 packaging/bollingen-blockd@.service \
+    "$pkgdir/usr/lib/systemd/system/bollingen-blockd@.service"
   install -Dm644 packaging/cloister.desktop "$pkgdir/usr/share/applications/cloister.desktop"
   install -Dm644 src-tauri/icons/32x32.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/cloister.png"
   install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/cloister.png"

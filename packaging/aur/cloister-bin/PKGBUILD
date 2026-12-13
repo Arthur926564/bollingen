@@ -10,7 +10,7 @@ license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'glib2' 'cairo' 'gdk-pixbuf2' 'dbus' 'glibc' 'libgcc'
          'hicolor-icon-theme'
          'libayatana-appindicator') # loaded at run time for the tray icon
-optdepends=('systemd: run the site-blocking helper (cloister-blockd@UID.service)')
+optdepends=('systemd: run the site-blocking helper (bollingen-blockd@UID.service)')
 provides=('cloister')
 # The app was called Deep Work (package `deepwork`) until 0.1.0.
 conflicts=('cloister' 'deepwork')
@@ -26,5 +26,5 @@ package() {
     mv "$pkgdir/usr/share/icons/hicolor/256x256@2" "$pkgdir/usr/share/icons/hicolor/256x256"
   fi
   chmod -R u=rwX,go=rX "$pkgdir/usr"
-  chmod 755 "$pkgdir/usr/bin/cloister" "$pkgdir/usr/bin/cloister-blockd"
+  chmod 755 "$pkgdir/usr/bin/cloister" "$pkgdir/usr/bin/bollingen-blockd"
 }

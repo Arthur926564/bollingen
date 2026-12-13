@@ -311,6 +311,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bollingen-blockd"
+version = "0.1.0"
+dependencies = [
+ "bollingen-blockproto",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "bollingen-blockproto"
 version = "0.1.0"
 dependencies = [
@@ -556,15 +565,6 @@ dependencies = [
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
  "zbus 5.19.0",
-]
-
-[[package]]
-name = "cloister-blockd"
-version = "0.1.0"
-dependencies = [
- "bollingen-blockproto",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]

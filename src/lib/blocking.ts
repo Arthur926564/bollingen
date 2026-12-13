@@ -45,8 +45,8 @@ export function helperSentence(e: Enforcement): string {
   }
 }
 
-export const ENABLE_COMMAND = "sudo systemctl enable --now cloister-blockd@$(id -u).service";
-export const LOG_COMMAND = "journalctl -u cloister-blockd@$(id -u).service";
+export const ENABLE_COMMAND = "sudo systemctl enable --now bollingen-blockd@$(id -u).service";
+export const LOG_COMMAND = "journalctl -u bollingen-blockd@$(id -u).service";
 
 /** After "Turn on site blocking" failed: what to try next, by the error's kind. */
 export function turnOnNext(kind: string | undefined): { hint: string; command: string } | null {

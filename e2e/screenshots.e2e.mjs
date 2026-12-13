@@ -151,7 +151,7 @@ test("README screenshots", async () => {
   writeFileSync(hosts, "127.0.0.1 localhost\n");
   const socket = join(process.env.E2E_TMP, "blockd.sock");
   const daemon = spawn(
-    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
+    resolve(import.meta.dirname, "../target/release/bollingen-blockd"),
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );

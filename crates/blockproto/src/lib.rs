@@ -1,19 +1,25 @@
-//! Shared by the app and `cloister-blockd`: what a valid blocked name is, how the hosts
+//! Shared by the app and `bollingen-blockd`: what a valid blocked name is, how the hosts
 //! section looks, and the request/response protocol (one JSON object per line).
 
 use serde::{Deserialize, Serialize};
 
-pub const BEGIN: &str = "# BEGIN cloister-blockd (managed, do not edit)";
-pub const END: &str = "# END cloister-blockd";
-/// The markers used before the app was renamed (D26). A section between them is ours too:
-/// stripping it lets the new helper clear a block the old one left behind.
-const LEGACY: [(&str, &str); 1] = [(
-    "# BEGIN deepwork-blockd (managed, do not edit)",
-    "# END deepwork-blockd",
-)];
+pub const BEGIN: &str = "# BEGIN bollingen-blockd (managed, do not edit)";
+pub const END: &str = "# END bollingen-blockd";
+/// The markers used under the app's earlier names (Deep Work, D26; Cloister, D33). A section
+/// between them is ours too: stripping it lets the new helper clear a block an old one left.
+const LEGACY: [(&str, &str); 2] = [
+    (
+        "# BEGIN deepwork-blockd (managed, do not edit)",
+        "# END deepwork-blockd",
+    ),
+    (
+        "# BEGIN cloister-blockd (managed, do not edit)",
+        "# END cloister-blockd",
+    ),
+];
 pub const MAX_DOMAINS: usize = 2000;
 pub const MAX_LEASE_SECS: u64 = 300;
-pub const DEFAULT_SOCKET: &str = "/run/cloister-blockd/blockd.sock";
+pub const DEFAULT_SOCKET: &str = "/run/bollingen-blockd/blockd.sock";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -197,16 +203,18 @@ mod tests {
     }
 
     #[test]
-    fn strips_the_section_left_by_the_old_helper() {
+    fn strips_the_sections_left_by_the_old_helpers() {
         let original = "127.0.0.1 localhost\n";
-        let legacy = format!(
-            "{original}\n# BEGIN deepwork-blockd (managed, do not edit)\n0.0.0.0 a.com\n\
-             :: a.com\n# END deepwork-blockd\n"
-        );
-        assert_eq!(strip_section(&legacy), original);
-        let both = render(&legacy, &["b.com".into()]);
-        assert!(!both.contains("deepwork") && both.contains("0.0.0.0 b.com"));
-        assert_eq!(render(&both, &[]), original);
+        for old in ["deepwork-blockd", "cloister-blockd"] {
+            let legacy = format!(
+                "{original}\n# BEGIN {old} (managed, do not edit)\n0.0.0.0 a.com\n\
+                 :: a.com\n# END {old}\n"
+            );
+            assert_eq!(strip_section(&legacy), original);
+            let both = render(&legacy, &["b.com".into()]);
+            assert!(!both.contains(old) && both.contains("0.0.0.0 b.com"));
+            assert_eq!(render(&both, &[]), original);
+        }
     }
 
     #[test]

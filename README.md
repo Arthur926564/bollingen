@@ -60,12 +60,12 @@ use **Watch → Custom → Releases** on this page. To build it yourself, see
 ## Site blocking
 
 Blocking apps needs no setup: during a session, programs on your list are closed. Blocking
-websites needs a small helper, `cloister-blockd`, because only root can change `/etc/hosts`.
+websites needs a small helper, `bollingen-blockd`, because only root can change `/etc/hosts`.
 The .deb, .rpm and Arch packages include it. Turn it on once: press **Turn on site blocking**
 on the Blocking page and enter an administrator's password, or run
 
 ```sh
-sudo systemctl enable --now cloister-blockd@$(id -u).service
+sudo systemctl enable --now bollingen-blockd@$(id -u).service
 ```
 
 What the helper does, and doesn't:
@@ -75,10 +75,10 @@ What the helper does, and doesn't:
 - It clears its section when it stops, when it starts, and when the package is removed.
 - It is about 250 lines of Rust, runs under a hardened systemd unit, and talks only to your
   user through a socket only your user can open. Turn it off with
-  `sudo systemctl disable --now cloister-blockd@$(id -u).service`.
+  `sudo systemctl disable --now bollingen-blockd@$(id -u).service`.
 
 An already open tab may keep working for up to a minute (browser caches). AppImage users can
-install the helper from the release's `cloister-blockd_*.tar.gz`; see
+install the helper from the release's `bollingen-blockd_*.tar.gz`; see
 [packaging/README-blockd.md](packaging/README-blockd.md). The design and the alternatives
 considered are in [docs/blocking-research.md](docs/blocking-research.md).
 

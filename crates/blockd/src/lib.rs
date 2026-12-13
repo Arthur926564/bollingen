@@ -1,4 +1,4 @@
-//! `cloister-blockd`: keeps a section of the hosts file in sync with the app's request, but
+//! `bollingen-blockd`: keeps a section of the hosts file in sync with the app's request, but
 //! only while the app keeps renewing its lease. Started at boot, it first clears any section
 //! left behind, so a crash, power loss or uninstall never leaves sites blocked.
 //!
@@ -136,7 +136,7 @@ impl Daemon {
             b.domains.clear();
             b.until = None;
             if let Err(e) = clear_hosts(&self.config.hosts) {
-                eprintln!("cloister-blockd: could not clear hosts: {e}");
+                eprintln!("bollingen-blockd: could not clear hosts: {e}");
             }
             return true;
         }
@@ -185,10 +185,10 @@ impl Daemon {
             match stream {
                 Ok(s) => {
                     if let Err(e) = self.serve_one(s) {
-                        eprintln!("cloister-blockd: {e}");
+                        eprintln!("bollingen-blockd: {e}");
                     }
                 }
-                Err(e) => eprintln!("cloister-blockd: accept failed: {e}"),
+                Err(e) => eprintln!("bollingen-blockd: accept failed: {e}"),
             }
         }
         Ok(())

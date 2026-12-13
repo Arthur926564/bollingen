@@ -1,4 +1,4 @@
-//! Linux: the `cloister-blockd` helper (systemd unit, Unix socket, polkit) and SIGTERM.
+//! Linux: the `bollingen-blockd` helper (systemd unit, Unix socket, polkit) and SIGTERM.
 
 use std::ffi::OsStr;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
@@ -13,7 +13,7 @@ use bollingen_core::blocking::Helper;
 use super::{AppStopper, DryRun, EnableError, SiteBlocker};
 
 /// The helper's systemd unit, as the packages and packaging/README-blockd.md install it.
-const UNIT_FILE: &str = "cloister-blockd@.service";
+const UNIT_FILE: &str = "bollingen-blockd@.service";
 /// Where systemd looks for system units, local overrides first.
 const UNIT_DIRS: [&str; 5] = [
     "/etc/systemd/system",
@@ -25,7 +25,7 @@ const UNIT_DIRS: [&str; 5] = [
 /// Where `systemctl enable` puts its `*.wants` links for system units.
 const WANTS_DIRS: [&str; 2] = ["/etc/systemd/system", "/run/systemd/system"];
 
-/// Talks to `cloister-blockd` over its Unix socket.
+/// Talks to `bollingen-blockd` over its Unix socket.
 pub struct DaemonSites {
     socket: PathBuf,
     /// Where to look for the helper's unit when it doesn't answer. Empty unless this is the
@@ -201,7 +201,7 @@ fn enable_args(uid: u32) -> Vec<String> {
         "--no-reload".into(),
         "enable".into(),
         "--now".into(),
-        format!("cloister-blockd@{uid}.service"),
+        format!("bollingen-blockd@{uid}.service"),
     ]
 }
 
@@ -265,7 +265,7 @@ fn list_args() -> Vec<String> {
         "--plain",
         "--no-legend",
         "--full",
-        "cloister-blockd@*",
+        "bollingen-blockd@*",
     ]
     .map(String::from)
     .to_vec()
@@ -279,9 +279,9 @@ fn other_instance(list: &str, uid: u32) -> Option<String> {
         .map(str::to_string)
 }
 
-/// The uid of a `cloister-blockd@<uid>.service` name.
+/// The uid of a `bollingen-blockd@<uid>.service` name.
 fn instance_uid(name: &str) -> Option<u32> {
-    name.strip_prefix("cloister-blockd@")
+    name.strip_prefix("bollingen-blockd@")
         .and_then(|rest| rest.strip_suffix(".service"))
         .and_then(|id| id.parse().ok())
 }
@@ -417,14 +417,14 @@ mod tests {
         let socket = dir.0.join("blockd.sock");
 
         // Enabled for this account but not running (crashed, stopped): one click fixes it.
-        std::fs::write(wants.join(format!("cloister-blockd@{ME}.service")), "").unwrap();
+        std::fs::write(wants.join(format!("bollingen-blockd@{ME}.service")), "").unwrap();
         assert_eq!(
             sites(socket.clone(), vec![units.clone()]).helper(),
             Helper::Off
         );
 
         // Enabled for someone else: never offer to take it over.
-        std::fs::write(wants.join("cloister-blockd@1001.service"), "").unwrap();
+        std::fs::write(wants.join("bollingen-blockd@1001.service"), "").unwrap();
         assert_eq!(sites(socket, vec![units]).helper(), Helper::OtherUser);
     }
 
@@ -490,19 +490,19 @@ mod tests {
 
     #[test]
     fn a_helper_systemd_knows_for_another_account_blocks_the_click() {
-        let list = "cloister-blockd@1000.service loaded inactive dead Cloister site blocker\n\
-                    cloister-blockd@1001.service loaded activating auto-restart Cloister site blocker\n";
+        let list = "bollingen-blockd@1000.service loaded inactive dead Cloister site blocker\n\
+                    bollingen-blockd@1001.service loaded activating auto-restart Cloister site blocker\n";
         assert_eq!(
             other_instance(list, 1000).as_deref(),
-            Some("cloister-blockd@1001.service")
+            Some("bollingen-blockd@1001.service")
         );
         assert_eq!(
             other_instance(list, 1001).as_deref(),
-            Some("cloister-blockd@1000.service")
+            Some("bollingen-blockd@1000.service")
         );
         assert_eq!(
             other_instance(
-                "cloister-blockd@1000.service loaded active running x\n",
+                "bollingen-blockd@1000.service loaded active running x\n",
                 1000
             ),
             None
@@ -510,7 +510,7 @@ mod tests {
         assert_eq!(other_instance("", 1000), None);
         assert_eq!(
             list_args().last().map(String::as_str),
-            Some("cloister-blockd@*")
+            Some("bollingen-blockd@*")
         );
     }
 
@@ -533,7 +533,7 @@ mod tests {
                 "--no-reload",
                 "enable",
                 "--now",
-                "cloister-blockd@1000.service"
+                "bollingen-blockd@1000.service"
             ]
         );
     }
@@ -552,14 +552,14 @@ mod tests {
         );
         // Enabled, then the start failed: the helper's log says why; no boot promise.
         let crashed = enable_failure(
-            "Created symlink '/etc/systemd/system/multi-user.target.wants/cloister-blockd@1000.service' → '/usr/lib/systemd/system/cloister-blockd@.service'.\n\
-             Job for cloister-blockd@1000.service failed because the control process exited with error code.\n\
-             See \"systemctl status cloister-blockd@1000.service\" for details.\n",
+            "Created symlink '/etc/systemd/system/multi-user.target.wants/bollingen-blockd@1000.service' → '/usr/lib/systemd/system/bollingen-blockd@.service'.\n\
+             Job for bollingen-blockd@1000.service failed because the control process exited with error code.\n\
+             See \"systemctl status bollingen-blockd@1000.service\" for details.\n",
         );
         assert_eq!(crashed.kind, "start");
         assert!(crashed
             .message
-            .starts_with("Job for cloister-blockd@1000.service failed"));
+            .starts_with("Job for bollingen-blockd@1000.service failed"));
         assert!(!crashed.message.contains("restarts"));
         // Enabled, then the start's password prompt was cancelled: it starts at boot.
         let half = enable_failure("Created symlink …\nFailed to start unit: Access denied\n");

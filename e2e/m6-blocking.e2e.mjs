@@ -123,7 +123,7 @@ test("with a test socket, the system's own helper unit is never looked at", asyn
 test("installed but off: the button is offered, and a test build is refused", async () => {
   const units = join(tmp, "units");
   mkdirSync(units, { recursive: true });
-  writeFileSync(join(units, "cloister-blockd@.service"), "[Unit]\n");
+  writeFileSync(join(units, "bollingen-blockd@.service"), "[Unit]\n");
   const env = {
     CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock"),
     CLOISTER_BLOCKD_UNIT_DIR: units,
@@ -152,7 +152,7 @@ test("a crashed app never leaves sites blocked: the real helper drops the lease"
   writeFileSync(hosts, original);
   const socket = join(tmp, "blockd.sock");
   const daemon = spawn(
-    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
+    resolve(import.meta.dirname, "../target/release/bollingen-blockd"),
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );
