@@ -14,6 +14,7 @@ import {
 import { errorKind, errorMessage } from "../lib/errors";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { PLATFORM } from "../lib/platform";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -67,9 +68,13 @@ export function BlockingView() {
           kind="app"
           title="Apps"
           hint={
-            <>
-              The program name, as <code>ps</code> shows it: discord, slack, telegram-desktop.
-            </>
+            PLATFORM === "linux" ? (
+              <>
+                The program name, as <code>ps</code> shows it: discord, slack, telegram-desktop.
+              </>
+            ) : (
+              "The program's name: discord, slack."
+            )
           }
           placeholder="discord"
           entries={(list.data ?? []).filter((x) => x.kind === "app")}

@@ -10,6 +10,7 @@ import { errorMessage } from "../lib/errors";
 import { THEMES, useTheme } from "../lib/theme";
 import { useQuery } from "../lib/useQuery";
 import type { Theme } from "../bindings/Theme";
+import { PLATFORM } from "../lib/platform";
 
 export function SettingsView({
   section,
@@ -32,7 +33,8 @@ export function SettingsView({
     <Page title="Settings">
       <ErrorNote message={settings.error} />
       <ThemePicker />
-      <StartAtLogin help={desktopHelp(info.data?.desktop)} />
+      {/* Linux's autostart entry; macOS and Windows get theirs in a later stage (D32). */}
+      {PLATFORM === "linux" && <StartAtLogin help={desktopHelp(info.data?.desktop)} />}
       {settings.data && (
         <SettingsForm initial={settings.data} help={desktopHelp(info.data?.desktop)} />
       )}
@@ -149,8 +151,16 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
           <span>
             Show the mini window when you switch away
             <span className="text-muted block text-sm">
-              A small timer with your intention and the minutes left. <kbd>M</kbd> or{" "}
-              <code>bollingen --mini</code> toggles it.
+              A small timer with your intention and the minutes left.{" "}
+              {PLATFORM === "linux" ? (
+                <>
+                  <kbd>M</kbd> or <code>bollingen --mini</code> toggles it.
+                </>
+              ) : (
+                <>
+                  <kbd>M</kbd> toggles it.
+                </>
+              )}
             </span>
             {help?.mini && (
               <span data-testid="mini-help" className="text-muted mt-1 block text-sm">
@@ -211,8 +221,9 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
         <fieldset className="grid gap-5">
           <legend className="mb-1 font-semibold">Global shortcuts</legend>
           <p className="text-muted text-sm">
-            Leave a field empty to turn that shortcut off. On Wayland, bind the command shown under
-            each field in your compositor instead.
+            Leave a field empty to turn that shortcut off.
+            {PLATFORM === "linux" &&
+              " On Wayland, bind the command shown under each field in your compositor instead."}
           </p>
           {HOTKEYS.map(([key, label, flag]) => (
             <label key={key} className="grid gap-1.5">
@@ -223,7 +234,7 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
                 value={draft[key]}
                 onChange={(e) => set({ [key]: e.target.value })}
               />
-              <code className="text-muted text-sm">bollingen {flag}</code>
+              {PLATFORM === "linux" && <code className="text-muted text-sm">bollingen {flag}</code>}
             </label>
           ))}
         </fieldset>

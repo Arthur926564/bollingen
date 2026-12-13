@@ -46,6 +46,12 @@ describe("blocking sentences", () => {
     expect(statusSentence(e({ active: true, reason: "deepSession" }, 0, 0))).toContain("empty");
   });
 
+  it("doesn't claim to block where it can't", () => {
+    const off = { ...e({ active: true, reason: "deepSession" }), helper: "unsupported" as const };
+    expect(statusSentence(off)).toBe("Nothing is blocked on this computer.");
+    expect(helperSentence(off)).toContain("Linux only for now");
+  });
+
   it("explains the helper", () => {
     expect(helperSentence({ ...e({}), helper: "notInstalled" })).toContain("needs sudo");
     expect(helperSentence({ ...e({}), helper: "unsupported" })).toContain("Linux only");
