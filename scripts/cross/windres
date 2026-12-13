@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stub windres for scripts/check-cross.sh: reports itself as GNU windres, writes an empty output.
+case "$1" in -V) echo "GNU windres (fake)"; exit 0;; esac
+prev=""
+for a in "$@"; do [ "$prev" = "--output" ] && : > "$a"; prev="$a"; done
+exit 0

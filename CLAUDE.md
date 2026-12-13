@@ -9,6 +9,7 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 | ------------------ | --------------------------------------------------------------------------------- |
 | `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
 | `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
+| `make cross`       | Clippy for Windows and macOS from Linux (stub C tools, nothing linked)            |
 | `make build`       | Release binaries (dev identity, D20): `target/release/cloister`, `-blockd`        |
 | `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
 | `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
