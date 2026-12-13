@@ -101,6 +101,11 @@ On an NVIDIA card under Wayland, Cloister turns off WebKit's DMA-BUF renderer it
 otherwise leaves the window blank. If it still opens blank, start it as
 `WEBKIT_DISABLE_DMABUF_RENDERER=1 cloister`.
 
+**Settings → Start at login** adds Cloister to your desktop's autostart (GNOME, KDE, Xfce,
+Cinnamon, and setups with uwsm or dex). It starts in the tray, or minimised when there is no
+tray, so reminders and scheduled internet blocks run all day. Hyprland and Sway start only
+what their config lists: run `cloister --background` from there instead.
+
 On Wayland outside Hyprland, the mini window starts turned off, since it can't stay on top
 without a window rule; turn it on in Settings once your desktop keeps it there.
 

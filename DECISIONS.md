@@ -400,6 +400,25 @@ So you can use the installed app while it is being developed:
   Hyprland Wayland session; `e2e/xclose.py` sends WM_DELETE_WINDOW, since WebDriver's close
   destroys the window without a close request.
 
+## D31 — Start at login (2026-12-13)
+
+- **The autostart entry is the setting**: `$XDG_CONFIG_HOME/autostart/cloister.desktop`
+  (`cloister-dev.desktop` for dev builds), written or removed as soon as the box changes;
+  nothing in the database. It counts as off when missing, `Hidden=true` or
+  `X-GNOME-Autostart-enabled=false`. GNOME Tweaks copies the app's `cloister.desktop` under
+  the same name, so a choice made there shows in Settings, and Off removes it.
+- **Exec** is the running binary (`$APPIMAGE` for an AppImage, not its mount point), quoted
+  as the Desktop Entry spec asks, plus `--background`.
+- **`--background`** keeps the main window hidden when a tray can be seen (D30) and starts it
+  minimised otherwise. The window is now hidden in `tauri.conf.json` and shown in setup, so
+  a login start never flashes. A second `--background` launch leaves the running app as it
+  is (an autostart entry next to a compositor's exec).
+- **Off by default**, so no install changes. Hyprland, Sway and other compositors that don't
+  read autostart entries get a line saying to start `cloister --background` from their
+  config; your Hyprland exec is untouched.
+- **Tested** with e2e m13: the entry is written and removed under the test's
+  `XDG_CONFIG_HOME`; a `--background` start stays hidden with a tray, and not hidden without.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

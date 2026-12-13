@@ -1,4 +1,5 @@
 mod actions;
+mod autostart;
 mod blocker;
 mod commands;
 mod desktop;
@@ -19,6 +20,11 @@ pub fn run() {
     tauri::Builder::default()
         // Must be first: a second launch hands its arguments to the running app and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // A login start while the app already runs (an autostart entry next to a
+            // compositor's exec) leaves it as it is.
+            if args.iter().any(|a| a == autostart::BACKGROUND_FLAG) {
+                return;
+            }
             actions::run(app, Action::from_args(&args).unwrap_or(Action::Show));
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -40,6 +46,16 @@ pub fn run() {
             }
             ticker::spawn(app.handle().clone());
             let args: Vec<String> = std::env::args().collect();
+            // The window starts hidden (tauri.conf.json) so a login start never flashes.
+            if let Some(main) = app.get_webview_window("main") {
+                if !args.iter().any(|a| a == autostart::BACKGROUND_FLAG) {
+                    main.show()?;
+                } else if !(app.tray_by_id("main").is_some() && desktop::tray_visible(desktop)) {
+                    // No tray to open it from: wait in the taskbar instead.
+                    main.show()?;
+                    main.minimize()?;
+                }
+            }
             if let Some(action) = Action::from_args(&args) {
                 actions::run(app.handle(), action);
             }
@@ -138,6 +154,8 @@ pub fn run() {
             commands::mini_toggle,
             commands::mini_visible,
             commands::show_main,
+            commands::autostart_get,
+            commands::autostart_set,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Cloister")

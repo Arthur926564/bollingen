@@ -124,7 +124,12 @@ export async function waitFor(probe, what = "condition", timeout = 10_000) {
 }
 
 /** `dataDir: null` lets the app use its platform data folder (under the test's XDG dirs). */
-export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINARY } = {}) {
+export async function launch({
+  dataDir = freshDataDir(),
+  env = {},
+  binary = BINARY,
+  args = [],
+} = {}) {
   const [port, nativePort] = [await freePort(), await freePort()];
   const driver = spawn(
     DRIVER,
@@ -161,7 +166,7 @@ export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINA
 
   await waitFor(() => call("GET", "/status"), "tauri-driver");
   const { sessionId } = await call("POST", "/session", {
-    capabilities: { alwaysMatch: { "tauri:options": { application: binary } } },
+    capabilities: { alwaysMatch: { "tauri:options": { application: binary, args } } },
   });
   const s = `/session/${sessionId}`;
   const execute = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });

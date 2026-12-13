@@ -15,6 +15,8 @@ export interface DesktopHelp {
   shortcuts: string;
   /** How to keep the mini window above other windows, when the desktop needs telling. */
   mini?: string;
+  /** When the desktop doesn't read autostart entries by itself. */
+  login?: string;
 }
 
 /** The commands a compositor shortcut can run; a second launch hands them to the app. */
@@ -43,17 +45,23 @@ const WAYLAND: Record<DesktopName, DesktopHelp> = {
     shortcuts:
       "Bind each command below in your Hyprland config, for example bind = SUPER CTRL, S, exec, cloister --toggle.",
     mini: "Add a window rule for the title “Cloister mini” to make it float and pin it to every workspace. The README has one ready to copy.",
+    login:
+      "Hyprland starts only what its config lists, unless you use uwsm or dex: add exec-once = cloister --background there instead.",
   },
   sway: {
     label: "Sway",
     shortcuts:
       "Bind each command below in your Sway config, for example bindsym $mod+Ctrl+s exec cloister --toggle.",
     mini: 'To keep it above other windows: for_window [title="^Cloister mini$"] floating enable, sticky enable.',
+    login:
+      "Sway starts only what its config lists, unless you use uwsm or dex: add exec cloister --background there instead.",
   },
   other: {
     label: "your compositor",
     shortcuts: "Add a shortcut for each command below in your compositor's keyboard settings.",
     mini: "Your compositor needs a window rule to keep the window titled “Cloister mini” above others.",
+    login:
+      "If your compositor doesn't read autostart entries, start cloister --background from its config instead.",
   },
 };
 
