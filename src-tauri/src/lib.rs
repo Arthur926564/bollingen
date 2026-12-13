@@ -1,6 +1,7 @@
 mod actions;
 mod blocker;
 mod commands;
+mod desktop;
 mod events;
 mod hotkeys;
 mod mini;
@@ -13,6 +14,8 @@ use tauri::{Manager, WindowEvent};
 use actions::Action;
 
 pub fn run() {
+    let desktop = desktop::Desktop::current();
+    desktop::apply_rendering_workaround(desktop);
     tauri::Builder::default()
         // Must be first: a second launch hands its arguments to the running app and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -20,8 +23,8 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
-        .setup(|app| {
-            let state = state::AppState::open(app.handle())?;
+        .setup(move |app| {
+            let state = state::AppState::open(app.handle(), desktop)?;
             let settings = cloister_core::settings::load(state.db().conn())?;
             app.manage(state);
             // Recover a session interrupted by a crash before anything is displayed.
@@ -49,12 +52,33 @@ pub fn run() {
                     api.prevent_close();
                     mini::hide_for_session(app);
                 }
-                // Closing hides to the tray; the session keeps running. Quit from the tray.
+                // Closing hides to the tray, where the session keeps running; with no tray
+                // to come back from, it must not vanish (D30).
                 WindowEvent::CloseRequested { api, .. } => {
-                    if app.tray_by_id("main").is_some() {
-                        api.prevent_close();
-                        let _ = window.hide();
-                        mini::set_main_focused(app, false);
+                    let Some(state) = app.try_state::<state::AppState>() else {
+                        return;
+                    };
+                    let tray =
+                        app.tray_by_id("main").is_some() && desktop::tray_visible(state.desktop);
+                    let open = matches!(
+                        cloister_core::sessions::current(&state.db(), state::now_ms()),
+                        Ok(Some(_))
+                    );
+                    match desktop::on_close(tray, open) {
+                        desktop::Close::Hide => {
+                            api.prevent_close();
+                            let _ = window.hide();
+                            mini::set_main_focused(app, false);
+                        }
+                        desktop::Close::Minimize => {
+                            api.prevent_close();
+                            let _ = window.minimize();
+                            mini::set_main_focused(app, false);
+                        }
+                        desktop::Close::Quit => {
+                            api.prevent_close();
+                            app.exit(0);
+                        }
                     }
                 }
                 WindowEvent::Focused(focused) if window.label() == "main" => {

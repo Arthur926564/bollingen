@@ -26,6 +26,7 @@ import type { Session } from "../bindings/Session";
 import type { SessionLog } from "../bindings/SessionLog";
 import type { Settings } from "../bindings/Settings";
 import type { Recurring } from "../bindings/Recurring";
+import type { Desktop } from "./desktop";
 import type { RecurringChange } from "../bindings/RecurringChange";
 import type { Repeat } from "../bindings/Repeat";
 
@@ -34,6 +35,7 @@ export interface AppInfo {
   dataDir: string;
   /** Built from the repo: separate data and dry-run blocking. */
   dev: boolean;
+  desktop: Desktop;
 }
 
 export interface SavedSettings {

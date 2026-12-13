@@ -327,21 +327,6 @@ So you can use the installed app while it is being developed:
   headings, tables and code blocks kept). The actions moved to their Node 24 majors
   (checkout v7, setup-node v7, upload-artifact v7, action-gh-release v3).
 
-## D29 — Importing a timetable from an .ics file (2026-12-10)
-
-- **Overlap:** commitments may overlap anything; deep, shallow, admin and break blocks still
-  can't overlap each other. Overlapping blocks share the width; commitment time is counted
-  once. A block stops only at blocks it can't overlap when moved or resized.
-- **Storage:** one `calendar_events` row per occurrence, local wall time "YYYY-MM-DDTHH:MM";
-  the plan day is computed when a day is filled, with the day-start hour of that moment.
-  Copies carry `plan_blocks.event_id`; a re-plan keeps it; they can't become weekly rules.
-- **Reading:** `icalendar` parses, `rrule` expands RRULE only; EXDATE, RDATE, overrides,
-  cancellations and UNTIL (inclusive) are applied by us. Unknown zones (Windows names) are
-  read as local time with a warning. A year ahead at most; 5,000 occurrences at most.
-- **Updates** match occurrences one to one: (UID, occurrence), then (UID, plan day), then
-  (title, plan day); ambiguous matches don't pair. Planned days change from today on, like
-  weekly rules: never the past, started blocks, re-planned time, or copies you changed or
-  deleted. Preview and import use the same diff. No network: you import a file.
 ## D28 — Turning the site-blocking helper on from the app (2026-12-10)
 
 - **States:** the helper not answering is `Off` when its unit file is installed (in any of
@@ -371,6 +356,49 @@ So you can use the installed app while it is being developed:
   checked by hand after `make package`.
 - **No Turn off button:** the helper does nothing unless the app renews a lease, turning it
   off needs the password again, and removing the package turns it off.
+
+## D29 — Importing a timetable from an .ics file (2026-12-10)
+
+- **Overlap:** commitments may overlap anything; deep, shallow, admin and break blocks still
+  can't overlap each other. Overlapping blocks share the width; commitment time is counted
+  once. A block stops only at blocks it can't overlap when moved or resized.
+- **Storage:** one `calendar_events` row per occurrence, local wall time "YYYY-MM-DDTHH:MM";
+  the plan day is computed when a day is filled, with the day-start hour of that moment.
+  Copies carry `plan_blocks.event_id`; a re-plan keeps it; they can't become weekly rules.
+- **Reading:** `icalendar` parses, `rrule` expands RRULE only; EXDATE, RDATE, overrides,
+  cancellations and UNTIL (inclusive) are applied by us. Unknown zones (Windows names) are
+  read as local time with a warning. A year ahead at most; 5,000 occurrences at most.
+- **Updates** match occurrences one to one: (UID, occurrence), then (UID, plan day), then
+  (title, plan day); ambiguous matches don't pair. Planned days change from today on, like
+  weekly rules: never the past, started blocks, re-planned time, or copies you changed or
+  deleted. Preview and import use the same diff. No network: you import a file.
+
+## D30 — Wayland desktops: instructions, mini window, rendering, closing (2026-12-13)
+
+- **Detection** reads the session, not the toolkit: `XDG_SESSION_TYPE`, then
+  `WAYLAND_DISPLAY` or `DISPLAY`; the desktop from `XDG_CURRENT_DESKTOP` (a colon list),
+  `HYPRLAND_INSTANCE_SIGNATURE` and `SWAYSOCK`. Forcing `GDK_BACKEND=x11` inside Wayland
+  still counts as Wayland: XWayland grabs and "keep above" fail the same way.
+- **Settings on Wayland** shows "Shortcuts on <desktop>": where that desktop adds a command
+  shortcut, and the four commands. The shortcut fields are hidden (they do nothing there);
+  their stored values stay and still save. X11 keeps the fields. The mini-window option
+  gets a line on how that desktop keeps it on top, or that GNOME can't.
+- **Mini window off on Wayland outside Hyprland, new databases only.** Settings store only
+  what differs from the defaults, so changing the default would flip every existing
+  install. Instead, a database created on such a session gets `miniWindow: false` written
+  at creation. Existing databases and Hyprland are unchanged.
+- **NVIDIA:** `WEBKIT_DISABLE_DMABUF_RENDERER=1` is set at startup when the session is
+  Wayland and NVIDIA's kernel module is loaded (`/sys/module/nvidia`), unless the variable
+  is already set (the user's value wins). Unverified on real NVIDIA hardware.
+- **Closing the main window** hides it to the tray when a tray can be seen: always on X11
+  (XEmbed or StatusNotifier), on Wayland only when `org.kde.StatusNotifierWatcher` has an
+  owner on the session bus (Waybar, KDE, GNOME's AppIndicator extension). With no tray: a
+  running session minimises the window, so it stays in the taskbar; otherwise the app
+  quits like any other, so GNOME's "Quit" works. Reminders and scheduled internet blocks
+  then stop until it is opened again.
+- **Tested** with e2e m12: the app runs on the test X server while reading a GNOME or
+  Hyprland Wayland session; `e2e/xclose.py` sends WM_DELETE_WINDOW, since WebDriver's close
+  destroys the window without a close request.
 
 ## Open questions for me
 

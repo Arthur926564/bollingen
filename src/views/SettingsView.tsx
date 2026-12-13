@@ -5,6 +5,7 @@ import { TimetableSection } from "../components/TimetableSection";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
+import { COMMANDS, desktopHelp, type DesktopHelp } from "../lib/desktop";
 import { errorMessage } from "../lib/errors";
 import { THEMES, useTheme } from "../lib/theme";
 import { useQuery } from "../lib/useQuery";
@@ -31,7 +32,9 @@ export function SettingsView({
     <Page title="Settings">
       <ErrorNote message={settings.error} />
       <ThemePicker />
-      {settings.data && <SettingsForm initial={settings.data} />}
+      {settings.data && (
+        <SettingsForm initial={settings.data} help={desktopHelp(info.data?.desktop)} />
+      )}
       <div id="timetable" className="border-rule mt-12 scroll-mt-8 border-t pt-8">
         <TimetableSection />
       </div>
@@ -53,7 +56,7 @@ const HOTKEYS = [
   ["hotkeyOpen", "Open Cloister", "--show"],
 ] as const;
 
-function SettingsForm({ initial }: { initial: Settings }) {
+function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp }) {
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<{ ok: boolean; text: string }>();
   const set = (patch: Partial<Settings>) => {
@@ -148,6 +151,11 @@ function SettingsForm({ initial }: { initial: Settings }) {
               A small timer with your intention and the minutes left. <kbd>M</kbd> or{" "}
               <code>cloister --mini</code> toggles it.
             </span>
+            {help?.mini && (
+              <span data-testid="mini-help" className="text-muted mt-1 block text-sm">
+                {help.mini}
+              </span>
+            )}
           </span>
         </label>
       </fieldset>
@@ -196,25 +204,29 @@ function SettingsForm({ initial }: { initial: Settings }) {
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-5">
-        <legend className="mb-1 font-semibold">Global shortcuts</legend>
-        <p className="text-muted text-sm">
-          Leave a field empty to turn that shortcut off. On Wayland, bind the command shown under
-          each field in your compositor instead.
-        </p>
-        {HOTKEYS.map(([key, label, flag]) => (
-          <label key={key} className="grid gap-1.5">
-            {label}
-            <input
-              name={key}
-              className="field"
-              value={draft[key]}
-              onChange={(e) => set({ [key]: e.target.value })}
-            />
-            <code className="text-muted text-sm">cloister {flag}</code>
-          </label>
-        ))}
-      </fieldset>
+      {help ? (
+        <WaylandShortcuts help={help} />
+      ) : (
+        <fieldset className="grid gap-5">
+          <legend className="mb-1 font-semibold">Global shortcuts</legend>
+          <p className="text-muted text-sm">
+            Leave a field empty to turn that shortcut off. On Wayland, bind the command shown under
+            each field in your compositor instead.
+          </p>
+          {HOTKEYS.map(([key, label, flag]) => (
+            <label key={key} className="grid gap-1.5">
+              {label}
+              <input
+                name={key}
+                className="field"
+                value={draft[key]}
+                onChange={(e) => set({ [key]: e.target.value })}
+              />
+              <code className="text-muted text-sm">cloister {flag}</code>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div className="flex items-center gap-4">
         <button type="submit" className="btn btn-primary">
@@ -227,6 +239,28 @@ function SettingsForm({ initial }: { initial: Settings }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Wayland doesn't let apps grab shortcuts, so the desktop binds the commands instead. */
+function WaylandShortcuts({ help }: { help: DesktopHelp }) {
+  return (
+    <section data-testid="wayland-shortcuts" className="grid gap-3">
+      <h2 className="font-semibold">Shortcuts on {help.label}</h2>
+      <p className="text-muted text-sm">
+        On Wayland, apps can't set global shortcuts themselves. {help.shortcuts}
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+        {COMMANDS.map(([label, command]) => (
+          <div key={command} className="contents">
+            <dt>{label}</dt>
+            <dd>
+              <code className="select-all">{command}</code>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

@@ -39,6 +39,7 @@ pub struct AppInfo {
     version: &'static str,
     data_dir: String,
     dev: bool,
+    desktop: crate::desktop::Desktop,
 }
 
 #[tauri::command]
@@ -47,6 +48,7 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         version: env!("CARGO_PKG_VERSION"),
         data_dir: state.data_dir.display().to_string(),
         dev: state.dev,
+        desktop: state.desktop,
     }
 }
 
