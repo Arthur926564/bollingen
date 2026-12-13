@@ -15,6 +15,17 @@ use tauri::{Manager, WindowEvent};
 
 use actions::Action;
 
+/// Tells every window which system it runs on before its page loads, so the first paint
+/// already shows the right keys (D35). Read by `src/lib/platform.ts`.
+fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("platform")
+        .js_init_script(format!(
+            "window.__BOLLINGEN_PLATFORM__ = {:?};",
+            std::env::consts::OS
+        ))
+        .build()
+}
+
 pub fn run() {
     let desktop = desktop::Desktop::current();
     desktop::apply_rendering_workaround(desktop);
@@ -29,6 +40,7 @@ pub fn run() {
             }
             actions::run(app, Action::from_args(&args).unwrap_or(Action::Show));
         }))
+        .plugin(platform_script())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
