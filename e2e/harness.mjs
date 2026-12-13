@@ -309,6 +309,11 @@ export async function launch({ dataDir = freshDataDir(), env = {}, binary = BINA
       const png = await call("GET", `${s}/screenshot`);
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(png, "base64"));
     },
+    /** Close the main window as its close button would (WebDriver's close destroys it). */
+    closeMain: (title = "Cloister (dev)") =>
+      execFileSync("python3", ["-I", join(root, "e2e/xclose.py"), String(appPid(dataDir)), title], {
+        timeout: 5_000,
+      }),
     quit: async () => {
       await call("DELETE", s).catch(() => {});
       driver.kill();

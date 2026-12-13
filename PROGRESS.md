@@ -70,6 +70,12 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
   password. Falls back to the command when there is no password dialog. Tested with unit
   and e2e tests; the real click needs one manual check after `make package`.
 
+- **Wayland desktops** (D30): on Wayland, Settings shows how the detected desktop (GNOME,
+  KDE, Sway, Hyprland) binds the shortcut commands instead of shortcut fields that do
+  nothing. New databases on Wayland outside Hyprland start with the mini window off.
+  NVIDIA under Wayland gets WebKit's rendering workaround automatically. With no tray to
+  come back from, closing minimises during a session and quits otherwise. e2e: m12.
+
 ## You need to do
 
 1. Publish the v0.1.0 draft (Releases), then check the README's Install link from a
@@ -84,7 +90,8 @@ while paused).
 
 ## Known limitations
 
-- Global shortcuts don't fire on Wayland (Tauri uses X11 grabs): use the CLI bindings above.
+- Global shortcuts don't fire on Wayland (Tauri uses X11 grabs): Settings shows how to bind
+  the CLI actions on your desktop.
 - The mini window's "show when the main window isn't in front" relies on focus events; it
   was tested headless (X11), not yet on your Hyprland session.
 - Waybar shows the tray icon and tooltip but may not show the tray _label_. The remaining

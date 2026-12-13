@@ -87,7 +87,8 @@ considered are in [docs/blocking-research.md](docs/blocking-research.md).
 Cloister is developed on Arch with Hyprland. On X11 desktops (Xfce, Cinnamon, MATE, i3) the
 shortcuts in Settings work as they are and the mini window stays on top. Wayland doesn't let
 an app grab global shortcuts or keep a window on top, so there you bind the app's command-line
-actions instead; a second launch hands them to the running app:
+actions instead; a second launch hands them to the running app. Settings shows the steps for
+the desktop you're on:
 
 | Command                  | Does                                                             |
 | ------------------------ | ---------------------------------------------------------------- |
@@ -96,8 +97,12 @@ actions instead; a second launch hands them to the running app:
 | `cloister --mini`        | Show or hide the mini window                                     |
 | `cloister --show`        | Bring the main window forward                                    |
 
-If the window opens blank on an NVIDIA card, start it as
+On an NVIDIA card under Wayland, Cloister turns off WebKit's DMA-BUF renderer itself, which
+otherwise leaves the window blank. If it still opens blank, start it as
 `WEBKIT_DISABLE_DMABUF_RENDERER=1 cloister`.
+
+On Wayland outside Hyprland, the mini window starts turned off, since it can't stay on top
+without a window rule; turn it on in Settings once your desktop keeps it there.
 
 <details>
 <summary><b>GNOME</b> (Ubuntu, Fedora Workstation)</summary>
@@ -106,10 +111,8 @@ If the window opens blank on an NVIDIA card, start it as
   per command above.
 - **Tray:** GNOME shows tray icons only with the _AppIndicator_ extension. Ubuntu has it on;
   on Fedora install _AppIndicator and KStatusNotifierItem Support_. Without it, closing the
-  window hides Cloister while it keeps running: open it again from your app list to bring it
-  back.
-- **Mini window:** GNOME may place it behind other windows. Turn it off in Settings if it gets
-  in the way.
+  window during a session minimises it, and otherwise quits Cloister, as other apps do.
+- **Mini window:** GNOME can't keep it above other windows, so it starts turned off.
 
 Not yet tested on GNOME: please [report](../../issues) what doesn't work.
 
