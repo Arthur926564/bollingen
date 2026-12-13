@@ -1,6 +1,9 @@
 //! `cloister-blockd`: keeps a section of the hosts file in sync with the app's request, but
 //! only while the app keeps renewing its lease. Started at boot, it first clears any section
 //! left behind, so a crash, power loss or uninstall never leaves sites blocked.
+//!
+//! Linux only: it runs as a systemd unit. Elsewhere the crate is empty (D32).
+#![cfg(target_os = "linux")]
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, BufReader, Read, Write};
