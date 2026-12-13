@@ -92,6 +92,9 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
 - **macOS and Windows, stage 1** (D32): the code builds for both (`make cross` checks it from
   Linux); Linux-only parts are gated, and blocking reports "Linux only" there. CI checks every
   pull request on all three systems. Nothing user-visible yet.
+- **macOS and Windows, stage 2a** (D34): the identifier `io.github.arthur926564.bollingen`,
+  bundles, data folders, Dock reopen, tray icon and clicks, a log file, the export fallback.
+  The tray menu now updates in place on every system instead of being rebuilt each second.
 
 ## You need to do
 

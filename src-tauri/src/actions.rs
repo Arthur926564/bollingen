@@ -52,7 +52,7 @@ pub fn run(app: &AppHandle, action: Action) {
             let has_open = matches!(sessions::current(&state.db(), now), Ok(Some(_)));
             if has_open {
                 if let Err(e) = sessions::toggle_pause(&mut state.db(), now) {
-                    eprintln!("toggle failed: {e}");
+                    crate::log::error(&format!("toggle failed: {e}"));
                 }
             } else {
                 show_window(app);
@@ -64,7 +64,7 @@ pub fn run(app: &AppHandle, action: Action) {
         }
         Action::Distraction => {
             if let Err(e) = sessions::record_distraction(&mut state.db(), "", now, &tz()) {
-                eprintln!("distraction failed: {e}");
+                crate::log::error(&format!("distraction failed: {e}"));
             }
         }
     }

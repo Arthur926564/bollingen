@@ -461,6 +461,34 @@ So you can use the installed app while it is being developed:
   removal script turns its helper off.
 - **Identifier for macOS and Windows (stage 2a, D32):** `io.github.arthur926564.bollingen`.
 
+## D34 — macOS and Windows, stage 2a: the shell (2026-12-13)
+
+- **Tray, all systems:** the menu is rebuilt only when a session opens or closes; otherwise
+  only the rows whose text changed are set (time, Pause/Resume, mini toggle, distraction
+  count). Rebuilding every second closed or emptied the menu under the pointer on Windows.
+  Linux gets the same path (the owner's choice), checked by the tray e2e test. Refreshes run
+  on the main thread: menu calls from other threads wait for it, so a lock held elsewhere
+  could deadlock with a tray click.
+- **Identity:** `tauri.macos.conf.json` and `tauri.windows.conf.json` set
+  `io.github.arthur926564.bollingen` and the bundles (app + dmg for macOS 13.3 or later;
+  per-user NSIS). Linux keeps `local.deepwork.app`; dev builds keep `.dev` everywhere.
+- **Data:** macOS `~/Library/Application Support/<id>/`, Windows Local AppData (not roaming:
+  a SQLite file shouldn't follow the user between machines).
+- **macOS:** a Dock click shows the main window; the menu bar icon is a template image
+  (`assets/tray-template.svg`), tinted by the system.
+- **Windows:** a left click on the tray icon opens the app; the menu is a right click.
+- **Log file:** off Linux, errors also go to `bollingen.log` in the data folder (renamed to
+  `.1` past 1 MB). Errors only, never what the user wrote: it will be attached to bug reports.
+- **Exports:** off Linux, a refused Downloads folder (macOS asks first) falls back to
+  `<data>/exports`.
+- **Deferred from the plan's stage 2:** `accept_first_mouse` for the mini window on macOS
+  (with the NSPanel work), and shortcuts written into new Windows databases (waits for Q3,
+  the default Windows shortcuts).
+- **Panics** go to the log file too, so a start that fails (the database won't open) leaves a
+  trace where stderr is invisible.
+- **Not yet run on either system:** all of this compiles for both (`make cross`, CI). The
+  VM and cloud-Mac checklists in the plan come before the first release (stages 3 and 6).
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

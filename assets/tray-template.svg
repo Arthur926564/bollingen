@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- macOS menu bar (template image): only the alpha counts; the system picks the colour. -->
+  <g stroke="#000" stroke-linecap="round" stroke-width="112" fill="none">
+    <path d="M176 272h672"/>
+    <path d="M272 512h480" stroke-opacity="0.75"/>
+    <path d="M384 752h256" stroke-opacity="0.5"/>
+  </g>
+</svg>

@@ -9,6 +9,6 @@ pub fn changed(app: &AppHandle, topic: &str) {
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
     if let Err(e) = app.notification().builder().title(title).body(body).show() {
-        eprintln!("notification failed: {e}");
+        crate::log::error(&format!("notification failed: {e}"));
     }
 }

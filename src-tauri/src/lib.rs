@@ -5,6 +5,7 @@ mod commands;
 mod desktop;
 mod events;
 mod hotkeys;
+mod log;
 mod mini;
 mod state;
 mod ticker;
@@ -17,6 +18,7 @@ use actions::Action;
 pub fn run() {
     let desktop = desktop::Desktop::current();
     desktop::apply_rendering_workaround(desktop);
+    log::log_panics();
     tauri::Builder::default()
         // Must be first: a second launch hands its arguments to the running app and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -36,13 +38,13 @@ pub fn run() {
             // Recover a session interrupted by a crash before anything is displayed.
             ticker::step(app.handle());
             for failure in hotkeys::apply(app.handle(), &settings) {
-                eprintln!("shortcut not registered: {failure}");
+                crate::log::error(&format!("shortcut not registered: {failure}"));
             }
             if let Err(e) = mini::create(app.handle()) {
-                eprintln!("mini window unavailable: {e}");
+                crate::log::error(&format!("mini window unavailable: {e}"));
             }
             if let Err(e) = tray::create(app.handle()) {
-                eprintln!("tray unavailable: {e}");
+                crate::log::error(&format!("tray unavailable: {e}"));
             }
             ticker::spawn(app.handle().clone());
             let args: Vec<String> = std::env::args().collect();
@@ -159,12 +161,17 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building Bollingen")
-        .run(|app, event| {
+        .run(|app, event| match event {
             // Never leave sites blocked behind us (the helper's lease is the backstop).
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 if let Some(state) = app.try_state::<state::AppState>() {
                     state.blocker().shutdown();
                 }
             }
+            // macOS: a click on the Dock icon brings back the main window, even when only the
+            // mini window is showing.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => actions::show_window(app),
+            _ => {}
         });
 }

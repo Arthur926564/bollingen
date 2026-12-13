@@ -36,6 +36,12 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     );
     assert.ok(item.menu.includes("Pause"), JSON.stringify(item));
     assert.ok(item.menu.includes("End session"));
+    // The menu's first row counts down as well, updated in place (D34).
+    const first = item.menu[0];
+    await waitFor(
+      () => tray.read().some((i) => /^2[45]:\d\d$/.test(i.menu[0]) && i.menu[0] !== first),
+      "tray menu ticks",
+    );
 
     // Distractions: in-app key, the CLI (compositor binding), the X11 global shortcut.
     await app.press("d");
@@ -53,6 +59,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await app.press(" ");
     await app.waitForText("Paused");
     await waitFor(() => tray.read().some((i) => i.label.startsWith("Paused")), "tray paused");
+    await waitFor(() => tray.read().some((i) => i.menu.includes("Resume")), "tray resume");
     const frozen = await app.text("[data-testid=remaining]");
     await sleep(1500);
     assert.equal(await app.text("[data-testid=remaining]"), frozen, "paused timer is frozen");
@@ -61,6 +68,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     // Resume through the global shortcut, then end and log.
     xkey("Control_L", "Alt_L", "s");
     await app.waitForText("Working on");
+    await waitFor(() => tray.read().some((i) => i.menu.includes("Pause")), "tray pause again");
     await app.screenshot("m2-running");
     await app.press("e");
     await app.waitForText("End and log");

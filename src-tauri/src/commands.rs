@@ -4,6 +4,7 @@ use bollingen_core::calendar;
 use bollingen_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
 use bollingen_core::settings::{self, Settings};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
 
 use crate::state::{now_ms, tz, AppState};
@@ -566,12 +567,34 @@ fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
 }
 
-/// `BOLLINGEN_EXPORT_DIR` (tests), else Downloads, else the data folder.
-fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
-    std::env::var_os("BOLLINGEN_EXPORT_DIR")
+/// Where exports go, in order: `BOLLINGEN_EXPORT_DIR` (tests), else Downloads, else the data
+/// folder. On macOS and Windows the data folder also comes after Downloads, for when the
+/// system refuses access to it (macOS asks the user first; D34).
+fn export_dirs(app: &AppHandle, state: &AppState) -> Vec<PathBuf> {
+    let fallback = state.data_dir.join("exports");
+    let first = std::env::var_os("BOLLINGEN_EXPORT_DIR")
         .map(Into::into)
-        .or_else(|| app.path().download_dir().ok())
-        .unwrap_or_else(|| state.data_dir.join("exports"))
+        .or_else(|| app.path().download_dir().ok());
+    match first {
+        Some(dir) if cfg!(any(target_os = "macos", windows)) => vec![dir, fallback],
+        Some(dir) => vec![dir],
+        None => vec![fallback],
+    }
+}
+
+/// Runs `write` in each folder until one isn't refused. Any other error is final.
+fn first_permitted<T>(
+    dirs: &[PathBuf],
+    write: impl Fn(&Path) -> std::io::Result<T>,
+) -> std::io::Result<T> {
+    let mut refused = None;
+    for dir in dirs {
+        match write(dir) {
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => refused = Some(e),
+            other => return other,
+        }
+    }
+    Err(refused.unwrap_or_else(|| std::io::Error::other("no folder to export to")))
 }
 
 fn io_err(e: impl std::fmt::Display) -> CommandError {
@@ -581,17 +604,28 @@ fn io_err(e: impl std::fmt::Display) -> CommandError {
 #[tauri::command]
 pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
     let doc = transfer::export_json(&state.db(), now_ms())?;
-    let dir = export_dir(&app, &state);
-    std::fs::create_dir_all(&dir).map_err(io_err)?;
-    let path = dir.join(format!("bollingen-export-{}.json", stamp()));
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
-    std::fs::write(&path, text).map_err(io_err)?;
+    let name = format!("bollingen-export-{}.json", stamp());
+    let path = first_permitted(&export_dirs(&app, &state), |dir| {
+        std::fs::create_dir_all(dir)?;
+        let path = dir.join(&name);
+        std::fs::write(&path, &text)?;
+        Ok(path)
+    })
+    .map_err(io_err)?;
     Ok(path.display().to_string())
 }
 
 #[tauri::command]
 pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
-    let dir = export_dir(&app, &state).join(format!("bollingen-csv-{}", stamp()));
+    let name = format!("bollingen-csv-{}", stamp());
+    // Creating the folder is where a refused one fails; the files follow inside it.
+    let dir = first_permitted(&export_dirs(&app, &state), |dir| {
+        let dir = dir.join(&name);
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir)
+    })
+    .map_err(io_err)?;
     transfer::export_csv(&state.db(), &dir)?;
     Ok(dir.display().to_string())
 }
@@ -665,7 +699,7 @@ pub struct Autostart {
     path: String,
 }
 
-fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<std::path::PathBuf> {
+fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<PathBuf> {
     let config = app.path().config_dir().map_err(io_err)?;
     Ok(crate::autostart::path(&config, state.dev))
 }
@@ -693,4 +727,39 @@ pub fn autostart_set(
     let program = crate::autostart::program().map_err(io_err)?;
     crate::autostart::set(&file, &program, state.dev, enabled).map_err(io_err)?;
     autostart_get(app, state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_permitted;
+    use std::io::{Error, ErrorKind};
+    use std::path::PathBuf;
+
+    #[test]
+    fn a_refused_folder_falls_back_to_the_next() {
+        let dirs = [PathBuf::from("downloads"), PathBuf::from("data")];
+        let write = |dir: &std::path::Path| match dir.to_str() {
+            Some("downloads") => Err(Error::from(ErrorKind::PermissionDenied)),
+            _ => Ok(dir.to_owned()),
+        };
+        assert_eq!(
+            first_permitted(&dirs, write).unwrap(),
+            PathBuf::from("data")
+        );
+    }
+
+    #[test]
+    fn other_errors_stop_at_the_first_folder() {
+        let dirs = [PathBuf::from("downloads"), PathBuf::from("data")];
+        let full = |_: &std::path::Path| -> std::io::Result<()> { Err(Error::other("disk full")) };
+        assert_eq!(
+            first_permitted(&dirs, full).unwrap_err().to_string(),
+            "disk full"
+        );
+        let refused = |_: &std::path::Path| -> std::io::Result<()> {
+            Err(Error::from(ErrorKind::PermissionDenied))
+        };
+        let e = first_permitted(&dirs, refused).unwrap_err();
+        assert_eq!(e.kind(), ErrorKind::PermissionDenied);
+    }
 }
