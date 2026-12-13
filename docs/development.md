@@ -1,6 +1,6 @@
-# Developing Cloister
+# Developing Bollingen
 
-Cloister is Tauri 2 (Rust) with a React and TypeScript front end, and SQLite through
+Bollingen is Tauri 2 (Rust) with a React and TypeScript front end, and SQLite through
 `rusqlite`. Design decisions and open questions are in [DECISIONS.md](../DECISIONS.md), the
 original plan in [PLAN.md](../PLAN.md).
 
@@ -21,12 +21,12 @@ make screenshots
 
 ```sh
 npm ci
-npx tauri build --no-bundle                # target/release/cloister
-cargo build --release -p cloister-blockd   # target/release/cloister-blockd (optional)
+npx tauri build --no-bundle                # target/release/bollingen
+cargo build --release -p bollingen-blockd   # target/release/bollingen-blockd (optional)
 ```
 
 On Arch, `make package` builds a package from the working tree
-(`packaging/arch/cloister-*.pkg.tar.zst`); `make bundle` builds the .deb, .rpm and AppImage
+(`packaging/arch/bollingen-*.pkg.tar.zst`); `make bundle` builds the .deb, .rpm and AppImage
 the release job publishes.
 
 ## Layout
@@ -42,7 +42,7 @@ the release job publishes.
 
 ## Development builds are a separate app
 
-Builds from the repo run as "Cloister (dev)" with their own data folder and single-instance
+Builds from the repo run as "Bollingen (dev)" with their own data folder and single-instance
 lock, and blocking in dry-run mode, so you can keep using the installed app while
 developing. Only `make package` and `make bundle` build the real one. An existing database
 is backed up before any migration.

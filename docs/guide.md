@@ -1,17 +1,17 @@
-# Working the Deep Work way with Cloister
+# Working the Deep Work way with Bollingen
 
-Cloister is a notebook for the practices in Cal Newport's _Deep Work_: you plan your time,
+Bollingen is a notebook for the practices in Cal Newport's _Deep Work_: you plan your time,
 work in long stretches without interruption, write down how it went, and stop at the end of
 the day. This guide maps each practice to the screen that holds it, then shows a typical day
 and week. You don't need the book to use the app, but the app follows it closely.
 
-Cloister is not a Pomodoro timer. A session lasts as long as the work needs (90 minutes by
+Bollingen is not a Pomodoro timer. A session lasts as long as the work needs (90 minutes by
 default), nothing tells you to take a break, and there are no ticking seconds. Pausing is
 there for real interruptions, not as a rhythm.
 
 ## The practices and where they live
 
-| Practice in the book                                                            | In Cloister                                                                                                                                                                                     | Screen         |
+| Practice in the book                                                            | In Bollingen                                                                                                                                                                                    | Screen         |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | **Ritualize** deep work: decide where you work, for how long, and by what rules | The session start form asks what you'll produce, where, your rules, and the length                                                                                                              | Focus (1)      |
 | **Schedule every minute** of your day                                           | A time-block planner: deep, shallow, break, admin and commitment blocks. When the day goes off plan, _Re-plan from now_ keeps the past and every earlier version                                | Plan (2)       |
@@ -45,7 +45,7 @@ The numbers in brackets are the keys that open each screen.
    was, you redraw the rest, and the earlier version is kept. Re-planning is the method
    working, not failing.
 5. **Evening: shut down.** Open Shutdown (`4`), go through the checklist, and press
-   _Shutdown complete_. Cloister shows a calm screen until the next day starts (04:00 by
+   _Shutdown complete_. Bollingen shows a calm screen until the next day starts (04:00 by
    default). If something truly urgent comes up, _Reopen the workday_ is one click away, and
    the reopening is recorded.
 
@@ -61,19 +61,19 @@ The numbers in brackets are the keys that open each screen.
 
 ## Words the app uses
 
-| Word                  | Meaning                                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Deep block            | Time planned for cognitively demanding work, without distraction                                                 |
-| Shallow block         | Work that doesn't need full focus: email, messages, small tasks                                                  |
-| Admin, break          | Planning and logistics; rest                                                                                     |
-| Commitment            | Fixed time that isn't yours to move: lectures, meetings, TA hours                                                |
-| Session               | One stretch of deep work, started from the Focus screen or a deep block                                          |
-| Log                   | The short record you write when a session ends                                                                   |
-| Urge resisted         | A moment you wanted to switch to something easier and didn't                                                     |
-| Internet window       | A time you allowed yourself in advance to be online freely                                                       |
-| Wildly important goal | The one goal all this deep work serves, shown on the scoreboard                                                  |
-| Shutdown complete     | The phrase that ends the ritual. Newport says it aloud; in Cloister it's the last button                         |
-| Helper                | `cloister-blockd`, the small optional service that blocks sites. See [Site blocking](../README.md#site-blocking) |
+| Word                  | Meaning                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Deep block            | Time planned for cognitively demanding work, without distraction                                                  |
+| Shallow block         | Work that doesn't need full focus: email, messages, small tasks                                                   |
+| Admin, break          | Planning and logistics; rest                                                                                      |
+| Commitment            | Fixed time that isn't yours to move: lectures, meetings, TA hours                                                 |
+| Session               | One stretch of deep work, started from the Focus screen or a deep block                                           |
+| Log                   | The short record you write when a session ends                                                                    |
+| Urge resisted         | A moment you wanted to switch to something easier and didn't                                                      |
+| Internet window       | A time you allowed yourself in advance to be online freely                                                        |
+| Wildly important goal | The one goal all this deep work serves, shown on the scoreboard                                                   |
+| Shutdown complete     | The phrase that ends the ritual. Newport says it aloud; in Bollingen it's the last button                         |
+| Helper                | `bollingen-blockd`, the small optional service that blocks sites. See [Site blocking](../README.md#site-blocking) |
 
 ## Your record
 

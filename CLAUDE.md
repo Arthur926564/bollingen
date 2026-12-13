@@ -1,6 +1,6 @@
-# Cloister — working notes
+# Bollingen — working notes
 
-Cloister: a planner and focus app inspired by the book _Deep Work_. Tauri 2 + React + TypeScript + Tailwind,
+Bollingen: a planner and focus app inspired by the book _Deep Work_. Tauri 2 + React + TypeScript + Tailwind,
 SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 
 ## Commands
@@ -10,7 +10,7 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 | `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
 | `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
 | `make cross`       | Clippy for Windows and macOS from Linux (stub C tools, nothing linked)            |
-| `make build`       | Release binaries (dev identity, D20): `target/release/cloister`, `-blockd`        |
+| `make build`       | Release binaries (dev identity, D20): `target/release/bollingen`, `-blockd`       |
 | `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
 | `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
 | `make fmt`         | Format everything                                                                 |
@@ -64,13 +64,13 @@ packages into a draft GitHub Release (the user publishes it).
 
 ## Dev vs installed app (D20)
 
-Repo builds run as "Cloister (dev)" (`local.deepwork.app.dev`): separate data folder,
+Repo builds run as "Bollingen (dev)" (`local.deepwork.app.dev`): separate data folder,
 separate single-instance lock, dry-run blocking. Only `make package` builds the real app
 the user runs daily. Never change the real identifier (`src-tauri/tauri.conf.json`): it
 would move the user's data folder.
 
-The app was renamed from "Deep Work" to Cloister (D26). Two names deliberately kept the old
-spelling because the user's data depends on them: the identifier `local.deepwork.app` and
+The app was renamed from "Deep Work" to Cloister (D26), then to Bollingen (D33). Two names
+deliberately kept the first spelling because the user's data depends on them: the identifier `local.deepwork.app` and
 the database file `deepwork.db`. Changing them needs a data migration (planned, not done).
 
 ## Safety rules

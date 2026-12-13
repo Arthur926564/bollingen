@@ -1,10 +1,17 @@
 # Changelog
 
-All notable changes to Cloister. Versions follow [semantic versioning](https://semver.org/);
+All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
+  opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over
+  as is, Cloister exports still import, and the new helper clears any block the old one left
+  behind. The command is now `bollingen`, the helper `bollingen-blockd`, and the mini
+  window's title "Bollingen mini": update your shortcuts and window rules. If you turned on
+  the site-blocking helper, turn on `bollingen-blockd` once more (the Blocking page offers
+  it). The new packages replace the `cloister` package.
 - **Import your timetable** from an .ics file (Settings → Timetable): lectures become
   commitments in your plan, a year ahead at most. Update it from a newer file, or remove it,
   from today on; blocks you changed stay as you left them.
