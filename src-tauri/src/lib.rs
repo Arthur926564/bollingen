@@ -159,12 +159,17 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building Bollingen")
-        .run(|app, event| {
+        .run(|app, event| match event {
             // Never leave sites blocked behind us (the helper's lease is the backstop).
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 if let Some(state) = app.try_state::<state::AppState>() {
                     state.blocker().shutdown();
                 }
             }
+            // macOS: a click on the Dock icon brings back the main window, even when only the
+            // mini window is showing.
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => actions::show_window(app),
+            _ => {}
         });
 }
