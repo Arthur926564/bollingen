@@ -1,7 +1,7 @@
 //! Global shortcuts. They rely on X11 key grabs, so under Wayland they only fire for
-//! XWayland focus; bind `cloister --toggle` etc. in the compositor instead (README).
+//! XWayland focus; bind `bollingen --toggle` etc. in the compositor instead (README).
 
-use cloister_core::settings::Settings;
+use bollingen_core::settings::Settings;
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 

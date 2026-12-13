@@ -56,6 +56,17 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
   4. In `hyprland.lua`: `deepwork` → `cloister` in the binds and exec, and the window rule
      title `^Deep Work mini$` → `^Cloister mini$`.
 
+- **Renamed to Bollingen** (D33). Your data stays where it is. To switch your installed app:
+  1. `sudo systemctl disable --now cloister-blockd@$(id -u).service` (before upgrading: the
+     Arch package has no removal script that would do it).
+  2. `make package && sudo pacman -U packaging/arch/bollingen-0.1.0-1-x86_64.pkg.tar.zst`
+     (it replaces the `cloister` package).
+  3. `sudo systemctl enable --now bollingen-blockd@$(id -u).service`
+  4. In `hyprland.lua`: `cloister` → `bollingen` in the binds and exec, and the window rule
+     title `^Cloister mini$` → `^Bollingen mini$`.
+  5. Rename the GitHub repository to `bollingen` (Settings → General); GitHub redirects the
+     old address.
+
 - **Release job** (D27): pushing a `v*` tag builds .deb, .rpm and AppImage (the first two
   with the site-blocking helper) into a draft GitHub Release. `make bundle` builds the same
   files locally. The .deb installs cleanly on Ubuntu 24.04 and the .rpm on Fedora (both in

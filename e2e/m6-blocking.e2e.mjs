@@ -46,7 +46,7 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
   // A Monday at 10:00 local time, inside the default schedule and outside its windows.
   const monday = new Date(2026, 10, 30, 10, 0).getTime();
   const app = await launch({
-    env: { CLOISTER_BLOCKER: `dry-run:${log}`, CLOISTER_FAKE_NOW: String(monday) },
+    env: { BOLLINGEN_BLOCKER: `dry-run:${log}`, BOLLINGEN_FAKE_NOW: String(monday) },
   });
   try {
     await waitFor(() => readLog(log).some((l) => l.op === "clear"), "startup clean-up");
@@ -106,7 +106,7 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
 test("with a test socket, the system's own helper unit is never looked at", async () => {
   // A test socket nobody listens on: the helper looks off, but only the installed app,
   // talking to the system's helper, may offer the button (and run systemctl).
-  const env = { CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock") };
+  const env = { BOLLINGEN_BLOCKD_SOCKET: join(tmp, "nobody.sock") };
   const app = await launch({ env });
   try {
     await app.goTo("blocking");
@@ -123,10 +123,10 @@ test("with a test socket, the system's own helper unit is never looked at", asyn
 test("installed but off: the button is offered, and a test build is refused", async () => {
   const units = join(tmp, "units");
   mkdirSync(units, { recursive: true });
-  writeFileSync(join(units, "cloister-blockd@.service"), "[Unit]\n");
+  writeFileSync(join(units, "bollingen-blockd@.service"), "[Unit]\n");
   const env = {
-    CLOISTER_BLOCKD_SOCKET: join(tmp, "nobody.sock"),
-    CLOISTER_BLOCKD_UNIT_DIR: units,
+    BOLLINGEN_BLOCKD_SOCKET: join(tmp, "nobody.sock"),
+    BOLLINGEN_BLOCKD_UNIT_DIR: units,
   };
   const app = await launch({ env });
   try {
@@ -152,7 +152,7 @@ test("a crashed app never leaves sites blocked: the real helper drops the lease"
   writeFileSync(hosts, original);
   const socket = join(tmp, "blockd.sock");
   const daemon = spawn(
-    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
+    resolve(import.meta.dirname, "../target/release/bollingen-blockd"),
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );
@@ -160,7 +160,7 @@ test("a crashed app never leaves sites blocked: the real helper drops the lease"
   await waitFor(() => readFileSync(hosts, "utf8") === original, "daemon up");
 
   const dataDir = freshDataDir();
-  const env = { CLOISTER_BLOCKD_SOCKET: socket, CLOISTER_BLOCK_LEASE_SECS: "3" };
+  const env = { BOLLINGEN_BLOCKD_SOCKET: socket, BOLLINGEN_BLOCK_LEASE_SECS: "3" };
   let app = await launch({ dataDir, env });
   try {
     await app.goTo("blocking");

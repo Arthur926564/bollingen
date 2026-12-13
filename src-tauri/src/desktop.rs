@@ -1,4 +1,4 @@
-//! Which desktop Cloister runs on, and what that changes (D30).
+//! Which desktop Bollingen runs on, and what that changes (D30).
 //!
 //! Detected from the session, not the toolkit: someone forcing `GDK_BACKEND=x11` on a
 //! Wayland session runs under XWayland, where shortcut grabs and "keep above" still fail.

@@ -1,6 +1,6 @@
 //! Actions shared by the tray, global shortcuts and the command line.
 
-use cloister_core::sessions;
+use bollingen_core::sessions;
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
@@ -80,13 +80,13 @@ mod tests {
     #[test]
     fn parses_cli_flags() {
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(Action::from_args(&args(&["cloister"])), None);
+        assert_eq!(Action::from_args(&args(&["bollingen"])), None);
         assert_eq!(
-            Action::from_args(&args(&["cloister", "--toggle"])),
+            Action::from_args(&args(&["bollingen", "--toggle"])),
             Some(Action::Toggle)
         );
         assert_eq!(
-            Action::from_args(&args(&["/x/cloister", "--distraction"])),
+            Action::from_args(&args(&["/x/bollingen", "--distraction"])),
             Some(Action::Distraction)
         );
     }

@@ -1,9 +1,12 @@
-# Cloister
+# Bollingen
 
 **A notebook for deep work.** Plan your day in time blocks, work for long stretches without
 interruptions, write down how it went, and end the day with a shutdown ritual.
 
-Cloister brings the practices from Cal Newport's book _Deep Work_ together in one quiet Linux
+The name comes from the opening of _Deep Work_: the stone tower Carl Jung built in Bollingen,
+on Lake Zurich, to think without interruption. The app was called Cloister until 0.1.0.
+
+Bollingen brings the practices from Cal Newport's book _Deep Work_ together in one quiet Linux
 app. It is not a Pomodoro timer: a session lasts as long as the work needs, nothing tells you
 to take a break, and the timer shows minutes, not ticking seconds. What it keeps is an honest
 record of how you actually work: what you set out to produce, how long you really focused,
@@ -17,7 +20,7 @@ No account, no telemetry, no cloud: your notebook is one SQLite file on your com
 
 ![The day's plan while a deep session runs](docs/screenshots/plan-in-session.png)
 
-## A day with Cloister
+## A day with Bollingen
 
 |                                                                                                                                                                                                                                                                                                                   |                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,75 +39,75 @@ in the book to the screen that holds it.
 
 Download a package from the [latest release](../../releases/latest) (x86_64):
 
-| Distribution                  | Install                                                                                |
-| ----------------------------- | -------------------------------------------------------------------------------------- |
-| Ubuntu, Debian, Mint, Pop!_OS | Double-click the `.deb`, or `sudo apt install ./Cloister_*_amd64.deb` from its folder  |
-| Fedora, openSUSE              | Double-click the `.rpm`, or `sudo dnf install ./Cloister-*.x86_64.rpm` from its folder |
-| Arch Linux                    | Build the package from its PKGBUILD, below (AUR package coming)                        |
-| Any other distribution        | The AppImage: `chmod +x Cloister_*_amd64.AppImage`, then run it                        |
+| Distribution                  | Install                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| Ubuntu, Debian, Mint, Pop!_OS | Double-click the `.deb`, or `sudo apt install ./Bollingen_*_amd64.deb` from its folder  |
+| Fedora, openSUSE              | Double-click the `.rpm`, or `sudo dnf install ./Bollingen-*.x86_64.rpm` from its folder |
+| Arch Linux                    | Build the package from its PKGBUILD, below (AUR package coming)                         |
+| Any other distribution        | The AppImage: `chmod +x Bollingen_*_amd64.AppImage`, then run it                        |
 
 On Arch, the PKGBUILD downloads the release's `.deb` and repackages it, helper included:
 
 ```sh
-git clone https://github.com/Arthur926564/cloister.git
-cd cloister/packaging/aur/cloister-bin && makepkg -si
+git clone https://github.com/Arthur926564/bollingen.git
+cd bollingen/packaging/aur/bollingen-bin && makepkg -si
 ```
 
 The AppImage needs FUSE 2, which recent Ubuntu releases don't install by default:
 `sudo apt install libfuse2t64` (Ubuntu 24.04 and later) or `libfuse2` (22.04).
 
-Cloister doesn't update itself and makes no network requests. To hear about new versions,
+Bollingen doesn't update itself and makes no network requests. To hear about new versions,
 use **Watch → Custom → Releases** on this page. To build it yourself, see
 [docs/development.md](docs/development.md).
 
 ## Site blocking
 
 Blocking apps needs no setup: during a session, programs on your list are closed. Blocking
-websites needs a small helper, `cloister-blockd`, because only root can change `/etc/hosts`.
+websites needs a small helper, `bollingen-blockd`, because only root can change `/etc/hosts`.
 The .deb, .rpm and Arch packages include it. Turn it on once: press **Turn on site blocking**
 on the Blocking page and enter an administrator's password, or run
 
 ```sh
-sudo systemctl enable --now cloister-blockd@$(id -u).service
+sudo systemctl enable --now bollingen-blockd@$(id -u).service
 ```
 
 What the helper does, and doesn't:
 
-- It only edits its own marked section of `/etc/hosts`, and only while Cloister keeps asking
-  it to: if Cloister crashes or is killed, the block lifts by itself within 90 seconds.
+- It only edits its own marked section of `/etc/hosts`, and only while Bollingen keeps asking
+  it to: if Bollingen crashes or is killed, the block lifts by itself within 90 seconds.
 - It clears its section when it stops, when it starts, and when the package is removed.
 - It is about 250 lines of Rust, runs under a hardened systemd unit, and talks only to your
   user through a socket only your user can open. Turn it off with
-  `sudo systemctl disable --now cloister-blockd@$(id -u).service`.
+  `sudo systemctl disable --now bollingen-blockd@$(id -u).service`.
 
 An already open tab may keep working for up to a minute (browser caches). AppImage users can
-install the helper from the release's `cloister-blockd_*.tar.gz`; see
+install the helper from the release's `bollingen-blockd_*.tar.gz`; see
 [packaging/README-blockd.md](packaging/README-blockd.md). The design and the alternatives
 considered are in [docs/blocking-research.md](docs/blocking-research.md).
 
 ## Desktops
 
-Cloister is developed on Arch with Hyprland. On X11 desktops (Xfce, Cinnamon, MATE, i3) the
+Bollingen is developed on Arch with Hyprland. On X11 desktops (Xfce, Cinnamon, MATE, i3) the
 shortcuts in Settings work as they are and the mini window stays on top. Wayland doesn't let
 an app grab global shortcuts or keep a window on top, so there you bind the app's command-line
 actions instead; a second launch hands them to the running app. Settings shows the steps for
 the desktop you're on:
 
-| Command                  | Does                                                             |
-| ------------------------ | ---------------------------------------------------------------- |
-| `cloister --toggle`      | Pause or resume the session; with none open, show the start form |
-| `cloister --distraction` | Count an urge resisted                                           |
-| `cloister --mini`        | Show or hide the mini window                                     |
-| `cloister --show`        | Bring the main window forward                                    |
+| Command                   | Does                                                             |
+| ------------------------- | ---------------------------------------------------------------- |
+| `bollingen --toggle`      | Pause or resume the session; with none open, show the start form |
+| `bollingen --distraction` | Count an urge resisted                                           |
+| `bollingen --mini`        | Show or hide the mini window                                     |
+| `bollingen --show`        | Bring the main window forward                                    |
 
-On an NVIDIA card under Wayland, Cloister turns off WebKit's DMA-BUF renderer itself, which
+On an NVIDIA card under Wayland, Bollingen turns off WebKit's DMA-BUF renderer itself, which
 otherwise leaves the window blank. If it still opens blank, start it as
-`WEBKIT_DISABLE_DMABUF_RENDERER=1 cloister`.
+`WEBKIT_DISABLE_DMABUF_RENDERER=1 bollingen`.
 
-**Settings → Start at login** adds Cloister to your desktop's autostart (GNOME, KDE, Xfce,
+**Settings → Start at login** adds Bollingen to your desktop's autostart (GNOME, KDE, Xfce,
 Cinnamon, and setups with uwsm or dex). It starts in the tray, or minimised when there is no
 tray, so reminders and scheduled internet blocks run all day. Hyprland and Sway start only
-what their config lists: run `cloister --background` from there instead.
+what their config lists: run `bollingen --background` from there instead.
 
 On Wayland outside Hyprland, the mini window starts turned off, since it can't stay on top
 without a window rule; turn it on in Settings once your desktop keeps it there.
@@ -116,7 +119,7 @@ without a window rule; turn it on in Settings once your desktop keeps it there.
   per command above.
 - **Tray:** GNOME shows tray icons only with the _AppIndicator_ extension. Ubuntu has it on;
   on Fedora install _AppIndicator and KStatusNotifierItem Support_. Without it, closing the
-  window during a session minimises it, and otherwise quits Cloister, as other apps do.
+  window during a session minimises it, and otherwise quits Bollingen, as other apps do.
 - **Mini window:** GNOME can't keep it above other windows, so it starts turned off.
 
 Not yet tested on GNOME: please [report](../../issues) what doesn't work.
@@ -129,7 +132,7 @@ Not yet tested on GNOME: please [report](../../issues) what doesn't work.
 - **Shortcuts:** System Settings → Keyboard → Shortcuts → Add New → Command or Script, one per
   command above.
 - **Mini window:** System Settings → Window Management → Window Rules → Add New. Match the
-  window title `Cloister mini` exactly, then add _Keep above other windows: Force Yes_,
+  window title `Bollingen mini` exactly, then add _Keep above other windows: Force Yes_,
   _Virtual Desktop: Force All Desktops_, _Accept focus: Force No_.
 
 Not yet tested on KDE: please [report](../../issues) what doesn't work.
@@ -142,17 +145,17 @@ Not yet tested on KDE: please [report](../../issues) what doesn't work.
 For Hyprland 0.53+ with a Lua config (`hyprland.lua`), checked with `Hyprland --verify-config`:
 
 ```lua
-hl.exec_cmd("cloister")
+hl.exec_cmd("bollingen")
 
-hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("cloister --toggle"))      -- start / pause
-hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("cloister --distraction")) -- count an urge
-hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("cloister --mini"))        -- mini window
-hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("cloister --show"))
+hl.bind(mainMod .. "+CTRL+S", hl.dsp.exec_cmd("bollingen --toggle"))      -- start / pause
+hl.bind(mainMod .. "+CTRL+D", hl.dsp.exec_cmd("bollingen --distraction")) -- count an urge
+hl.bind(mainMod .. "+CTRL+M", hl.dsp.exec_cmd("bollingen --mini"))        -- mini window
+hl.bind(mainMod .. "+CTRL+O", hl.dsp.exec_cmd("bollingen --show"))
 
 -- The mini window: floating, on every workspace, top right, never steals focus.
 hl.window_rule({
-    name  = "cloister-mini",
-    match = { title = "^Cloister mini$" },
+    name  = "bollingen-mini",
+    match = { title = "^Bollingen mini$" },
     float            = true,
     pin              = true,
     size             = "320 48",
@@ -163,8 +166,8 @@ hl.window_rule({
 })
 ```
 
-With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, cloister --mini`
-and the rule is `windowrulev2 = float, title:^(Cloister mini)$` (plus `pin`, `size 320 48`,
+With an older `hyprland.conf`, the binds are `bind = SUPER CTRL, M, exec, bollingen --mini`
+and the rule is `windowrulev2 = float, title:^(Bollingen mini)$` (plus `pin`, `size 320 48`,
 `move 100%-340 50`, `noinitialfocus`).
 
 </details>
@@ -173,13 +176,13 @@ and the rule is `windowrulev2 = float, title:^(Cloister mini)$` (plus `pin`, `si
 <summary><b>Sway</b></summary>
 
 ```
-bindsym $mod+Ctrl+s exec cloister --toggle
-bindsym $mod+Ctrl+d exec cloister --distraction
-bindsym $mod+Ctrl+m exec cloister --mini
-bindsym $mod+Ctrl+o exec cloister --show
+bindsym $mod+Ctrl+s exec bollingen --toggle
+bindsym $mod+Ctrl+d exec bollingen --distraction
+bindsym $mod+Ctrl+m exec bollingen --mini
+bindsym $mod+Ctrl+o exec bollingen --show
 
-for_window [title="^Cloister mini$"] floating enable, sticky enable, resize set 320 48
-no_focus [title="^Cloister mini$"]
+for_window [title="^Bollingen mini$"] floating enable, sticky enable, resize set 320 48
+no_focus [title="^Bollingen mini$"]
 ```
 
 Not yet tested on Sway: please [report](../../issues) what doesn't work.
@@ -203,14 +206,14 @@ Nothing ever leaves your computer.
 
 ## How this was built
 
-Cloister is a personal project that I use every day. It was built with a lot of help from AI
+Bollingen is a personal project that I use every day. It was built with a lot of help from AI
 coding tools, and it is tested in depth: over a hundred and fifty Rust and TypeScript tests,
 plus an end-to-end suite that drives the real app. It is still young software, so export your
 data now and then (Settings → Your data), and please [report](../../issues) what breaks.
 Contributions are welcome: [docs/development.md](docs/development.md) explains how to build
 and test it.
 
-Cloister is an independent project, not affiliated with or endorsed by Cal Newport or the
+Bollingen is an independent project, not affiliated with or endorsed by Cal Newport or the
 publishers of _Deep Work_.
 
 ## License

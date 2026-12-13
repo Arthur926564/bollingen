@@ -5,8 +5,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
-use cloister_blockd::{Config, Daemon};
-use cloister_blockproto::{Request, Response, BEGIN};
+use bollingen_blockd::{Config, Daemon};
+use bollingen_blockproto::{Request, Response, BEGIN};
 
 const ORIGINAL: &str = "127.0.0.1 localhost\n::1 localhost\n";
 
@@ -92,7 +92,7 @@ fn refuses_anything_but_plain_domains() {
 #[test]
 fn starting_clears_a_section_left_by_a_crash() {
     let (_dir, config) = setup();
-    let stale = cloister_blockproto::render(ORIGINAL, &["x.com".into()]);
+    let stale = bollingen_blockproto::render(ORIGINAL, &["x.com".into()]);
     std::fs::write(&config.hosts, stale).unwrap();
     let _daemon = Daemon::new(config.clone()).unwrap();
     assert_eq!(hosts(&config), ORIGINAL);

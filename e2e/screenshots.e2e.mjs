@@ -103,7 +103,7 @@ test("README screenshots", async () => {
     ],
   });
 
-  app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(NOW) } });
+  app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(NOW) } });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-planned at 10:00");
@@ -151,13 +151,13 @@ test("README screenshots", async () => {
   writeFileSync(hosts, "127.0.0.1 localhost\n");
   const socket = join(process.env.E2E_TMP, "blockd.sock");
   const daemon = spawn(
-    resolve(import.meta.dirname, "../target/release/cloister-blockd"),
+    resolve(import.meta.dirname, "../target/release/bollingen-blockd"),
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );
   app = await launch({
     dataDir,
-    env: { CLOISTER_FAKE_NOW: String(LATER), CLOISTER_BLOCKD_SOCKET: socket },
+    env: { BOLLINGEN_FAKE_NOW: String(LATER), BOLLINGEN_BLOCKD_SOCKET: socket },
   });
   try {
     await app.waitForText("Thesis: results chapter", "[data-testid=intention]");

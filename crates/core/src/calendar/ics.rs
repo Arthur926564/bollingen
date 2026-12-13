@@ -479,7 +479,7 @@ pub fn parse<Tz: TimeZone>(
                     skipped.unreadable += 1;
                     dropped.insert(uid.clone());
                     warnings.push(format!(
-                        "\"{}\" repeats in a way Cloister can't read, so it was left out.",
+                        "\"{}\" repeats in a way Bollingen can't read, so it was left out.",
                         event.title
                     ));
                     continue;

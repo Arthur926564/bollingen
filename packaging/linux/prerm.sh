@@ -6,10 +6,10 @@ case "$1" in
   *) exit 0 ;;
 esac
 if [ -d /run/systemd/system ]; then
-  for unit in /etc/systemd/system/multi-user.target.wants/cloister-blockd@*.service; do
+  for unit in /etc/systemd/system/multi-user.target.wants/bollingen-blockd@*.service; do
     [ -L "$unit" ] || continue
     systemctl disable --now "$(basename "$unit")" || true
   done
-  systemctl stop 'cloister-blockd@*.service' || true
+  systemctl stop 'bollingen-blockd@*.service' || true
 fi
 exit 0

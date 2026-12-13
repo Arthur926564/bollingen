@@ -31,7 +31,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
             let state = state::AppState::open(app.handle(), desktop)?;
-            let settings = cloister_core::settings::load(state.db().conn())?;
+            let settings = bollingen_core::settings::load(state.db().conn())?;
             app.manage(state);
             // Recover a session interrupted by a crash before anything is displayed.
             ticker::step(app.handle());
@@ -77,7 +77,7 @@ pub fn run() {
                     let tray =
                         app.tray_by_id("main").is_some() && desktop::tray_visible(state.desktop);
                     let open = matches!(
-                        cloister_core::sessions::current(&state.db(), state::now_ms()),
+                        bollingen_core::sessions::current(&state.db(), state::now_ms()),
                         Ok(Some(_))
                     );
                     match desktop::on_close(tray, open) {
@@ -158,7 +158,7 @@ pub fn run() {
             commands::autostart_set,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Cloister")
+        .expect("error while building Bollingen")
         .run(|app, event| {
             // Never leave sites blocked behind us (the helper's lease is the backstop).
             if let tauri::RunEvent::Exit = event {

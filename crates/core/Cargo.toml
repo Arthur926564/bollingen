@@ -1,12 +1,12 @@
 [package]
-name = "cloister-core"
+name = "bollingen-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-cloister-blockproto = { path = "../blockproto" }
+bollingen-blockproto = { path = "../blockproto" }
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std", "serde"] }
 chrono-tz = "0.10.4"
 icalendar = { version = "0.17.17", default-features = false, features = ["parser"] }

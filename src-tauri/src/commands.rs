@@ -1,8 +1,8 @@
-//! IPC surface. Commands translate arguments and call into `cloister-core`; no logic here.
+//! IPC surface. Commands translate arguments and call into `bollingen-core`; no logic here.
 
-use cloister_core::calendar;
-use cloister_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
-use cloister_core::settings::{self, Settings};
+use bollingen_core::calendar;
+use bollingen_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
+use bollingen_core::settings::{self, Settings};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
@@ -15,8 +15,8 @@ pub struct CommandError {
     message: String,
 }
 
-impl From<cloister_core::Error> for CommandError {
-    fn from(e: cloister_core::Error) -> Self {
+impl From<bollingen_core::Error> for CommandError {
+    fn from(e: bollingen_core::Error) -> Self {
         Self {
             kind: e.kind(),
             message: e.to_string(),
@@ -165,7 +165,7 @@ pub fn distraction_record(
     Ok(())
 }
 
-use cloister_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
+use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
 
 #[tauri::command]
 pub fn scoreboard_load(state: State<'_, AppState>) -> CommandResult<Scoreboard> {
@@ -199,7 +199,7 @@ pub fn target_set(
     let week_of = week_of
         .map(|d| {
             d.parse()
-                .map_err(|_| cloister_core::Error::invalid("Invalid date."))
+                .map_err(|_| bollingen_core::Error::invalid("Invalid date."))
         })
         .transpose()?;
     let target = scoreboard::set_target(&mut state.db(), minutes, week_of, now_ms(), &tz())?;
@@ -207,7 +207,7 @@ pub fn target_set(
     Ok(target)
 }
 
-use cloister_core::planner::{self, DayPlan, Draft};
+use bollingen_core::planner::{self, DayPlan, Draft};
 
 #[tauri::command]
 pub fn plan_load(
@@ -254,8 +254,8 @@ pub fn plan_start_block(
     Ok(open)
 }
 
-use cloister_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
-use cloister_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
+use bollingen_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
+use bollingen_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
 
 #[tauri::command]
 pub fn shutdown_state(state: State<'_, AppState>) -> CommandResult<ShutdownState> {
@@ -343,7 +343,7 @@ pub fn plan_remove_block(
     Ok(())
 }
 
-use cloister_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+use bollingen_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
 
 /// Imported timetables (D29).
 #[tauri::command]
@@ -452,7 +452,7 @@ pub fn recurring_stop(
     Ok(change)
 }
 
-use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
+use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
@@ -560,22 +560,22 @@ pub fn blocklist_remove(
     Ok(())
 }
 
-use cloister_core::transfer;
+use bollingen_core::transfer;
 
 fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
 }
 
-/// `CLOISTER_EXPORT_DIR` (tests), else Downloads, else the data folder.
+/// `BOLLINGEN_EXPORT_DIR` (tests), else Downloads, else the data folder.
 fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
-    std::env::var_os("CLOISTER_EXPORT_DIR")
+    std::env::var_os("BOLLINGEN_EXPORT_DIR")
         .map(Into::into)
         .or_else(|| app.path().download_dir().ok())
         .unwrap_or_else(|| state.data_dir.join("exports"))
 }
 
 fn io_err(e: impl std::fmt::Display) -> CommandError {
-    cloister_core::Error::invalid(e.to_string()).into()
+    bollingen_core::Error::invalid(e.to_string()).into()
 }
 
 #[tauri::command]
@@ -583,7 +583,7 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
     let doc = transfer::export_json(&state.db(), now_ms())?;
     let dir = export_dir(&app, &state);
     std::fs::create_dir_all(&dir).map_err(io_err)?;
-    let path = dir.join(format!("cloister-export-{}.json", stamp()));
+    let path = dir.join(format!("bollingen-export-{}.json", stamp()));
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
     std::fs::write(&path, text).map_err(io_err)?;
     Ok(path.display().to_string())
@@ -591,7 +591,7 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
 
 #[tauri::command]
 pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
-    let dir = export_dir(&app, &state).join(format!("cloister-csv-{}", stamp()));
+    let dir = export_dir(&app, &state).join(format!("bollingen-csv-{}", stamp()));
     transfer::export_csv(&state.db(), &dir)?;
     Ok(dir.display().to_string())
 }
@@ -611,7 +611,7 @@ pub fn data_import_json(
     content: String,
 ) -> CommandResult<Imported> {
     let doc: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|_| cloister_core::Error::invalid("This file is not valid JSON."))?;
+        .map_err(|_| bollingen_core::Error::invalid("This file is not valid JSON."))?;
     let backup = state
         .data_dir
         .join("backups")
@@ -670,7 +670,7 @@ fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<std::path:
     Ok(crate::autostart::path(&config, state.dev))
 }
 
-/// Whether Cloister starts at login (D31): the autostart entry is the setting.
+/// Whether Bollingen starts at login (D31): the autostart entry is the setting.
 #[tauri::command]
 pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
     let file = autostart_file(&app, &state)?;

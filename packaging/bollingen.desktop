@@ -1,20 +1,20 @@
 [Desktop Entry]
 Type=Application
-Name=Cloister
+Name=Bollingen
 GenericName=Focus timer and day planner
 Comment=Plan your day in blocks, run distraction-free deep sessions, shut down on time
-Exec=cloister
-Icon=cloister
+Exec=bollingen
+Icon=bollingen
 Terminal=false
 Categories=Office;ProjectManagement;Utility;
-Keywords=focus;pomodoro;timer;planner;time blocking;deep work;distraction;
-StartupWMClass=cloister
+Keywords=focus;cloister;pomodoro;timer;planner;time blocking;deep work;distraction;
+StartupWMClass=bollingen
 Actions=Toggle;Distraction;
 
 [Desktop Action Toggle]
 Name=Start or pause a session
-Exec=cloister --toggle
+Exec=bollingen --toggle
 
 [Desktop Action Distraction]
 Name=Log a resisted urge
-Exec=cloister --distraction
+Exec=bollingen --distraction

@@ -1,6 +1,6 @@
 [package]
-name = "cloister-blockproto"
-description = "Shared rules and wire protocol for cloister-blockd"
+name = "bollingen-blockproto"
+description = "Shared rules and wire protocol for bollingen-blockd"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

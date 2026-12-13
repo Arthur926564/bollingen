@@ -1,17 +1,17 @@
-# Instance name = the UID allowed to use the socket: cloister-blockd@1000.service
+# Instance name = the UID allowed to use the socket: bollingen-blockd@1000.service
 [Unit]
-Description=Cloister site blocker for UID %i (manages a section of /etc/hosts under a lease)
-Documentation=file:///usr/share/doc/cloister/blocking-research.md
+Description=Bollingen site blocker for UID %i (manages a section of /etc/hosts under a lease)
+Documentation=file:///usr/share/doc/bollingen/blocking-research.md
 After=local-fs.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/cloister-blockd --allow-uid %i
+ExecStart=/usr/bin/bollingen-blockd --allow-uid %i
 # Whatever happens to the daemon, stopping it removes the block.
-ExecStopPost=/usr/bin/cloister-blockd --clear
+ExecStopPost=/usr/bin/bollingen-blockd --clear
 Restart=always
 RestartSec=2
-RuntimeDirectory=cloister-blockd
+RuntimeDirectory=bollingen-blockd
 RuntimeDirectoryMode=0755
 # Least privilege: it may write /etc/hosts and its socket directory, nothing else.
 ProtectSystem=strict

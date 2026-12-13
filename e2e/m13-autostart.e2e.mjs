@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { BINARY, freshDataDir, launch, runCli, trayHost, waitFor } from "./harness.mjs";
 
 // run.sh points XDG_CONFIG_HOME here; dev builds write their own entry.
-const ENTRY = join(process.env.E2E_TMP, "config/autostart/cloister-dev.desktop");
+const ENTRY = join(process.env.E2E_TMP, "config/autostart/bollingen-dev.desktop");
 
 test("start at login writes and removes the autostart entry", async () => {
   const app = await launch();

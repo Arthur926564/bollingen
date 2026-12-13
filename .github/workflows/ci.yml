@@ -84,5 +84,5 @@ jobs:
       # test binary can't start on Windows (STATUS_ENTRYPOINT_NOT_FOUND, tauri#13419). Fixed in
       # tauri-build 2.8 (Tauri 2.13); until then, test everything but the shell there.
       - if: runner.os == 'Windows'
-        run: cargo test --workspace --locked --exclude cloister
+        run: cargo test --workspace --locked --exclude bollingen
       - run: npm test

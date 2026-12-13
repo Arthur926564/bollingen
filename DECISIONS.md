@@ -350,9 +350,9 @@ So you can use the installed app while it is being developed:
   command with a Copy button, and says the helper starts at boot if only the start's
   prompt was cancelled. `start`: the helper didn't start; the page shows its log command.
   `conflict` and `busy`: the reason only, since the command would do what was refused.
-- **Only the installed app may:** refused in dev builds and whenever `CLOISTER_BLOCKER` or
-  `CLOISTER_BLOCKD_SOCKET` is set, and `Off` is only reported there (or with the test-only
-  `CLOISTER_BLOCKD_UNIT_DIR`), so tests never show a working button. The real click is
+- **Only the installed app may:** refused in dev builds and whenever `BOLLINGEN_BLOCKER` or
+  `BOLLINGEN_BLOCKD_SOCKET` is set, and `Off` is only reported there (or with the test-only
+  `BOLLINGEN_BLOCKD_UNIT_DIR`), so tests never show a working button. The real click is
   checked by hand after `make package`.
 - **No Turn off button:** the helper does nothing unless the app renews a lease, turning it
   off needs the password again, and removing the package turns it off.
@@ -437,6 +437,29 @@ So you can use the installed app while it is being developed:
   full checks on Linux and clippy plus tests on macOS and Windows. `.gitattributes` keeps LF
   checkouts on Windows. On Windows CI skips the shell's own tests until Tauri 2.13 (tauri-build
   2.7 leaves the test binary without its Common Controls manifest, tauri#13419).
+
+## D33 — Renamed to Bollingen (2026-12-13)
+
+- **Why:** two commercial Mac apps already use "Cloister": a menu-bar focus timer
+  (dochigarden.com/cloister) and a site and app blocker (getcloister.app, listed since
+  2026-10). Both sit in this app's category on the platforms it is about to reach (D32), so
+  search and store names would collide. Renaming before the first macOS or Windows release,
+  before the AUR package and while the identifier for those systems is still open, costs least.
+- **Bollingen:** the tower Carl Jung built on Lake Zurich to think without interruption, the
+  image _Deep Work_ opens with; a Swiss place, like the author. Checked on 2026-12-13: no
+  repository on GitHub, no app on the App Store (iOS or Mac), Microsoft Store, Flathub or AUR,
+  `bollingen.app` unregistered, and no Swiss trademark for the word (Swissreg's four hits are
+  other marks whose owners live in Bollingen). Other candidates and why they lost:
+  Fastness (reads as "speed"), Sandwalk (a GitHub tool has the name), and some 70 words already
+  used by focus, notes or planner apps. EU and US registers were not searched.
+- **Renamed everywhere, as in D26:** product and window names, the `bollingen` command,
+  `bollingen-blockd` with its unit, socket and hosts markers, crates, packages (they replace
+  `cloister`), the `BOLLINGEN_*` variables, export files and format. Kept: `local.deepwork.app`
+  and `deepwork.db` (D26).
+- **Compatibility:** `cloister-export` files import; the helper strips a section between the
+  `cloister-blockd` markers too. The deb and rpm replace the `cloister` package, whose own
+  removal script turns its helper off.
+- **Identifier for macOS and Windows (stage 2a, D32):** `io.github.arthur926564.bollingen`.
 
 ## Open questions for me
 

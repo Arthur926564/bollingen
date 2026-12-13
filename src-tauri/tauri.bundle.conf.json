@@ -4,24 +4,28 @@
     "targets": ["deb", "rpm", "appimage"],
     "linux": {
       "deb": {
-        "desktopTemplate": "../packaging/cloister.desktop",
+        "desktopTemplate": "../packaging/bollingen.desktop",
+        "conflicts": ["cloister"],
+        "replaces": ["cloister"],
         "files": {
-          "/usr/bin/cloister-blockd": "../target/release/cloister-blockd",
-          "/usr/lib/systemd/system/cloister-blockd@.service": "../packaging/cloister-blockd@.service",
-          "/usr/share/doc/cloister/README-blockd.md": "../packaging/README-blockd.md",
-          "/usr/share/doc/cloister/blocking-research.md": "../docs/blocking-research.md"
+          "/usr/bin/bollingen-blockd": "../target/release/bollingen-blockd",
+          "/usr/lib/systemd/system/bollingen-blockd@.service": "../packaging/bollingen-blockd@.service",
+          "/usr/share/doc/bollingen/README-blockd.md": "../packaging/README-blockd.md",
+          "/usr/share/doc/bollingen/blocking-research.md": "../docs/blocking-research.md"
         },
         "postInstallScript": "../packaging/linux/postinst.sh",
         "preRemoveScript": "../packaging/linux/prerm.sh",
         "postRemoveScript": "../packaging/linux/postrm.sh"
       },
       "rpm": {
-        "desktopTemplate": "../packaging/cloister.desktop",
+        "desktopTemplate": "../packaging/bollingen.desktop",
+        "conflicts": ["cloister"],
+        "obsoletes": ["cloister"],
         "files": {
-          "/usr/bin/cloister-blockd": "../target/release/cloister-blockd",
-          "/usr/lib/systemd/system/cloister-blockd@.service": "../packaging/cloister-blockd@.service",
-          "/usr/share/doc/cloister/README-blockd.md": "../packaging/README-blockd.md",
-          "/usr/share/doc/cloister/blocking-research.md": "../docs/blocking-research.md"
+          "/usr/bin/bollingen-blockd": "../target/release/bollingen-blockd",
+          "/usr/lib/systemd/system/bollingen-blockd@.service": "../packaging/bollingen-blockd@.service",
+          "/usr/share/doc/bollingen/README-blockd.md": "../packaging/README-blockd.md",
+          "/usr/share/doc/bollingen/blocking-research.md": "../docs/blocking-research.md"
         },
         "postInstallScript": "../packaging/linux/postinst.sh",
         "preRemoveScript": "../packaging/linux/prerm.sh",

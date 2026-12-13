@@ -3,6 +3,6 @@
 # helper already running so it uses the new binary. Never enables anything by itself.
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload || true
-  systemctl try-restart 'cloister-blockd@*.service' || true
+  systemctl try-restart 'bollingen-blockd@*.service' || true
 fi
 exit 0

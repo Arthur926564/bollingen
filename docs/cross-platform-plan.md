@@ -1,9 +1,9 @@
-# Cloister on macOS and Windows — implementation plan (agreed, 2026-12-13)
+# Bollingen on macOS and Windows — implementation plan (agreed, 2026-12-13)
 
 Written by a planning agent, attacked twice by a reviewing agent against the code and current
 sources; the reviewer approved v2. Round-2 notes are folded in below ("Final adjustments").
 Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Identifier chosen:
-`io.github.arthur926564.cloister`.
+`io.github.arthur926564.bollingen`.
 
 ## Final adjustments (review round 2)
 
@@ -43,9 +43,9 @@ Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Identifier chosen:
 1. Tray clicks lost on Windows — accepted, verified: tray-icon-0.25.1 windows/mod.rs:208-215 (`set_menu` detaches old subclass, attaches new); muda-0.20.0 windows/mod.rs:41 `static COUNTER: Counter = Counter::new_with_start(1000);`; :1051-1057 WM_COMMAND → `menu.find_by_id(id)` on attached menu; `show_tray_menu` calls TrackPopupMenu without TPM_RETURNCMD (:555). Fix in stage 2: rebuild only on shape change (none/running/paused × mini shown/hidden), otherwise `set_text` on kept handles. Applies on Linux too (own commit; identical output; e2e m2 tray_watcher checks label and menu). Alternative: `cfg(not(target_os = "linux"))`.
 2. ci.yml red everywhere — accepted, all four verified (`.gitignore` has `dist/`; tauri-codegen context.rs:187-189; no `.gitattributes`, Prettier LF; with-devroot.sh:11-13; release.yml `--config src-tauri/tauri.bundle.conf.json` merged after platform file). CI runs `npm ci && npm run build:web` first + Ubuntu apt list; prettier/eslint/tsc/rustfmt/bindings diff Ubuntu-only; clippy + cargo test on all three; add `.gitattributes` `* text=auto eol=lf`; `make check` stays the Linux gate; macOS/Windows jobs don't pass the bundle config; Linux job build steps byte-identical, checksum/draft steps move to the aggregator. Dead code: keep cfg-gated helpers in their own modules; optional local `--target x86_64-pc-windows-gnu` (needs `pacman -S mingw-w64-gcc`, `rustup target add`).
 3. Linux-only copy — accepted, verified: SettingsView.tsx:152-153, :214-215, :224, :271 gated on `appInfo.platform` in stage 2.
-4. accept_first_mouse not non-activating — accepted: tao macos/window.rs:71-78, no NSPanel. On macOS a click on the mini probably activates Cloister; main window may take focus and `mini::sync` hides the mini (untested). Windows differs: tao adds WS_EX_NOACTIVATE for non-focusable windows (windows/window_state.rs:294). Stated in matrix + checklist; later fix: NSPanel swap (tauri-nspanel approach).
+4. accept_first_mouse not non-activating — accepted: tao macos/window.rs:71-78, no NSPanel. On macOS a click on the mini probably activates Bollingen; main window may take focus and `mini::sync` hides the mini (untested). Windows differs: tao adds WS_EX_NOACTIVATE for non-focusable windows (windows/window_state.rs:294). Stated in matrix + checklist; later fix: NSPanel swap (tauri-nspanel approach).
 
-Suggestions: Windows first — adopt. MSIX/Store instead of Certum — adapt (spike in stage 7 next to the sole-proprietorship Artifact Signing route; Certum dropped). Drop Scoop/Homebrew — adopt (winget after signing). Logging — adapt (`<data>/cloister.log`, 1 MB cap, macOS/Windows only; Linux keeps stderr). Tray overflow — adapt (Settings line + README on Windows; no extra notification, README promises three). CSR without a Mac — adopt (openssl genrsa/req; .cer → `openssl x509 -inform DER` → `openssl pkcs12 -export` = .p12; common practice, not checked against Apple's docs). Q3 macOS — adopt (never Option-only/Option+Shift, reportedly rejected on macOS 15, unverified; keep Control+Option, document VoiceOver clash). Identifier — adopt (`app.cloister` only if cloister.app registered before stage 2, else `io.github.arthur926564.cloister`; permanent). Export fallback — adopt, macOS/Windows only (`PermissionDenied` → `<data>/exports`). Minimum macOS — adopt 13.3 (Safari 16.4; Monterey excluded). Check-for-updates — adapt (Settings link to Releases via a fixed-URL command, `open`/`explorer.exe`, macOS/Windows only, no plugin). Artifact Signing Switzerland — rechecked: quickstart names Switzerland for organisations, code-signing-options page lists only US/CA/EU/UK — conflict, unverified for a Swiss sole proprietorship.
+Suggestions: Windows first — adopt. MSIX/Store instead of Certum — adapt (spike in stage 7 next to the sole-proprietorship Artifact Signing route; Certum dropped). Drop Scoop/Homebrew — adopt (winget after signing). Logging — adapt (`<data>/bollingen.log`, 1 MB cap, macOS/Windows only; Linux keeps stderr). Tray overflow — adapt (Settings line + README on Windows; no extra notification, README promises three). CSR without a Mac — adopt (openssl genrsa/req; .cer → `openssl x509 -inform DER` → `openssl pkcs12 -export` = .p12; common practice, not checked against Apple's docs). Q3 macOS — adopt (never Option-only/Option+Shift, reportedly rejected on macOS 15, unverified; keep Control+Option, document VoiceOver clash). Identifier — adopt (`app.bollingen` only if bollingen.app registered before stage 2, else `io.github.arthur926564.bollingen`; permanent). Export fallback — adopt, macOS/Windows only (`PermissionDenied` → `<data>/exports`). Minimum macOS — adopt 13.3 (Safari 16.4; Monterey excluded). Check-for-updates — adapt (Settings link to Releases via a fixed-URL command, `open`/`explorer.exe`, macOS/Windows only, no plugin). Artifact Signing Switzerland — rechecked: quickstart names Switzerland for organisations, code-signing-options page lists only US/CA/EU/UK — conflict, unverified for a Swiss sole proprietorship.
 
 ## Recommendation
 
@@ -94,7 +94,7 @@ Compile status by reading (no cross-compile): Windows fails today in `crates/blo
 
 ## Identity and data
 
-`local.deepwork.app` stays on Linux (on macOS the CLI warns `.app` "conflicts with the application bundle extension"); platform files merge only for their target. New id: `app.cloister` if the domain is owned, else `io.github.arthur926564.cloister`; decide before stage 2 (data folder, AUMID, TCC). Data: macOS `~/Library/Application Support/<id>/deepwork.db`, Windows `%LOCALAPPDATA%\<id>\deepwork.db`; under MSIX (stage 7) AppData is redirected per package and deleted on uninstall — README must say export first. Dev identity: platform file merged first, then `--config` (reviewer verified tauri-cli helpers/config.rs); CI `plutil` check. Cross-platform JSON export works (caveats: app names per OS, shortcuts as written, GNOME DB keeps `miniWindow: false`).
+`local.deepwork.app` stays on Linux (on macOS the CLI warns `.app` "conflicts with the application bundle extension"); platform files merge only for their target. New id: `app.bollingen` if the domain is owned, else `io.github.arthur926564.bollingen`; decide before stage 2 (data folder, AUMID, TCC). Data: macOS `~/Library/Application Support/<id>/deepwork.db`, Windows `%LOCALAPPDATA%\<id>\deepwork.db`; under MSIX (stage 7) AppData is redirected per package and deleted on uninstall — README must say export first. Dev identity: platform file merged first, then `--config` (reviewer verified tauri-cli helpers/config.rs); CI `plutil` check. Cross-platform JSON export works (caveats: app names per OS, shortcuts as written, GNOME DB keeps `miniWindow: false`).
 
 ## Build, sign, distribute
 
@@ -107,7 +107,7 @@ Compile status by reading (no cross-compile): Windows fails today in `crates/blo
 
 ## Testing
 
-CI as above; release smoke launch (CLOISTER_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5).
+CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5).
 
 ## Stages (each a PR of small commits, each passing `make check`)
 
@@ -125,7 +125,7 @@ CI as above; release smoke launch (CLOISTER_DATA_DIR, alive after 15 s, `deepwor
 
 | Action                                                                 | When                  | Cost                              |
 | ---------------------------------------------------------------------- | --------------------- | --------------------------------- |
-| Decide identifier (register cloister.app or io.github)                 | before stage 2        | domain fee if bought (unverified) |
+| Decide identifier (register a domain or io.github)                     | before stage 2        | domain fee if bought (unverified) |
 | Review, merge, tag, check drafts, publish                              | every stage           | none                              |
 | Windows 11 VM; cloud/borrowed Mac                                      | stages 3 and 6        | free; ≈€3/day                     |
 | Apple enrolment, Developer ID cert via openssl CSR, 6 secrets          | before stage 6 public | US$99/yr                          |
@@ -143,7 +143,7 @@ CI as above; release smoke launch (CLOISTER_DATA_DIR, alive after 15 s, `deepwor
 - Q6 Windows app blocking — hard kill, with unsaved-work wording.
 - Q7 Tray fix on Linux too — recommended (identical output, e2e checks); alternative cfg(not(linux)).
 - R1 macOS notifications unverified (notify-rust / mac-notification-sys) — gates public macOS.
-- R2 macOS mini activates Cloister and may hide itself — accepted for first release; NSPanel later.
+- R2 macOS mini activates Bollingen and may hide itself — accepted for first release; NSPanel later.
 - R3 WebView2 look (scrollbars, time inputs) — visual pass.
 - R4 Tauri stays 2.12.
 
