@@ -566,9 +566,9 @@ fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
 }
 
-/// `CLOISTER_EXPORT_DIR` (tests), else Downloads, else the data folder.
+/// `BOLLINGEN_EXPORT_DIR` (tests), else Downloads, else the data folder.
 fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
-    std::env::var_os("CLOISTER_EXPORT_DIR")
+    std::env::var_os("BOLLINGEN_EXPORT_DIR")
         .map(Into::into)
         .or_else(|| app.path().download_dir().ok())
         .unwrap_or_else(|| state.data_dir.join("exports"))

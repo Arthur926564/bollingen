@@ -127,27 +127,27 @@ fn enabled_for_other_account(dirs: &[PathBuf], uid: u32) -> bool {
 }
 
 /// Whether the engine talks to the system's own helper: no test override of any kind
-/// (`CLOISTER_BLOCKER`, `CLOISTER_BLOCKD_SOCKET`) and not a dev build. Only then may the app
+/// (`BOLLINGEN_BLOCKER`, `BOLLINGEN_BLOCKD_SOCKET`) and not a dev build. Only then may the app
 /// report `Off` or run systemctl.
 fn is_real_helper(blocker: Option<&OsStr>, socket: Option<&OsStr>, dev: bool) -> bool {
     blocker.is_none() && socket.is_none() && !dev
 }
 
 /// The site blocker and app stopper for this run: the system's helper and SIGTERM, or a log
-/// (`dry_run`: tests and dev builds). `CLOISTER_BLOCKD_SOCKET` points at a test helper even
+/// (`dry_run`: tests and dev builds). `BOLLINGEN_BLOCKD_SOCKET` points at a test helper even
 /// in a dry run. Also says whether this is the installed app talking to the real helper.
 pub(super) fn blockers(
     dry_run: Option<PathBuf>,
     dev: bool,
 ) -> (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) {
-    let blocker_env = std::env::var_os("CLOISTER_BLOCKER");
-    let socket_env = std::env::var_os("CLOISTER_BLOCKD_SOCKET");
+    let blocker_env = std::env::var_os("BOLLINGEN_BLOCKER");
+    let socket_env = std::env::var_os("BOLLINGEN_BLOCKD_SOCKET");
     let real_helper = is_real_helper(blocker_env.as_deref(), socket_env.as_deref(), dev);
     // SAFETY: getuid(2) cannot fail and has no side effects.
     let uid = unsafe { libc::getuid() };
     let (unit_dirs, wants_dirs) = helper_dirs(
         real_helper,
-        std::env::var_os("CLOISTER_BLOCKD_UNIT_DIR").map(PathBuf::from),
+        std::env::var_os("BOLLINGEN_BLOCKD_UNIT_DIR").map(PathBuf::from),
     );
     match dry_run {
         Some(log) => {
@@ -176,7 +176,7 @@ pub(super) fn blockers(
 }
 
 /// The folders to read for the unit and for `*.wants` links: the system's own only when this
-/// is the installed app talking to the real helper; otherwise `CLOISTER_BLOCKD_UNIT_DIR`,
+/// is the installed app talking to the real helper; otherwise `BOLLINGEN_BLOCKD_UNIT_DIR`,
 /// where a test pretends the unit is installed (turning it on stays refused there).
 fn helper_dirs(real_helper: bool, test_dir: Option<PathBuf>) -> (Vec<PathBuf>, Vec<PathBuf>) {
     if real_helper {

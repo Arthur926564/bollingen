@@ -103,7 +103,7 @@ test("README screenshots", async () => {
     ],
   });
 
-  app = await launch({ dataDir, env: { CLOISTER_FAKE_NOW: String(NOW) } });
+  app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(NOW) } });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-planned at 10:00");
@@ -157,7 +157,7 @@ test("README screenshots", async () => {
   );
   app = await launch({
     dataDir,
-    env: { CLOISTER_FAKE_NOW: String(LATER), CLOISTER_BLOCKD_SOCKET: socket },
+    env: { BOLLINGEN_FAKE_NOW: String(LATER), BOLLINGEN_BLOCKD_SOCKET: socket },
   });
   try {
     await app.waitForText("Thesis: results chapter", "[data-testid=intention]");

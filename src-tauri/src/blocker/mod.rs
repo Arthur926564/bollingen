@@ -141,17 +141,17 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `CLOISTER_BLOCKER=dry-run:<file>` logs instead of acting (tests).
-    /// `CLOISTER_BLOCKD_SOCKET` and `CLOISTER_BLOCK_LEASE_SECS` point at a test daemon;
-    /// `CLOISTER_BLOCKD_UNIT_DIR` makes it look installed but off.
+    /// `BOLLINGEN_BLOCKER=dry-run:<file>` logs instead of acting (tests).
+    /// `BOLLINGEN_BLOCKD_SOCKET` and `BOLLINGEN_BLOCK_LEASE_SECS` point at a test daemon;
+    /// `BOLLINGEN_BLOCKD_UNIT_DIR` makes it look installed but off.
     /// `dev_log`: a dev build defaults to a dry run so it never touches the real helper (whose
     /// block belongs to the installed app) or closes your apps.
     pub fn from_env(dev_log: Option<PathBuf>) -> Self {
-        let lease_secs = std::env::var("CLOISTER_BLOCK_LEASE_SECS")
+        let lease_secs = std::env::var("BOLLINGEN_BLOCK_LEASE_SECS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(90);
-        let dry_run = std::env::var("CLOISTER_BLOCKER")
+        let dry_run = std::env::var("BOLLINGEN_BLOCKER")
             .ok()
             .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
             .or(dev_log.clone());

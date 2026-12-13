@@ -60,7 +60,7 @@ const lecture = (app) =>
 test("a timetable imported from a file fills the plan, and an update moves it", async () => {
   const app = await launch({
     dataDir: freshDataDir(),
-    env: { CLOISTER_FAKE_NOW: String(todayAt(10).getTime()) },
+    env: { BOLLINGEN_FAKE_NOW: String(todayAt(10).getTime()) },
   });
   try {
     await app.goTo("settings");

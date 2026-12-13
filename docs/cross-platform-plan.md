@@ -107,7 +107,7 @@ Compile status by reading (no cross-compile): Windows fails today in `crates/blo
 
 ## Testing
 
-CI as above; release smoke launch (CLOISTER_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5).
+CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5).
 
 ## Stages (each a PR of small commits, each passing `make check`)
 

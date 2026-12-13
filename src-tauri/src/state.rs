@@ -18,9 +18,9 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// `CLOISTER_DATA_DIR` overrides the platform data directory (used by tests).
+    /// `BOLLINGEN_DATA_DIR` overrides the platform data directory (used by tests).
     pub fn open(app: &AppHandle, desktop: Desktop) -> Result<Self, Box<dyn std::error::Error>> {
-        let data_dir = match std::env::var_os("CLOISTER_DATA_DIR") {
+        let data_dir = match std::env::var_os("BOLLINGEN_DATA_DIR") {
             Some(dir) => PathBuf::from(dir),
             None => app.path().app_data_dir()?,
         };
@@ -61,12 +61,12 @@ impl AppState {
     }
 }
 
-/// `CLOISTER_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
+/// `BOLLINGEN_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
 pub fn now_ms() -> i64 {
     let real = chrono::Utc::now().timestamp_millis();
     static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     real + OFFSET.get_or_init(|| {
-        std::env::var("CLOISTER_FAKE_NOW")
+        std::env::var("BOLLINGEN_FAKE_NOW")
             .ok()
             .and_then(|v| v.parse::<i64>().ok())
             .map_or(0, |fake| fake - real)

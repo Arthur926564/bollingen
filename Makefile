@@ -63,5 +63,5 @@ bundle:
 screenshots:
 	CARGO_TARGET_DIR=$(CURDIR)/target/prod $(D) npx tauri build --no-bundle
 	cargo build --release --quiet -p bollingen-blockd
-	CLOISTER_BINARY=$(CURDIR)/target/prod/release/cloister SHOTS_DIR=$(CURDIR)/docs/screenshots \
+	BOLLINGEN_BINARY=$(CURDIR)/target/prod/release/cloister SHOTS_DIR=$(CURDIR)/docs/screenshots \
 		$(D) e2e/run.sh e2e/screenshots.e2e.mjs

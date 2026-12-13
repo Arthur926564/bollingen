@@ -53,14 +53,14 @@ packages into a draft GitHub Release (the user publishes it).
 
 ## Environment variables (tests and development only)
 
-- `CLOISTER_DATA_DIR`: database location instead of the platform data dir.
-- `CLOISTER_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
-- `CLOISTER_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
-- `CLOISTER_BLOCKD_SOCKET`, `CLOISTER_BLOCK_LEASE_SECS`: point at a test `bollingen-blockd`.
-- `CLOISTER_BLOCKD_UNIT_DIR`: a folder where a test pretends the helper's unit is installed,
+- `BOLLINGEN_DATA_DIR`: database location instead of the platform data dir.
+- `BOLLINGEN_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
+- `BOLLINGEN_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
+- `BOLLINGEN_BLOCKD_SOCKET`, `BOLLINGEN_BLOCK_LEASE_SECS`: point at a test `bollingen-blockd`.
+- `BOLLINGEN_BLOCKD_UNIT_DIR`: a folder where a test pretends the helper's unit is installed,
   so a silent helper looks off (the Turn on button shows; turning it on is still refused
   outside the installed app).
-- `CLOISTER_EXPORT_DIR`: where exports go. `CLOISTER_BINARY`: the binary e2e tests run.
+- `BOLLINGEN_EXPORT_DIR`: where exports go. `BOLLINGEN_BINARY`: the binary e2e tests run.
 
 ## Dev vs installed app (D20)
 
@@ -78,5 +78,5 @@ the database file `deepwork.db`. Changing them needs a data migration (planned, 
 - Never modify system files (hosts, firewall, units) or use elevated privileges.
 - Never run the app outside `e2e/run.sh` with a non-empty app blocklist: real mode sends
   SIGTERM to matching processes.
-- Never run the app against the real data directory in tests: set `CLOISTER_DATA_DIR`.
+- Never run the app against the real data directory in tests: set `BOLLINGEN_DATA_DIR`.
 - Never push to a remote. Work on a new branch off `main`; the user merges.

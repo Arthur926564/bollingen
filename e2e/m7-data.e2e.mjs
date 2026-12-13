@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 
-const exports = process.env.CLOISTER_EXPORT_DIR;
+const exports = process.env.BOLLINGEN_EXPORT_DIR;
 const statusPath = async (app) => {
   await app.waitForText("Exported to", "[data-testid=data-status]");
   return (await app.text("[data-testid=data-status]")).replace("Exported to ", "").trim();
