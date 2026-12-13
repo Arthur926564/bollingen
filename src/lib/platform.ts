@@ -21,11 +21,19 @@ export const PLATFORM: Platform = toPlatform(
 // The app's Ctrl shortcuts also answer to ⌘, and Backspace deletes like Delete.
 const MAC_KEYS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥", Shift: "⇧", Del: "⌫" };
 
-/** Keys as this system's keyboards print them: "Ctrl Enter" is "⌘ Enter" on a Mac. */
+/**
+ * Keys as this system's keyboards print them: "Ctrl Enter" is "⌘ Enter" and "Alt+1" is "⌥1"
+ * on a Mac (Macs write a combination without the plus).
+ */
 export function keyLabel(keys: string, platform: Platform = PLATFORM): string {
   if (platform !== "macos") return keys;
   return keys
     .split(" ")
-    .map((k) => MAC_KEYS[k] ?? k)
+    .map((group) =>
+      group
+        .split("+")
+        .map((k) => MAC_KEYS[k] ?? k)
+        .join(""),
+    )
     .join(" ");
 }

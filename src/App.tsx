@@ -96,7 +96,7 @@ export function App() {
             }}
           >
             {item.label}
-            <kbd aria-hidden title={`${i + 1} or ${keyLabel("Alt")}+${i + 1}`}>
+            <kbd aria-hidden title={`${i + 1} or ${keyLabel(`Alt+${i + 1}`)}`}>
               {i + 1}
             </kbd>
           </button>
