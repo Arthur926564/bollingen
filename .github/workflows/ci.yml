@@ -78,5 +78,11 @@ jobs:
       - run: npm run build:web
 
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - if: runner.os != 'Windows'
+        run: cargo test --workspace --locked
+      # tauri-build 2.7 embeds the Common Controls v6 manifest in binaries only, so the shell's
+      # test binary can't start on Windows (STATUS_ENTRYPOINT_NOT_FOUND, tauri#13419). Fixed in
+      # tauri-build 2.8 (Tauri 2.13); until then, test everything but the shell there.
+      - if: runner.os == 'Windows'
+        run: cargo test --workspace --locked --exclude cloister
       - run: npm test
