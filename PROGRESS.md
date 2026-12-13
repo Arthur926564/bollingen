@@ -95,6 +95,8 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
 - **macOS and Windows, stage 2a** (D34): the identifier `io.github.arthur926564.bollingen`,
   bundles, data folders, Dock reopen, tray icon and clicks, a log file, the export fallback.
   The tray menu now updates in place on every system instead of being rebuilt each second.
+- **macOS and Windows, stage 2b** (D35): ⌘ ⌥ ⇧ ⌫ on a Mac; Settings and Blocking show no
+  Linux-only parts there; "Check for new versions" and a Windows tray note. Linux unchanged.
 
 ## You need to do
 
