@@ -1,8 +1,8 @@
-//! IPC surface. Commands translate arguments and call into `cloister-core`; no logic here.
+//! IPC surface. Commands translate arguments and call into `bollingen-core`; no logic here.
 
-use cloister_core::calendar;
-use cloister_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
-use cloister_core::settings::{self, Settings};
+use bollingen_core::calendar;
+use bollingen_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
+use bollingen_core::settings::{self, Settings};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
@@ -15,8 +15,8 @@ pub struct CommandError {
     message: String,
 }
 
-impl From<cloister_core::Error> for CommandError {
-    fn from(e: cloister_core::Error) -> Self {
+impl From<bollingen_core::Error> for CommandError {
+    fn from(e: bollingen_core::Error) -> Self {
         Self {
             kind: e.kind(),
             message: e.to_string(),
@@ -165,7 +165,7 @@ pub fn distraction_record(
     Ok(())
 }
 
-use cloister_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
+use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
 
 #[tauri::command]
 pub fn scoreboard_load(state: State<'_, AppState>) -> CommandResult<Scoreboard> {
@@ -199,7 +199,7 @@ pub fn target_set(
     let week_of = week_of
         .map(|d| {
             d.parse()
-                .map_err(|_| cloister_core::Error::invalid("Invalid date."))
+                .map_err(|_| bollingen_core::Error::invalid("Invalid date."))
         })
         .transpose()?;
     let target = scoreboard::set_target(&mut state.db(), minutes, week_of, now_ms(), &tz())?;
@@ -207,7 +207,7 @@ pub fn target_set(
     Ok(target)
 }
 
-use cloister_core::planner::{self, DayPlan, Draft};
+use bollingen_core::planner::{self, DayPlan, Draft};
 
 #[tauri::command]
 pub fn plan_load(
@@ -254,8 +254,8 @@ pub fn plan_start_block(
     Ok(open)
 }
 
-use cloister_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
-use cloister_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
+use bollingen_core::review::{self, ReviewData, ReviewInput, WeeklyReview};
+use bollingen_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
 
 #[tauri::command]
 pub fn shutdown_state(state: State<'_, AppState>) -> CommandResult<ShutdownState> {
@@ -343,7 +343,7 @@ pub fn plan_remove_block(
     Ok(())
 }
 
-use cloister_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+use bollingen_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
 
 /// Imported timetables (D29).
 #[tauri::command]
@@ -452,7 +452,7 @@ pub fn recurring_stop(
     Ok(change)
 }
 
-use cloister_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
+use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
@@ -560,7 +560,7 @@ pub fn blocklist_remove(
     Ok(())
 }
 
-use cloister_core::transfer;
+use bollingen_core::transfer;
 
 fn stamp() -> String {
     chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
@@ -575,7 +575,7 @@ fn export_dir(app: &AppHandle, state: &AppState) -> std::path::PathBuf {
 }
 
 fn io_err(e: impl std::fmt::Display) -> CommandError {
-    cloister_core::Error::invalid(e.to_string()).into()
+    bollingen_core::Error::invalid(e.to_string()).into()
 }
 
 #[tauri::command]
@@ -611,7 +611,7 @@ pub fn data_import_json(
     content: String,
 ) -> CommandResult<Imported> {
     let doc: serde_json::Value = serde_json::from_str(&content)
-        .map_err(|_| cloister_core::Error::invalid("This file is not valid JSON."))?;
+        .map_err(|_| bollingen_core::Error::invalid("This file is not valid JSON."))?;
     let backup = state
         .data_dir
         .join("backups")

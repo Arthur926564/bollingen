@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use cloister_blockproto::{Request, Response, DEFAULT_SOCKET};
-use cloister_core::blocking::Helper;
+use bollingen_blockproto::{Request, Response, DEFAULT_SOCKET};
+use bollingen_core::blocking::Helper;
 
 use super::{AppStopper, DryRun, EnableError, SiteBlocker};
 

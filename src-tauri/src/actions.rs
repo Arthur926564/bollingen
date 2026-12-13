@@ -1,6 +1,6 @@
 //! Actions shared by the tray, global shortcuts and the command line.
 
-use cloister_core::sessions;
+use bollingen_core::sessions;
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};

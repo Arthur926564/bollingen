@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use cloister_core::db::Db;
-use cloister_core::settings::{self, Settings};
+use bollingen_core::db::Db;
+use bollingen_core::settings::{self, Settings};
 
 use crate::blocker::Engine;
 use crate::desktop::Desktop;

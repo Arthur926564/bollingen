@@ -13,8 +13,8 @@ fn main() -> ExitCode {
 fn main() -> ExitCode {
     use std::path::PathBuf;
 
+    use bollingen_blockproto::DEFAULT_SOCKET;
     use cloister_blockd::{clear_hosts, Config, Daemon};
-    use cloister_blockproto::DEFAULT_SOCKET;
 
     let mut config = Config {
         hosts: PathBuf::from("/etc/hosts"),

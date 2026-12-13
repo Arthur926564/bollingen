@@ -9,7 +9,7 @@
 
 use std::sync::Mutex;
 
-use cloister_core::{sessions, settings};
+use bollingen_core::{sessions, settings};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::state::{now_ms, AppState};

@@ -4,8 +4,8 @@
 pub mod policy;
 pub mod procs;
 
+use bollingen_blockproto::{expand, normalize_domain};
 use chrono::{Datelike, TimeZone, Timelike};
-use cloister_blockproto::{expand, normalize_domain};
 use serde::Serialize;
 use ts_rs::TS;
 

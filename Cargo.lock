@@ -311,6 +311,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "bollingen-blockproto"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bollingen-core"
+version = "0.1.0"
+dependencies = [
+ "bollingen-blockproto",
+ "chrono",
+ "chrono-tz",
+ "icalendar",
+ "rrule",
+ "rusqlite",
+ "rusqlite_migration",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "uuid",
+]
+
+[[package]]
 name = "brotli"
 version = "9.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -517,9 +544,9 @@ dependencies = [
 name = "cloister"
 version = "0.1.0"
 dependencies = [
+ "bollingen-blockproto",
+ "bollingen-core",
  "chrono",
- "cloister-blockproto",
- "cloister-core",
  "libc",
  "serde",
  "serde_json",
@@ -535,36 +562,9 @@ dependencies = [
 name = "cloister-blockd"
 version = "0.1.0"
 dependencies = [
- "cloister-blockproto",
+ "bollingen-blockproto",
  "serde_json",
  "tempfile",
-]
-
-[[package]]
-name = "cloister-blockproto"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "cloister-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "cloister-blockproto",
- "icalendar",
- "rrule",
- "rusqlite",
- "rusqlite_migration",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "ts-rs",
- "uuid",
 ]
 
 [[package]]

@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use cloister_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
+use bollingen_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
 
 #[cfg(target_os = "linux")]
 pub use linux::enable_helper;

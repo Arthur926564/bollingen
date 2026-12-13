@@ -1,6 +1,6 @@
 //! Tray icon: remaining time in the title and first menu row, start/pause/end controls.
 
-use cloister_core::sessions::{self, OpenSession, SessionStatus};
+use bollingen_core::sessions::{self, OpenSession, SessionStatus};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};

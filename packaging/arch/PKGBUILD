@@ -37,7 +37,7 @@ build() {
 check() {
   cd "$srcdir/$pkgname"
   export CARGO_TARGET_DIR="$srcdir/target"
-  cargo test --release --locked -p cloister-core -p cloister-blockproto -p cloister-blockd
+  cargo test --release --locked -p bollingen-core -p bollingen-blockproto -p cloister-blockd
 }
 
 package() {

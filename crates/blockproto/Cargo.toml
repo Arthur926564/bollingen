@@ -1,5 +1,5 @@
 [package]
-name = "cloister-blockproto"
+name = "bollingen-blockproto"
 description = "Shared rules and wire protocol for cloister-blockd"
 version.workspace = true
 edition.workspace = true

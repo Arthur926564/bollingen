@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
-cloister-blockproto = { path = "../blockproto" }
+bollingen-blockproto = { path = "../blockproto" }
 serde_json = "1"
 
 [dev-dependencies]

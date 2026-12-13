@@ -50,7 +50,7 @@ jobs:
 
       - name: Tests
         run: |
-          cargo test --release --locked -p cloister-core -p cloister-blockproto -p cloister-blockd
+          cargo test --release --locked -p bollingen-core -p bollingen-blockproto -p cloister-blockd
           npm test
 
       # The helper first: the .deb and .rpm include it (src-tauri/tauri.bundle.conf.json).

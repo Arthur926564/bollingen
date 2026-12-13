@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cloister_blockproto::{
+use bollingen_blockproto::{
     normalize_domain, render, Request, Response, MAX_DOMAINS, MAX_LEASE_SECS,
 };
 

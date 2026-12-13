@@ -19,7 +19,7 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 | `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                              |
 
 Any cargo command touching `src-tauri` needs the wrapper: `scripts/with-devroot.sh cargo …`.
-`cargo test -p cloister-core` needs neither wrapper nor display.
+`cargo test -p bollingen-core` needs neither wrapper nor display.
 Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 
 ## Layout
