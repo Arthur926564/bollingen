@@ -1,12 +1,11 @@
 # Progress
 
-**Status (2026-12-10): v0.1.0 is tagged and its draft GitHub Release is built**; it goes
-public when you press Publish. All 7 milestones and the items below are merged to `main`.
-`make check` is green: 147 Rust tests and 26 Vitest tests, plus clippy, eslint, tsc and
-prettier. The 18 end-to-end tests drive the real app headlessly. You run the installed
-`make check` is green: 156 Rust tests and 27 Vitest tests, plus clippy, eslint, tsc and
-prettier. The 19 end-to-end tests drive the real app headlessly. You run the installed
-`cloister 0.1.0-1` Arch package daily, with the site-blocking helper enabled.
+**Status (2026-12-13):** v0.1.0 is public (as Cloister); the app is now Bollingen (D33), and
+the macOS and Windows port is through stage 2 (D32, D34, D35), not yet released there.
+`make check` is green (Rust and Vitest tests, clippy, eslint, tsc, prettier, rustfmt), and
+30 end-to-end tests drive the real app headlessly. You run the installed `cloister 0.1.0-1`
+Arch package daily, with the site-blocking helper enabled, until you switch to Bollingen
+(steps under "Renamed to Bollingen" below).
 
 ## Done
 

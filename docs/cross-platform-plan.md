@@ -12,7 +12,7 @@ Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Identifier chosen:
   Keep", then SmartScreen's "More info → Run anyway"; and says the preview won't run where Smart
   App Control is on (never tell users to turn it off).
 - **Stage 2 split** into 2a shell (tray fix, platform configs + identifier, LocalAppData, Dock
-  reopen, tray icon/click, log file, export fallback) and 2b UI (`AppInfo.platform`,
+  reopen, tray icon/click, log file, export fallback) and 2b UI (platform injected into each window, D35, not `AppInfo.platform`;
   `platform.ts`, Settings/Blocking copy, Releases link, tray-overflow line). Only 2a waits for the
   identifier.
 - **Log file content rule:** errors and event names only, never intentions, notes, block titles
@@ -82,7 +82,7 @@ Compile status by reading (no cross-compile): Windows fails today in `crates/blo
 - `src-tauri/Cargo.toml`: `zbus` Linux-only, `libc` `cfg(unix)`; `windows-registry` in stage 5.
 - `blocker.rs`: move-only into `blocker/linux.rs`; off Linux the Engine uses `Unsupported` sites + no-op stopper; dev keeps `DryRun`.
 - Core: `Helper::Unsupported`; bindings.
-- `commands.rs`: `helper_enable` refuses off Linux; `AppInfo.platform`; export fallback (macOS/Windows); `open_releases` fixed URL (macOS/Windows).
+- `commands.rs`: `helper_enable` refuses off Linux; export fallback (macOS/Windows); `open_releases` fixed URL (macOS/Windows).
 - `desktop.rs`: SNI and NVIDIA checks Linux-only; `tray_visible` true elsewhere.
 - `lib.rs`: `RunEvent::Reopen` → `show_window` (macOS); default macOS menu (app.rs:2409) gives Edit/Cmd+Q/Cmd+W; log file (macOS/Windows).
 - `tray.rs`: rebuild on shape change only + `set_text` (all OSes); macOS template icon; Windows `show_menu_on_left_click(false)` + click opens.
@@ -112,7 +112,7 @@ CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwo
 ## Stages (each a PR of small commits, each passing `make check`)
 
 1. Portable workspace + CI (M): `.gitattributes`; blockd cfg; target deps; move-only `blocker/linux.rs`; `Helper::Unsupported` + Engine fallback; helper/autostart gating; `ci.yml`. Linux code paths unchanged.
-2. Platform shell (M): tray rebuild fix (own commit); platform confs; `AppInfo.platform`; `platform.ts` + labels; Settings/Blocking copy; Dock reopen; tray icon/click; LocalAppData; log file; export fallback; Releases link.
+2. Platform shell (M): tray rebuild fix (own commit); platform confs; `window.__BOLLINGEN_PLATFORM__` (D35); `platform.ts` + labels; Settings/Blocking copy; Dock reopen; tray icon/click; LocalAppData; log file; export fallback; Releases link.
 3. Windows release (M): Windows job + aggregator; ships **v0.2.0 with an unsigned Windows preview** after the VM checklist.
 4. Docs (S): README per-OS install with SmartScreen steps + tray overflow; repo description "A notebook for deep work: time blocks, honest session logs, scoreboard, shutdown ritual. Windows, macOS, Linux."; topics `windows`, `macos`; one Windows screenshot.
 5. Start at login on macOS/Windows (S–M).
