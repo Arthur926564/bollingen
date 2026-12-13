@@ -29,7 +29,7 @@ pub fn step(app: &AppHandle) {
     let tick = match result {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("tick failed: {e}");
+            crate::log::error(&format!("tick failed: {e}"));
             return;
         }
     };
@@ -67,7 +67,7 @@ pub fn step(app: &AppHandle) {
     let plan = bollingen_core::blocking::evaluate(&state.db(), now_ms(), &tz());
     match plan {
         Ok(plan) => state.blocker().sync(plan, now_ms()),
-        Err(e) => eprintln!("blocking evaluation failed: {e}"),
+        Err(e) => crate::log::error(&format!("blocking evaluation failed: {e}")),
     }
     if tick.interrupted || tick.target_reached {
         events::changed(app, "sessions");

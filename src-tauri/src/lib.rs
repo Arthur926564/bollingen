@@ -5,6 +5,7 @@ mod commands;
 mod desktop;
 mod events;
 mod hotkeys;
+mod log;
 mod mini;
 mod state;
 mod ticker;
@@ -36,13 +37,13 @@ pub fn run() {
             // Recover a session interrupted by a crash before anything is displayed.
             ticker::step(app.handle());
             for failure in hotkeys::apply(app.handle(), &settings) {
-                eprintln!("shortcut not registered: {failure}");
+                crate::log::error(&format!("shortcut not registered: {failure}"));
             }
             if let Err(e) = mini::create(app.handle()) {
-                eprintln!("mini window unavailable: {e}");
+                crate::log::error(&format!("mini window unavailable: {e}"));
             }
             if let Err(e) = tray::create(app.handle()) {
-                eprintln!("tray unavailable: {e}");
+                crate::log::error(&format!("tray unavailable: {e}"));
             }
             ticker::spawn(app.handle().clone());
             let args: Vec<String> = std::env::args().collect();

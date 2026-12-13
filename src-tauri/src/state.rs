@@ -28,6 +28,7 @@ impl AppState {
             None => app.path().app_data_dir()?,
         };
         std::fs::create_dir_all(&data_dir)?;
+        crate::log::init(&data_dir);
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
         let mut db = Db::open(&path)?;
