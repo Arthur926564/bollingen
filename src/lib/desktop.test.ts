@@ -15,6 +15,8 @@ describe("desktopHelp", () => {
     expect(desktopHelp({ session: "wayland", name: "kde" })?.mini).toContain("Cloister mini");
     expect(desktopHelp({ session: "wayland", name: "sway" })?.shortcuts).toContain("bindsym");
     expect(desktopHelp({ session: "wayland", name: "other" })?.label).toBe("your compositor");
+    expect(desktopHelp({ session: "wayland", name: "hyprland" })?.login).toContain("exec-once");
+    expect(desktopHelp({ session: "wayland", name: "gnome" })?.login).toBeUndefined();
   });
 
   it("lists every command-line action", () => {

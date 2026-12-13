@@ -32,6 +32,7 @@ export function SettingsView({
     <Page title="Settings">
       <ErrorNote message={settings.error} />
       <ThemePicker />
+      <StartAtLogin help={desktopHelp(info.data?.desktop)} />
       {settings.data && (
         <SettingsForm initial={settings.data} help={desktopHelp(info.data?.desktop)} />
       )}
@@ -239,6 +240,46 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
         )}
       </div>
     </form>
+  );
+}
+
+/** Applies at once, like the theme: the autostart entry is the setting, not the form. */
+function StartAtLogin({ help }: { help?: DesktopHelp }) {
+  const autostart = useQuery(api.autostart);
+  const [error, setError] = useState<string>();
+  const enabled = autostart.data?.enabled ?? false;
+  return (
+    <fieldset className="mb-10 grid max-w-md gap-3">
+      <legend className="mb-3 font-semibold">Start at login</legend>
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          name="autostart"
+          className="accent-deep mt-1 size-4"
+          checked={enabled}
+          disabled={!autostart.data}
+          onChange={(e) => {
+            setError(undefined);
+            api.setAutostart(e.target.checked).then(autostart.reload, (err: unknown) => {
+              setError(errorMessage(err));
+            });
+          }}
+        />
+        <span>
+          Open Cloister when you log in
+          <span className="text-muted block text-sm">
+            It starts quietly, in the tray or minimised, so reminders, scheduled internet blocks and
+            your shortcuts work from the start of the day.
+          </span>
+          {help?.login && (
+            <span data-testid="login-help" className="text-muted mt-1 block text-sm">
+              {help.login}
+            </span>
+          )}
+        </span>
+      </label>
+      <ErrorNote message={error ?? autostart.error} />
+    </fieldset>
   );
 }
 

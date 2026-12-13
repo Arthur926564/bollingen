@@ -38,6 +38,12 @@ export interface AppInfo {
   desktop: Desktop;
 }
 
+export interface Autostart {
+  enabled: boolean;
+  /** The autostart entry's file, shown so it can be found and removed by hand. */
+  path: string;
+}
+
 export interface SavedSettings {
   settings: Settings;
   hotkeyErrors: string[];
@@ -133,6 +139,9 @@ export const api = {
   toggleMini: () => invoke<boolean>("mini_toggle"),
   miniVisible: () => invoke<boolean>("mini_visible"),
   showMain: () => invoke<null>("show_main"),
+  /** Start at login (D31): an XDG autostart entry, written or removed at once. */
+  autostart: () => invoke<Autostart>("autostart_get"),
+  setAutostart: (enabled: boolean) => invoke<Autostart>("autostart_set", { enabled }),
 
   /** Subscribe to backend changes; returns an unsubscribe function. */
   onChanged(handler: (topic: ChangeTopic) => void): () => void {

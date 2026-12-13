@@ -75,6 +75,9 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
   nothing. New databases on Wayland outside Hyprland start with the mini window off.
   NVIDIA under Wayland gets WebKit's rendering workaround automatically. With no tray to
   come back from, closing minimises during a session and quits otherwise. e2e: m12.
+- **Start at login** (D31): Settings → Start at login writes an XDG autostart entry; the app
+  then starts in the tray (or minimised with no tray) with `--background`. Off by default.
+  e2e: m13.
 
 ## You need to do
 

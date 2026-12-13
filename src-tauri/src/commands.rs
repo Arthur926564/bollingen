@@ -658,3 +658,37 @@ pub fn show_main(app: AppHandle) {
     crate::actions::show_window(&app);
     crate::mini::set_main_focused(&app, true);
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Autostart {
+    enabled: bool,
+    path: String,
+}
+
+fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<std::path::PathBuf> {
+    let config = app.path().config_dir().map_err(io_err)?;
+    Ok(crate::autostart::path(&config, state.dev))
+}
+
+/// Whether Cloister starts at login (D31): the autostart entry is the setting.
+#[tauri::command]
+pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
+    let file = autostart_file(&app, &state)?;
+    Ok(Autostart {
+        enabled: crate::autostart::is_enabled(&file),
+        path: file.display().to_string(),
+    })
+}
+
+#[tauri::command]
+pub fn autostart_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> CommandResult<Autostart> {
+    let file = autostart_file(&app, &state)?;
+    let program = crate::autostart::program().map_err(io_err)?;
+    crate::autostart::set(&file, &program, state.dev, enabled).map_err(io_err)?;
+    autostart_get(app, state)
+}
