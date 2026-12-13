@@ -5,6 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
+/// The XDG entry is Linux's; macOS and Windows get their own way in a later stage (D32).
+pub const SUPPORTED: bool = cfg!(target_os = "linux");
+
 /// Started by the autostart entry: stay out of the way until opened.
 pub const BACKGROUND_FLAG: &str = "--background";
 
