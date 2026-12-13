@@ -13,6 +13,8 @@ test("macOS: Mac keys, no Linux-only settings, a way to new versions", async () 
     assert.equal(await app.execute("return window.__BOLLINGEN_PLATFORM__"), "macos");
     await app.goTo("settings");
     await app.waitForText("Check for new versions");
+    // The form below loads from the app: wait for it before checking what it leaves out.
+    await app.waitForText("M toggles it.");
     assert.equal(await has(app, "input[name=autostart]"), false, "no start at login yet");
     const text = await app.text();
     assert.ok(!text.includes("bollingen --mini"), "no command lines");
@@ -50,9 +52,8 @@ test("Linux: as before", async () => {
   try {
     await app.goTo("settings");
     await app.waitForText("Open Bollingen when you log in");
-    const text = await app.text();
-    assert.ok(text.includes("bollingen --mini"));
-    assert.ok(!text.includes("Check for new versions"));
+    await app.waitForText("bollingen --mini");
+    assert.ok(!(await app.text()).includes("Check for new versions"));
   } finally {
     await app.quit();
   }

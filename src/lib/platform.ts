@@ -31,7 +31,8 @@ export function keyLabel(keys: string, platform: Platform = PLATFORM): string {
     .split(" ")
     .map((group) =>
       group
-        .split("+")
+        // Only a "+" between two keys joins them: "Alt+1", not a "+" key on its own.
+        .split(/(?<=.)\+(?=.)/)
         .map((k) => MAC_KEYS[k] ?? k)
         .join(""),
     )

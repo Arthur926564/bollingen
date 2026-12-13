@@ -17,6 +17,8 @@ describe("platform", () => {
     expect(keyLabel("Del", "macos")).toBe("⌫");
     expect(keyLabel("Alt+3", "macos")).toBe("⌥3");
     expect(keyLabel("Alt+3", "windows")).toBe("Alt+3");
+    expect(keyLabel("+", "macos")).toBe("+");
+    expect(keyLabel("Ctrl++", "macos")).toBe("⌘+");
     expect(keyLabel("J K", "macos")).toBe("J K");
     expect(keyLabel("Ctrl Enter", "windows")).toBe("Ctrl Enter");
     expect(keyLabel("Alt ↑↓", "linux")).toBe("Alt ↑↓");

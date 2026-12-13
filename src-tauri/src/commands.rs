@@ -733,7 +733,8 @@ const RELEASES_URL: &str = "https://github.com/Arthur926564/bollingen/releases";
 
 /// Opens the Releases page in the browser, on macOS and Windows (D35). The app makes no
 /// network requests itself; on Linux the package manager brings new versions.
-#[tauri::command]
+// async: off the main thread, since on macOS it waits for `open`.
+#[tauri::command(async)]
 pub fn open_releases() -> CommandResult<()> {
     // Full paths, not whatever PATH finds; never through a shell or `cmd /c start`.
     let program: PathBuf = if cfg!(target_os = "macos") {
