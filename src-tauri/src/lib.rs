@@ -18,6 +18,7 @@ use actions::Action;
 pub fn run() {
     let desktop = desktop::Desktop::current();
     desktop::apply_rendering_workaround(desktop);
+    log::log_panics();
     tauri::Builder::default()
         // Must be first: a second launch hands its arguments to the running app and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {

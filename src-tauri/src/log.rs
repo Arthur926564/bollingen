@@ -24,11 +24,27 @@ pub fn init(data_dir: &Path) {
 pub fn error(message: &str) {
     eprintln!("{message}");
     if let Some(file) = FILE.get() {
-        let path = file.lock().unwrap_or_else(|e| e.into_inner());
-        let line = format!("{} {message}\n", chrono::Local::now().to_rfc3339());
-        // Nowhere left to report a failure to write the log.
-        let _ = append(&path, &line, CAP_BYTES);
+        to_file(&file.lock().unwrap_or_else(|e| e.into_inner()), message);
     }
+}
+
+/// Panics go to the file too: a failed start (the database won't open) ends in one, and
+/// is the case the file is most needed for. stderr still gets the usual message.
+pub fn log_panics() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        // try_lock: the panic may have happened while this thread held the lock.
+        if let Some(Ok(path)) = FILE.get().map(Mutex::try_lock) {
+            to_file(&path, &format!("panic: {info}"));
+        }
+        previous(info);
+    }));
+}
+
+fn to_file(path: &Path, message: &str) {
+    let line = format!("{} {message}\n", chrono::Local::now().to_rfc3339());
+    // Nowhere left to report a failure to write the log.
+    let _ = append(path, &line, CAP_BYTES);
 }
 
 fn append(path: &Path, line: &str, cap: u64) -> std::io::Result<()> {
