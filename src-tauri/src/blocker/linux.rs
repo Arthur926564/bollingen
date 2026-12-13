@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use cloister_blockproto::{Request, Response};
+use cloister_blockproto::{Request, Response, DEFAULT_SOCKET};
 use cloister_core::blocking::Helper;
 
-use super::{AppStopper, SiteBlocker};
+use super::{AppStopper, DryRun, EnableError, SiteBlocker};
 
 /// The helper's systemd unit, as the packages and packaging/README-blockd.md install it.
 const UNIT_FILE: &str = "cloister-blockd@.service";
@@ -27,14 +27,14 @@ const WANTS_DIRS: [&str; 2] = ["/etc/systemd/system", "/run/systemd/system"];
 
 /// Talks to `cloister-blockd` over its Unix socket.
 pub struct DaemonSites {
-    pub(super) socket: PathBuf,
+    socket: PathBuf,
     /// Where to look for the helper's unit when it doesn't answer. Empty unless this is the
     /// installed app talking to the real helper, so tests and dev builds never report `Off`.
-    pub(super) unit_dirs: Vec<PathBuf>,
+    unit_dirs: Vec<PathBuf>,
     /// Where to look for the helper enabled for another account (same rule as `unit_dirs`).
-    pub(super) wants_dirs: Vec<PathBuf>,
+    wants_dirs: Vec<PathBuf>,
     /// This account: a helper enabled for another one makes the button unsafe.
-    pub(super) uid: u32,
+    uid: u32,
 }
 
 impl DaemonSites {
@@ -129,17 +129,56 @@ fn enabled_for_other_account(dirs: &[PathBuf], uid: u32) -> bool {
 /// Whether the engine talks to the system's own helper: no test override of any kind
 /// (`CLOISTER_BLOCKER`, `CLOISTER_BLOCKD_SOCKET`) and not a dev build. Only then may the app
 /// report `Off` or run systemctl.
-pub(super) fn is_real_helper(blocker: Option<&OsStr>, socket: Option<&OsStr>, dev: bool) -> bool {
+fn is_real_helper(blocker: Option<&OsStr>, socket: Option<&OsStr>, dev: bool) -> bool {
     blocker.is_none() && socket.is_none() && !dev
+}
+
+/// The site blocker and app stopper for this run: the system's helper and SIGTERM, or a log
+/// (`dry_run`: tests and dev builds). `CLOISTER_BLOCKD_SOCKET` points at a test helper even
+/// in a dry run. Also says whether this is the installed app talking to the real helper.
+pub(super) fn blockers(
+    dry_run: Option<PathBuf>,
+    dev: bool,
+) -> (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) {
+    let blocker_env = std::env::var_os("CLOISTER_BLOCKER");
+    let socket_env = std::env::var_os("CLOISTER_BLOCKD_SOCKET");
+    let real_helper = is_real_helper(blocker_env.as_deref(), socket_env.as_deref(), dev);
+    // SAFETY: getuid(2) cannot fail and has no side effects.
+    let uid = unsafe { libc::getuid() };
+    let (unit_dirs, wants_dirs) = helper_dirs(
+        real_helper,
+        std::env::var_os("CLOISTER_BLOCKD_UNIT_DIR").map(PathBuf::from),
+    );
+    match dry_run {
+        Some(log) => {
+            let d = DryRun { log };
+            let sites: Box<dyn SiteBlocker> = match socket_env {
+                Some(socket) => Box::new(DaemonSites {
+                    socket: socket.into(),
+                    unit_dirs,
+                    wants_dirs,
+                    uid,
+                }),
+                None => Box::new(d.clone()),
+            };
+            (sites, Box::new(d), real_helper)
+        }
+        None => {
+            let sites = DaemonSites {
+                socket: socket_env.map_or_else(|| PathBuf::from(DEFAULT_SOCKET), PathBuf::from),
+                unit_dirs,
+                wants_dirs,
+                uid,
+            };
+            (Box::new(sites), Box::new(SignalStopper), real_helper)
+        }
+    }
 }
 
 /// The folders to read for the unit and for `*.wants` links: the system's own only when this
 /// is the installed app talking to the real helper; otherwise `CLOISTER_BLOCKD_UNIT_DIR`,
 /// where a test pretends the unit is installed (turning it on stays refused there).
-pub(super) fn helper_dirs(
-    real_helper: bool,
-    test_dir: Option<PathBuf>,
-) -> (Vec<PathBuf>, Vec<PathBuf>) {
+fn helper_dirs(real_helper: bool, test_dir: Option<PathBuf>) -> (Vec<PathBuf>, Vec<PathBuf>) {
     if real_helper {
         (
             UNIT_DIRS.iter().map(PathBuf::from).collect(),
@@ -175,15 +214,6 @@ fn systemctl() -> &'static Path {
     }
 }
 
-/// Why turning the helper on failed. `kind` tells the page what to suggest next: `auth` (no
-/// password given: the terminal command), `start` (the helper didn't start: its log),
-/// `conflict` (another account's helper: nothing), `failed` (anything else: the command).
-#[derive(Debug, PartialEq)]
-pub struct EnableError {
-    pub kind: &'static str,
-    pub message: String,
-}
-
 fn systemctl_output(args: &[String]) -> Result<std::process::Output, EnableError> {
     Command::new(systemctl())
         .args(args)
@@ -201,7 +231,12 @@ fn systemctl_output(args: &[String]) -> Result<std::process::Output, EnableError
 /// Turn the helper on for `uid`. systemd asks for the password through the desktop's own
 /// dialog (polkit), so this blocks until the user answers: call it off the main thread.
 /// stdin is closed so a terminal never becomes the password prompt.
-pub fn enable_helper(uid: u32) -> Result<(), EnableError> {
+pub fn enable_helper() -> Result<(), EnableError> {
+    // SAFETY: getuid(2) cannot fail and has no side effects.
+    enable_helper_for(unsafe { libc::getuid() })
+}
+
+fn enable_helper_for(uid: u32) -> Result<(), EnableError> {
     // Another account's helper, started without being enabled, leaves no `*.wants` link and,
     // while it restarts, no socket: ask systemd itself (no password needed for this).
     let listed = systemctl_output(&list_args())?;

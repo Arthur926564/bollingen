@@ -508,8 +508,7 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
     let Some(_enabling) = Enabling::take() else {
         return Err(refuse("busy", "Already waiting for the password."));
     };
-    let uid = unsafe { libc::getuid() };
-    tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid))
+    tauri::async_runtime::spawn_blocking(crate::blocker::enable_helper)
         .await
         .map_err(|e| CommandError {
             kind: "internal",

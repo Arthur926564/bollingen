@@ -2,9 +2,12 @@
 //! - `SiteBlocker`: the `cloister-blockd` helper (hosts file under a lease), or a log.
 //! - `AppStopper`: SIGTERM to matching processes of this user, or a log.
 //!
+//! The real ones are Linux only (`linux.rs`); macOS and Windows get `Unsupported` (D32).
+//!
 //! Crash safety: the helper drops the block when the lease is not renewed; this engine also
 //! clears at startup and on exit. See docs/blocking-research.md.
 
+#[cfg(target_os = "linux")]
 mod linux;
 
 use std::collections::VecDeque;
@@ -13,11 +16,28 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use cloister_blockproto::DEFAULT_SOCKET;
 use cloister_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
 
+#[cfg(target_os = "linux")]
 pub use linux::enable_helper;
-use linux::{helper_dirs, is_real_helper, DaemonSites, SignalStopper};
+
+/// Why turning the helper on failed. `kind` tells the page what to suggest next: `auth` (no
+/// password given: the terminal command), `start` (the helper didn't start: its log),
+/// `conflict` (another account's helper, or no helper on this system: nothing), `failed`
+/// (anything else: the command).
+#[derive(Debug, PartialEq)]
+pub struct EnableError {
+    pub kind: &'static str,
+    pub message: String,
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn enable_helper() -> Result<(), EnableError> {
+    Err(EnableError {
+        kind: "conflict",
+        message: "Site blocking works on Linux only for now.".into(),
+    })
+}
 
 pub trait SiteBlocker: Send {
     fn apply(&mut self, domains: &[String], lease_secs: u64) -> Result<(), String>;
@@ -68,8 +88,46 @@ impl AppStopper for DryRun {
     }
 }
 
+/// macOS and Windows: no helper yet (D32). Tests and dev builds there still log.
+#[cfg(not(target_os = "linux"))]
+fn unsupported(dry_run: Option<PathBuf>) -> (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) {
+    match dry_run {
+        Some(log) => {
+            let d = DryRun { log };
+            (Box::new(d.clone()), Box::new(d), false)
+        }
+        None => (Box::new(Unsupported), Box::new(Unsupported), false),
+    }
+}
+
+/// Blocks nothing and says so.
+#[cfg(not(target_os = "linux"))]
+struct Unsupported;
+
+#[cfg(not(target_os = "linux"))]
+impl SiteBlocker for Unsupported {
+    fn apply(&mut self, _domains: &[String], _lease_secs: u64) -> Result<(), String> {
+        Err("Site blocking works on Linux only for now.".into())
+    }
+    fn clear(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    fn helper(&mut self) -> Helper {
+        Helper::Unsupported
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+impl AppStopper for Unsupported {
+    fn stop(&mut self, _pid: i32, _app: &str) -> Result<(), String> {
+        Err("App blocking works on Linux only for now.".into())
+    }
+}
+
 pub struct Engine {
     sites: Box<dyn SiteBlocker>,
+    /// False where nothing can block sites: the plan's sites are then left alone.
+    sites_supported: bool,
     apps: Box<dyn AppStopper>,
     /// The installed app talking to the system's helper: only then may it turn the helper on.
     real_helper: bool,
@@ -93,50 +151,18 @@ impl Engine {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(90);
-        let blocker_env = std::env::var_os("CLOISTER_BLOCKER");
-        let socket_env = std::env::var_os("CLOISTER_BLOCKD_SOCKET");
-        let real_helper = is_real_helper(
-            blocker_env.as_deref(),
-            socket_env.as_deref(),
-            dev_log.is_some(),
-        );
-        let uid = unsafe { libc::getuid() };
-        let (unit_dirs, wants_dirs) = helper_dirs(
-            real_helper,
-            std::env::var_os("CLOISTER_BLOCKD_UNIT_DIR").map(PathBuf::from),
-        );
-        let (sites, apps): (Box<dyn SiteBlocker>, Box<dyn AppStopper>) =
-            match std::env::var("CLOISTER_BLOCKER")
-                .ok()
-                .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
-                .or(dev_log)
-            {
-                Some(log) => {
-                    let d = DryRun { log };
-                    let sites: Box<dyn SiteBlocker> =
-                        match std::env::var_os("CLOISTER_BLOCKD_SOCKET") {
-                            Some(socket) => Box::new(DaemonSites {
-                                socket: socket.into(),
-                                unit_dirs: unit_dirs.clone(),
-                                wants_dirs: wants_dirs.clone(),
-                                uid,
-                            }),
-                            None => Box::new(d.clone()),
-                        };
-                    (sites, Box::new(d))
-                }
-                None => {
-                    let sites = DaemonSites {
-                        socket: socket_env
-                            .map_or_else(|| PathBuf::from(DEFAULT_SOCKET), PathBuf::from),
-                        unit_dirs,
-                        wants_dirs,
-                        uid,
-                    };
-                    (Box::new(sites), Box::new(SignalStopper))
-                }
-            };
+        let dry_run = std::env::var("CLOISTER_BLOCKER")
+            .ok()
+            .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
+            .or(dev_log.clone());
+        // Off Linux only a dry run (tests, dev builds) acts on sites, by logging them.
+        let sites_supported = cfg!(target_os = "linux") || dry_run.is_some();
+        #[cfg(target_os = "linux")]
+        let (sites, apps, real_helper) = linux::blockers(dry_run, dev_log.is_some());
+        #[cfg(not(target_os = "linux"))]
+        let (sites, apps, real_helper) = unsupported(dry_run);
         Self {
+            sites_supported,
             sites,
             apps,
             real_helper,
@@ -167,7 +193,7 @@ impl Engine {
         let now = Instant::now();
         // Renew at a third of the lease so one missed renewal never lifts the block.
         let renew = Duration::from_secs((self.lease_secs / 3).max(1));
-        if plan.sites.is_empty() {
+        if plan.sites.is_empty() || !self.sites_supported {
             if self.applied.is_some() {
                 match self.sites.clear() {
                     Ok(()) => {
