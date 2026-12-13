@@ -123,7 +123,6 @@ fn build_menu(
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let icon = app.default_window_icon().cloned();
     app.manage(TrayMenu::default());
     let (menu, _) = build_menu(app, None)?;
     let mut builder = TrayIconBuilder::with_id(ID)
@@ -142,7 +141,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "quit" => app.exit(0),
             _ => {}
         });
-    if let Some(icon) = icon {
+    #[cfg(not(target_os = "macos"))]
+    if let Some(icon) = app.default_window_icon().cloned() {
         builder = builder.icon(icon);
     }
     // macOS menu bar: a template image, which the system tints for light and dark bars.
@@ -171,7 +171,10 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             });
     }
     builder.build(app)?;
-    *app.state::<TrayMenu>().0.lock().unwrap() = Some(None);
+    *app.state::<TrayMenu>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some(None);
     refresh(app);
     Ok(())
 }

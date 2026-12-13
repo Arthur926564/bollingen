@@ -481,6 +481,11 @@ So you can use the installed app while it is being developed:
   `.1` past 1 MB). Errors only, never what the user wrote: it will be attached to bug reports.
 - **Exports:** off Linux, a refused Downloads folder (macOS asks first) falls back to
   `<data>/exports`.
+- **Deferred from the plan's stage 2:** `accept_first_mouse` for the mini window on macOS
+  (with the NSPanel work), and shortcuts written into new Windows databases (waits for Q3,
+  the default Windows shortcuts).
+- **Panics** go to the log file too, so a start that fails (the database won't open) leaves a
+  trace where stderr is invisible.
 - **Not yet run on either system:** all of this compiles for both (`make cross`, CI). The
   VM and cloud-Mac checklists in the plan come before the first release (stages 3 and 6).
 
