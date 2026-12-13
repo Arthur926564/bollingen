@@ -4,7 +4,9 @@
     "targets": ["deb", "rpm", "appimage"],
     "linux": {
       "deb": {
-        "desktopTemplate": "../packaging/cloister.desktop",
+        "desktopTemplate": "../packaging/bollingen.desktop",
+        "conflicts": ["cloister"],
+        "replaces": ["cloister"],
         "files": {
           "/usr/bin/bollingen-blockd": "../target/release/bollingen-blockd",
           "/usr/lib/systemd/system/bollingen-blockd@.service": "../packaging/bollingen-blockd@.service",
@@ -16,7 +18,9 @@
         "postRemoveScript": "../packaging/linux/postrm.sh"
       },
       "rpm": {
-        "desktopTemplate": "../packaging/cloister.desktop",
+        "desktopTemplate": "../packaging/bollingen.desktop",
+        "conflicts": ["cloister"],
+        "obsoletes": ["cloister"],
         "files": {
           "/usr/bin/bollingen-blockd": "../target/release/bollingen-blockd",
           "/usr/lib/systemd/system/bollingen-blockd@.service": "../packaging/bollingen-blockd@.service",
