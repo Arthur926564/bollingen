@@ -729,6 +729,31 @@ pub fn autostart_set(
     autostart_get(app, state)
 }
 
+const RELEASES_URL: &str = "https://github.com/Arthur926564/bollingen/releases";
+
+/// Opens the Releases page in the browser, on macOS and Windows (D35). The app makes no
+/// network requests itself; on Linux the package manager brings new versions.
+#[tauri::command]
+pub fn open_releases() -> CommandResult<()> {
+    let program = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(windows) {
+        // Hands the address to the default browser; never through `cmd /c start`.
+        "explorer.exe"
+    } else {
+        return Err(
+            bollingen_core::Error::conflict("Your package manager brings new versions.").into(),
+        );
+    };
+    let mut child = std::process::Command::new(program)
+        .arg(RELEASES_URL)
+        .spawn()
+        .map_err(io_err)?;
+    // Reap it; explorer.exe exits with 1 even when it worked, so the status says nothing.
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::first_permitted;

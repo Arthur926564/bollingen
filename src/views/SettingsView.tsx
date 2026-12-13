@@ -49,6 +49,13 @@ export function SettingsView({
           Version {info.data.version}. Your data is in <code>{info.data.dataDir}</code>
         </p>
       )}
+      {PLATFORM !== "linux" && <NewVersions />}
+      {PLATFORM === "windows" && (
+        <p className="text-muted mt-2 text-sm">
+          Can't see the tray icon? Windows may keep it behind the ^ arrow next to the clock: drag it
+          onto the taskbar to keep it in sight.
+        </p>
+      )}
     </Page>
   );
 }
@@ -251,6 +258,27 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
         )}
       </div>
     </form>
+  );
+}
+
+/** The app never checks by itself (no network requests): it opens the Releases page. */
+function NewVersions() {
+  const [error, setError] = useState<string>();
+  return (
+    <div className="text-muted mt-2 text-sm">
+      <button
+        type="button"
+        className="text-ink cursor-pointer underline-offset-2 hover:underline"
+        onClick={() => {
+          setError(undefined);
+          api.openReleases().catch((err: unknown) => setError(errorMessage(err)));
+        }}
+      >
+        Check for new versions
+      </button>{" "}
+      opens the Releases page in your browser.
+      <ErrorNote message={error} />
+    </div>
   );
 }
 

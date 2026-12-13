@@ -168,6 +168,7 @@ pub fn run() {
             commands::mini_toggle,
             commands::mini_visible,
             commands::show_main,
+            commands::open_releases,
             commands::autostart_get,
             commands::autostart_set,
         ])
