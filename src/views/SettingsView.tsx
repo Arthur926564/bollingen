@@ -54,7 +54,7 @@ export function SettingsView({
 const HOTKEYS = [
   ["hotkeyStart", "Start or pause a session", "--toggle"],
   ["hotkeyDistraction", "Log a distraction", "--distraction"],
-  ["hotkeyOpen", "Open Cloister", "--show"],
+  ["hotkeyOpen", "Open Bollingen", "--show"],
 ] as const;
 
 function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp }) {
@@ -150,7 +150,7 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
             Show the mini window when you switch away
             <span className="text-muted block text-sm">
               A small timer with your intention and the minutes left. <kbd>M</kbd> or{" "}
-              <code>cloister --mini</code> toggles it.
+              <code>bollingen --mini</code> toggles it.
             </span>
             {help?.mini && (
               <span data-testid="mini-help" className="text-muted mt-1 block text-sm">
@@ -223,7 +223,7 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
                 value={draft[key]}
                 onChange={(e) => set({ [key]: e.target.value })}
               />
-              <code className="text-muted text-sm">cloister {flag}</code>
+              <code className="text-muted text-sm">bollingen {flag}</code>
             </label>
           ))}
         </fieldset>
@@ -266,7 +266,7 @@ function StartAtLogin({ help }: { help?: DesktopHelp }) {
           }}
         />
         <span>
-          Open Cloister when you log in
+          Open Bollingen when you log in
           <span className="text-muted block text-sm">
             It starts quietly, in the tray or minimised, so reminders, scheduled internet blocks and
             your shortcuts work from the start of the day.

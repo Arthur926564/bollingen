@@ -79,13 +79,13 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: cloister-${{ steps.version.outputs.version }}-linux
+          name: bollingen-${{ steps.version.outputs.version }}-linux
           path: dist-release/
 
       - uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
           draft: true
-          name: Cloister ${{ steps.version.outputs.version }}
+          name: Bollingen ${{ steps.version.outputs.version }}
           body_path: notes.md
           files: dist-release/*

@@ -1,4 +1,4 @@
-//! Domain logic and storage for Cloister. No UI or Tauri dependencies.
+//! Domain logic and storage for Bollingen. No UI or Tauri dependencies.
 
 pub mod blocking;
 pub mod calendar;

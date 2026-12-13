@@ -11,13 +11,13 @@ pub const SUPPORTED: bool = cfg!(target_os = "linux");
 /// Started by the autostart entry: stay out of the way until opened.
 pub const BACKGROUND_FLAG: &str = "--background";
 
-/// The entry's file name. GNOME Tweaks copies the app's own `cloister.desktop` here under
+/// The entry's file name. GNOME Tweaks copies the app's own `bollingen.desktop` here under
 /// the same name, so both see each other's choice; dev builds get their own.
 pub fn file_name(dev: bool) -> &'static str {
     if dev {
-        "cloister-dev.desktop"
+        "bollingen-dev.desktop"
     } else {
-        "cloister.desktop"
+        "bollingen.desktop"
     }
 }
 
@@ -49,14 +49,14 @@ fn exec_arg(program: &str) -> String {
 }
 
 pub fn entry(program: &str, dev: bool) -> String {
-    let name = if dev { "Cloister (dev)" } else { "Cloister" };
+    let name = if dev { "Bollingen (dev)" } else { "Bollingen" };
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
          Name={name}\n\
          Comment=Reminders, scheduled blocks and the tray timer from the start of the day\n\
          Exec={} {BACKGROUND_FLAG}\n\
-         Icon=cloister\n\
+         Icon=bollingen\n\
          Terminal=false\n\
          X-GNOME-Autostart-enabled=true\n",
         exec_arg(program)
@@ -118,35 +118,35 @@ mod tests {
 
     #[test]
     fn writes_reads_and_removes_the_entry() {
-        let dir = std::env::temp_dir().join(format!("cloister-autostart-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bollingen-autostart-{}", std::process::id()));
         let file = path(&dir, false);
         assert!(!is_enabled(&file));
-        set(&file, "/usr/bin/cloister", false, true).unwrap();
+        set(&file, "/usr/bin/bollingen", false, true).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
-        assert!(text.contains("Exec=/usr/bin/cloister --background\n"));
+        assert!(text.contains("Exec=/usr/bin/bollingen --background\n"));
         assert!(is_enabled(&file));
-        set(&file, "/usr/bin/cloister", false, false).unwrap();
+        set(&file, "/usr/bin/bollingen", false, false).unwrap();
         assert!(!file.exists());
-        set(&file, "/usr/bin/cloister", false, false).unwrap();
+        set(&file, "/usr/bin/bollingen", false, false).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn dev_builds_have_their_own_entry() {
         assert_ne!(file_name(true), file_name(false));
-        assert!(entry("/x/cloister", true).contains("Name=Cloister (dev)\n"));
+        assert!(entry("/x/bollingen", true).contains("Name=Bollingen (dev)\n"));
     }
 
     #[test]
     fn odd_paths_are_quoted() {
-        assert!(entry("/home/a b/Cloister.AppImage", false)
-            .contains("Exec=\"/home/a b/Cloister.AppImage\" --background"));
+        assert!(entry("/home/a b/Bollingen.AppImage", false)
+            .contains("Exec=\"/home/a b/Bollingen.AppImage\" --background"));
         assert_eq!(exec_arg("/opt/$x/100%"), "\"/opt/\\$x/100%%\"");
     }
 
     #[test]
     fn a_switched_off_entry_counts_as_off() {
-        let on = entry("/usr/bin/cloister", false);
+        let on = entry("/usr/bin/bollingen", false);
         assert!(enabled_in(&on));
         assert!(!enabled_in(&on.replace(
             "X-GNOME-Autostart-enabled=true",

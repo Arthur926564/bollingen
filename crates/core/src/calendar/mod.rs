@@ -253,7 +253,7 @@ fn read<Tz: TimeZone>(text: &str, today: NaiveDate, window: Window, tz: &Tz) -> 
     let to = day_begins(today + Days::new(HORIZON_DAYS), window);
     let parsed = ics::parse(text, tz, from, to).map_err(|e| match e {
         ics::ParseError::NotACalendar => {
-            Error::invalid("This file isn't a calendar Cloister can read (.ics).")
+            Error::invalid("This file isn't a calendar Bollingen can read (.ics).")
         }
         ics::ParseError::TooLarge => Error::invalid(format!(
             "This calendar has more than {} events in the coming year: too many to import.",

@@ -670,7 +670,7 @@ fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<std::path:
     Ok(crate::autostart::path(&config, state.dev))
 }
 
-/// Whether Cloister starts at login (D31): the autostart entry is the setting.
+/// Whether Bollingen starts at login (D31): the autostart entry is the setting.
 #[tauri::command]
 pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
     let file = autostart_file(&app, &state)?;

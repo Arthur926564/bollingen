@@ -21,10 +21,10 @@ export interface DesktopHelp {
 
 /** The commands a compositor shortcut can run; a second launch hands them to the app. */
 export const COMMANDS = [
-  ["Start or pause a session", "cloister --toggle"],
-  ["Log a distraction", "cloister --distraction"],
-  ["Show or hide the mini window", "cloister --mini"],
-  ["Open Cloister", "cloister --show"],
+  ["Start or pause a session", "bollingen --toggle"],
+  ["Log a distraction", "bollingen --distraction"],
+  ["Show or hide the mini window", "bollingen --mini"],
+  ["Open Bollingen", "bollingen --show"],
 ] as const;
 
 const WAYLAND: Record<DesktopName, DesktopHelp> = {
@@ -38,30 +38,30 @@ const WAYLAND: Record<DesktopName, DesktopHelp> = {
     label: "KDE Plasma",
     shortcuts:
       "Open System Settings → Keyboard → Shortcuts → Add New → Command or Script, and add one for each command below.",
-    mini: "To keep it above other windows: System Settings → Window Management → Window Rules → Add New. Match the window title “Cloister mini” exactly, then add Keep above other windows: Force Yes, Virtual Desktop: Force All Desktops, Accept focus: Force No.",
+    mini: "To keep it above other windows: System Settings → Window Management → Window Rules → Add New. Match the window title “Bollingen mini” exactly, then add Keep above other windows: Force Yes, Virtual Desktop: Force All Desktops, Accept focus: Force No.",
   },
   hyprland: {
     label: "Hyprland",
     shortcuts:
-      "Bind each command below in your Hyprland config, for example bind = SUPER CTRL, S, exec, cloister --toggle.",
-    mini: "Add a window rule for the title “Cloister mini” to make it float and pin it to every workspace. The README has one ready to copy.",
+      "Bind each command below in your Hyprland config, for example bind = SUPER CTRL, S, exec, bollingen --toggle.",
+    mini: "Add a window rule for the title “Bollingen mini” to make it float and pin it to every workspace. The README has one ready to copy.",
     login:
-      "Hyprland starts only what its config lists, unless you use uwsm or dex: add exec-once = cloister --background there instead.",
+      "Hyprland starts only what its config lists, unless you use uwsm or dex: add exec-once = bollingen --background there instead.",
   },
   sway: {
     label: "Sway",
     shortcuts:
-      "Bind each command below in your Sway config, for example bindsym $mod+Ctrl+s exec cloister --toggle.",
-    mini: 'To keep it above other windows: for_window [title="^Cloister mini$"] floating enable, sticky enable.',
+      "Bind each command below in your Sway config, for example bindsym $mod+Ctrl+s exec bollingen --toggle.",
+    mini: 'To keep it above other windows: for_window [title="^Bollingen mini$"] floating enable, sticky enable.',
     login:
-      "Sway starts only what its config lists, unless you use uwsm or dex: add exec cloister --background there instead.",
+      "Sway starts only what its config lists, unless you use uwsm or dex: add exec bollingen --background there instead.",
   },
   other: {
     label: "your compositor",
     shortcuts: "Add a shortcut for each command below in your compositor's keyboard settings.",
-    mini: "Your compositor needs a window rule to keep the window titled “Cloister mini” above others.",
+    mini: "Your compositor needs a window rule to keep the window titled “Bollingen mini” above others.",
     login:
-      "If your compositor doesn't read autostart entries, start cloister --background from its config instead.",
+      "If your compositor doesn't read autostart entries, start bollingen --background from its config instead.",
   },
 };
 

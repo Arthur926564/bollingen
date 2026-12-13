@@ -158,7 +158,7 @@ pub fn run() {
             commands::autostart_set,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building Cloister")
+        .expect("error while building Bollingen")
         .run(|app, event| {
             // Never leave sites blocked behind us (the helper's lease is the backstop).
             if let tauri::RunEvent::Exit = event {

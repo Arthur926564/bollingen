@@ -2,7 +2,7 @@
 //!
 //! It shows during a session whenever the main window isn't in front, and hides when you
 //! come back to it or the session ends. You can also toggle it by hand (`M`, the tray,
-//! `cloister --mini`); that choice holds until the session ends.
+//! `bollingen --mini`); that choice holds until the session ends.
 //!
 //! Staying on top and on every workspace is up to the window manager: Tauri asks for it
 //! (works on X11, macOS, Windows), Wayland compositors need rules (README, Hyprland).
@@ -16,7 +16,7 @@ use crate::state::{now_ms, AppState};
 
 pub const LABEL: &str = "mini";
 /// Stable title so compositor rules can match it.
-pub const TITLE: &str = "Cloister mini";
+pub const TITLE: &str = "Bollingen mini";
 
 #[derive(Debug, Default)]
 pub struct Mini {

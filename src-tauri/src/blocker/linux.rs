@@ -245,7 +245,7 @@ fn enable_helper_for(uid: u32) -> Result<(), EnableError> {
             kind: "conflict",
             message: format!(
                 "Site blocking is set up for another account on this computer ({unit}), so \
-                 Cloister won't take it over."
+                 Bollingen won't take it over."
             ),
         });
     }
@@ -292,7 +292,7 @@ fn enable_failure(stderr: &str) -> EnableError {
     let lower = stderr.to_lowercase();
     let enabled = lower.contains("created symlink");
     let auth = if lower.contains("interactive authentication required") {
-        Some("This desktop has no password dialog (polkit agent), so Cloister can't ask for you.")
+        Some("This desktop has no password dialog (polkit agent), so Bollingen can't ask for you.")
     } else if lower.contains("access denied") || lower.contains("not authorized") {
         Some("The password request was cancelled or refused.")
     } else {
@@ -353,7 +353,7 @@ mod tests {
     impl Scratch {
         fn new(name: &str) -> Self {
             let dir = std::env::temp_dir()
-                .join(format!("cloister-blocker-{}-{name}", std::process::id()));
+                .join(format!("bollingen-blocker-{}-{name}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Self(dir)
@@ -490,8 +490,8 @@ mod tests {
 
     #[test]
     fn a_helper_systemd_knows_for_another_account_blocks_the_click() {
-        let list = "bollingen-blockd@1000.service loaded inactive dead Cloister site blocker\n\
-                    bollingen-blockd@1001.service loaded activating auto-restart Cloister site blocker\n";
+        let list = "bollingen-blockd@1000.service loaded inactive dead Bollingen site blocker\n\
+                    bollingen-blockd@1001.service loaded activating auto-restart Bollingen site blocker\n";
         assert_eq!(
             other_instance(list, 1000).as_deref(),
             Some("bollingen-blockd@1001.service")

@@ -27,7 +27,7 @@ export function skippedSentence(s: Skipped): string {
         "events that run past the end of your day",
       ),
     s.unreadable > 0 &&
-      plural(s.unreadable, "event Cloister can't read", "events Cloister can't read"),
+      plural(s.unreadable, "event Bollingen can't read", "events Bollingen can't read"),
   ].filter((p): p is string => typeof p === "string");
   if (parts.length === 0) return "";
   const list =

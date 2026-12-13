@@ -16,7 +16,7 @@ test("GNOME on Wayland: shortcut steps instead of fields, mini window off when n
     await app.goTo("settings");
     await app.waitForText("Shortcuts on GNOME", "[data-testid=wayland-shortcuts]");
     await app.waitForText("Custom Shortcuts", "[data-testid=wayland-shortcuts]");
-    await app.waitForText("cloister --toggle", "[data-testid=wayland-shortcuts]");
+    await app.waitForText("bollingen --toggle", "[data-testid=wayland-shortcuts]");
     assert.equal(
       await app.execute("return document.querySelector('input[name=hotkeyStart]')"),
       null,

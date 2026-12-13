@@ -14,7 +14,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const root = resolve(import.meta.dirname, "..");
 /** `BOLLINGEN_BINARY` tests another build, e.g. the one inside the Arch package. */
-export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, "target/release/cloister");
+export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, "target/release/bollingen");
 const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
 const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -315,7 +315,7 @@ export async function launch({
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(png, "base64"));
     },
     /** Close the main window as its close button would (WebDriver's close destroys it). */
-    closeMain: (title = "Cloister (dev)") =>
+    closeMain: (title = "Bollingen (dev)") =>
       execFileSync("python3", ["-I", join(root, "e2e/xclose.py"), String(appPid(dataDir)), title], {
         timeout: 5_000,
       }),

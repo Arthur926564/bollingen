@@ -96,7 +96,7 @@ fn build_menu(app: &AppHandle, open: Option<&OpenSession>) -> tauri::Result<Menu
     menu.append(&MenuItem::with_id(
         app,
         "show",
-        "Open Cloister",
+        "Open Bollingen",
         true,
         None::<&str>,
     )?)?;

@@ -1,5 +1,5 @@
 [package]
-name = "cloister"
+name = "bollingen"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

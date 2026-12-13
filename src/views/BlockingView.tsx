@@ -158,8 +158,8 @@ function TurnOnHelper() {
         )}
       </div>
       <p className="text-muted mt-2 text-sm">
-        Your system will ask for an administrator's password, perhaps twice. Cloister then blocks
-        only the sites on your list, only when it should, and the block lifts by itself if Cloister
+        Your system will ask for an administrator's password, perhaps twice. Bollingen then blocks
+        only the sites on your list, only when it should, and the block lifts by itself if Bollingen
         stops.
       </p>
       {state.phase === "failed" && (
