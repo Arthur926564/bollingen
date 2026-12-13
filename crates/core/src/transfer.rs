@@ -8,9 +8,10 @@ use crate::db::Db;
 use crate::repo::bulk;
 use crate::{Error, Result};
 
-pub const FORMAT: &str = "cloister-export";
-/// What exports said before the app was renamed (D26); they still import.
-const LEGACY_FORMATS: [&str; 1] = ["deepwork-export"];
+pub const FORMAT: &str = "bollingen-export";
+/// What exports said under the app's earlier names (Deep Work, D26; Cloister, D33); they
+/// still import.
+const LEGACY_FORMATS: [&str; 2] = ["deepwork-export", "cloister-export"];
 
 pub fn schema_version(db: &Db) -> Result<i64> {
     Ok(db
@@ -34,7 +35,7 @@ pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
         "format": FORMAT,
         "schemaVersion": schema_version(db)?,
         "exportedAt": exported_at,
-        "app": concat!("cloister ", env!("CARGO_PKG_VERSION")),
+        "app": concat!("bollingen ", env!("CARGO_PKG_VERSION")),
         "tables": tables,
     }))
 }
@@ -43,7 +44,7 @@ pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
 pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
     let format = doc.get("format").and_then(Value::as_str);
     if !format.is_some_and(|f| f == FORMAT || LEGACY_FORMATS.contains(&f)) {
-        return Err(Error::invalid("This is not a Cloister export file."));
+        return Err(Error::invalid("This is not a Bollingen export file."));
     }
     let version = doc
         .get("schemaVersion")
@@ -52,7 +53,7 @@ pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
     let current = schema_version(db)?;
     if version > current {
         return Err(Error::invalid(
-            "This export comes from a newer version of Cloister. Update the app first.",
+            "This export comes from a newer version of Bollingen. Update the app first.",
         ));
     }
     let tables = doc
@@ -260,17 +261,19 @@ mod tests {
     }
 
     #[test]
-    fn exports_from_before_the_rename_still_import() {
+    fn exports_from_before_the_renames_still_import() {
         let db = populated();
-        let mut old = export_json(&db, 1).unwrap();
-        old["format"] = json!("deepwork-export");
-        old["app"] = json!("deepwork 0.1.0");
-        let mut fresh = Db::open_in_memory().unwrap();
-        import_json(&mut fresh, &old).unwrap();
-        assert_eq!(
-            export_json(&fresh, 1).unwrap(),
-            export_json(&db, 1).unwrap()
-        );
+        for name in ["deepwork", "cloister"] {
+            let mut old = export_json(&db, 1).unwrap();
+            old["format"] = json!(format!("{name}-export"));
+            old["app"] = json!(format!("{name} 0.1.0"));
+            let mut fresh = Db::open_in_memory().unwrap();
+            import_json(&mut fresh, &old).unwrap();
+            assert_eq!(
+                export_json(&fresh, 1).unwrap(),
+                export_json(&db, 1).unwrap()
+            );
+        }
     }
 
     #[test]

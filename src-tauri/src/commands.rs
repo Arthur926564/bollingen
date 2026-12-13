@@ -583,7 +583,7 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
     let doc = transfer::export_json(&state.db(), now_ms())?;
     let dir = export_dir(&app, &state);
     std::fs::create_dir_all(&dir).map_err(io_err)?;
-    let path = dir.join(format!("cloister-export-{}.json", stamp()));
+    let path = dir.join(format!("bollingen-export-{}.json", stamp()));
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
     std::fs::write(&path, text).map_err(io_err)?;
     Ok(path.display().to_string())
@@ -591,7 +591,7 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
 
 #[tauri::command]
 pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
-    let dir = export_dir(&app, &state).join(format!("cloister-csv-{}", stamp()));
+    let dir = export_dir(&app, &state).join(format!("bollingen-csv-{}", stamp()));
     transfer::export_csv(&state.db(), &dir)?;
     Ok(dir.display().to_string())
 }
