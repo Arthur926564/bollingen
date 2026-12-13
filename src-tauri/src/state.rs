@@ -18,10 +18,13 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// `BOLLINGEN_DATA_DIR` overrides the platform data directory (used by tests).
+    /// `BOLLINGEN_DATA_DIR` overrides the platform data directory (used by tests). On Windows
+    /// that is Local AppData, not the roaming profile: a SQLite file shouldn't follow the user
+    /// between machines (D34).
     pub fn open(app: &AppHandle, desktop: Desktop) -> Result<Self, Box<dyn std::error::Error>> {
         let data_dir = match std::env::var_os("BOLLINGEN_DATA_DIR") {
             Some(dir) => PathBuf::from(dir),
+            None if cfg!(windows) => app.path().app_local_data_dir()?,
             None => app.path().app_data_dir()?,
         };
         std::fs::create_dir_all(&data_dir)?;
