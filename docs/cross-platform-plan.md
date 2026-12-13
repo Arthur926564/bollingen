@@ -2,7 +2,8 @@
 
 Written by a planning agent, attacked twice by a reviewing agent against the code and current
 sources; the reviewer approved v2. Round-2 notes are folded in below ("Final adjustments").
-Nothing here is started: the owner decisions at the end come first.
+Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Identifier chosen:
+`io.github.arthur926564.cloister`.
 
 ## Final adjustments (review round 2)
 
