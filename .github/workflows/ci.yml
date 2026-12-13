@@ -1,0 +1,88 @@
+# Checks every pull request and push to main on Linux, macOS and Windows (D32).
+# `make check` stays the local gate on Linux; this calls cargo and npm directly, because
+# `make` and scripts/with-devroot.sh exist only there. The e2e suite runs locally (Xvfb).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # Formatting, lint, types and the generated bindings don't depend on the system: Linux only.
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential libssl-dev libxdo-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      # src-tauri embeds the web bundle at compile time, even for clippy.
+      - run: npm run build:web
+
+      - name: Format, lint, types
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          cargo fmt --all --check
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: npm test
+
+      # cargo test regenerates src/bindings: they must match what is committed.
+      - name: Bindings up to date
+        run: |
+          git add --intent-to-add src/bindings
+          git diff --exit-code --stat -- src/bindings
+
+  # The same code compiled for the other systems: cfg mistakes show up here.
+  other:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - if: runner.os != 'Windows'
+        run: cargo test --workspace --locked
+      # tauri-build 2.7 embeds the Common Controls v6 manifest in binaries only, so the shell's
+      # test binary can't start on Windows (STATUS_ENTRYPOINT_NOT_FOUND, tauri#13419). Fixed in
+      # tauri-build 2.8 (Tauri 2.13); until then, test everything but the shell there.
+      - if: runner.os == 'Windows'
+        run: cargo test --workspace --locked --exclude cloister
+      - run: npm test

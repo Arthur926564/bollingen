@@ -79,9 +79,9 @@ impl Desktop {
     }
 }
 
-/// NVIDIA's own kernel module (proprietary or open), not nouveau.
+/// NVIDIA's own kernel module (proprietary or open), not nouveau. Linux only.
 pub fn nvidia_driver_loaded() -> bool {
-    std::path::Path::new("/sys/module/nvidia").exists()
+    cfg!(target_os = "linux") && std::path::Path::new("/sys/module/nvidia").exists()
 }
 
 /// Called first thing, before WebKit reads its environment.
@@ -99,6 +99,12 @@ pub fn tray_visible(desktop: Desktop) -> bool {
     !desktop.wayland() || status_notifier_host()
 }
 
+#[cfg(not(target_os = "linux"))]
+fn status_notifier_host() -> bool {
+    false
+}
+
+#[cfg(target_os = "linux")]
 fn status_notifier_host() -> bool {
     let ask = || -> zbus::Result<bool> {
         let conn = zbus::blocking::Connection::session()?;

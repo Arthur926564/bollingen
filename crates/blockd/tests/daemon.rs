@@ -1,4 +1,5 @@
 //! Runs the real daemon against a temporary hosts file and socket: no root, no /etc.
+#![cfg(target_os = "linux")]
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;

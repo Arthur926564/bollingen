@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: check fmt lint test bindings build dev e2e devroot package bundle screenshots
+.PHONY: check cross fmt lint test bindings build dev e2e devroot package bundle screenshots
 
 check: lint test bindings
 	@echo "check: all green"
@@ -18,6 +18,12 @@ lint:
 test:
 	$(D) cargo test --workspace --quiet
 	npm run --silent test
+
+# Clippy for Windows and macOS from Linux (needs `rustup target add` of both, nothing else).
+cross:
+	scripts/check-cross.sh x86_64-pc-windows-gnu
+	scripts/check-cross.sh aarch64-apple-darwin
+	@echo "cross: all green"
 
 # Fails if the generated TypeScript bindings are not what is committed/staged.
 bindings:

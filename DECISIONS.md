@@ -151,7 +151,7 @@ Full research and trade-offs: `docs/blocking-research.md`. Summary:
 - **When:** during an open session (running, or paused by you; not when "interrupted"), and
   when scheduled internet blocks are on, inside their hours, outside the allowed windows,
   before shutdown.
-- **Interfaces:** `SiteBlocker` and `AppStopper` in `src-tauri/src/blocker.rs`, each with a
+- **Interfaces:** `SiteBlocker` and `AppStopper` in `src-tauri/src/blocker/`, each with a
   dry-run implementation that logs JSON lines. `e2e/run.sh` forces dry-run, so tests never
   touch `/etc/hosts` or real processes. The real daemon is tested unprivileged against a
   temporary hosts file, including SIGKILL of the app: the lease clears the block by itself.
@@ -418,6 +418,25 @@ So you can use the installed app while it is being developed:
   config; your Hyprland exec is untouched.
 - **Tested** with e2e m13: the entry is written and removed under the test's
   `XDG_CONFIG_HOME`; a `--background` start stays hidden with a tray, and not hidden without.
+
+## D32 — macOS and Windows: one codebase, Linux-only parts gated (2026-12-13)
+
+- **Plan:** `docs/cross-platform-plan.md` (agreed after two review rounds). The method ships on
+  macOS and Windows first; blocking stays Linux only for now; Windows before macOS.
+- **Gating:** Linux-only code sits behind `cfg(target_os = "linux")` unchanged: the helper crate
+  (`crates/blockd` is empty elsewhere, its binary says "runs on Linux only"), the helper and
+  SIGTERM code (`src-tauri/src/blocker/linux.rs`), `libc` and `zbus` (Linux-only
+  dependencies), the StatusNotifier and NVIDIA checks; the XDG autostart entry is refused at
+  run time off Linux (`autostart::SUPPORTED`).
+- **Elsewhere** the blocking engine gets `Unsupported`: sites are left alone, the helper state
+  reads `unsupported` ("Blocking works on Linux only for now"). Dry runs still log sites there
+  (tests, dev builds); app stops never happen, since no processes are listed off Linux. Start
+  at login refuses until stage 5.
+- **Checks:** `make cross` runs clippy for Windows and macOS from Linux with stub C tools
+  (nothing is linked, so no cross toolchain or SDK). CI (`.github/workflows/ci.yml`) runs the
+  full checks on Linux and clippy plus tests on macOS and Windows. `.gitattributes` keeps LF
+  checkouts on Windows. On Windows CI skips the shell's own tests until Tauri 2.13 (tauri-build
+  2.7 leaves the test binary without its Common Controls manifest, tauri#13419).
 
 ## Open questions for me
 

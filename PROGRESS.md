@@ -78,6 +78,9 @@ prettier. The 19 end-to-end tests drive the real app headlessly. You run the ins
 - **Start at login** (D31): Settings → Start at login writes an XDG autostart entry; the app
   then starts in the tray (or minimised with no tray) with `--background`. Off by default.
   e2e: m13.
+- **macOS and Windows, stage 1** (D32): the code builds for both (`make cross` checks it from
+  Linux); Linux-only parts are gated, and blocking reports "Linux only" there. CI checks every
+  pull request on all three systems. Nothing user-visible yet.
 
 ## You need to do
 

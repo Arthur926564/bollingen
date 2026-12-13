@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub archiver for scripts/check-cross.sh: creates the named archive (first .a argument) empty.
+for a in "$@"; do case "$a" in *.a|*.lib) : > "$a"; exit 0;; esac; done
+exit 0

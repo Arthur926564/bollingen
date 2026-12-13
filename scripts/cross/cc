@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stub C compiler for scripts/check-cross.sh: writes empty outputs, compiles nothing.
+out=""
+prev=""
+for a in "$@"; do
+  [ "$prev" = "-o" ] && out="$a"
+  case "$a" in -o*) [ "$a" != "-o" ] && out="${a#-o}";; esac
+  prev="$a"
+done
+[ -n "$out" ] && : > "$out"
+exit 0

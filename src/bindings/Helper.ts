@@ -3,4 +3,4 @@
 /**
  * Whether the site-blocking helper can be reached.
  */
-export type Helper = "connected" | "notInstalled" | "off" | "otherUser" | "dryRun" | "error";
+export type Helper = "connected" | "notInstalled" | "off" | "otherUser" | "dryRun" | "error" | "unsupported";

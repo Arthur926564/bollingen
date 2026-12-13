@@ -1,13 +1,21 @@
 //! Usage: cloister-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
 //! `--clear` removes the managed section and exits (used by systemd ExecStopPost).
 
-use std::path::PathBuf;
 use std::process::ExitCode;
 
-use cloister_blockd::{clear_hosts, Config, Daemon};
-use cloister_blockproto::DEFAULT_SOCKET;
-
+#[cfg(not(target_os = "linux"))]
 fn main() -> ExitCode {
+    eprintln!("cloister-blockd: runs on Linux only");
+    ExitCode::FAILURE
+}
+
+#[cfg(target_os = "linux")]
+fn main() -> ExitCode {
+    use std::path::PathBuf;
+
+    use cloister_blockd::{clear_hosts, Config, Daemon};
+    use cloister_blockproto::DEFAULT_SOCKET;
+
     let mut config = Config {
         hosts: PathBuf::from("/etc/hosts"),
         socket: PathBuf::from(DEFAULT_SOCKET),

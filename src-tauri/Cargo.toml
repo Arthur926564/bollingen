@@ -16,12 +16,15 @@ tauri-build = { version = "2", features = [] }
 chrono = "0.4.45"
 cloister-blockproto = { version = "0.1.0", path = "../crates/blockproto" }
 cloister-core = { path = "../crates/core" }
-libc = "0.2.191"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
+
+# The blocking helper, SIGTERM and the StatusNotifier check exist on Linux only (D32).
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2.191"
 zbus = "5"
 

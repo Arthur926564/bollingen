@@ -508,8 +508,7 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
     let Some(_enabling) = Enabling::take() else {
         return Err(refuse("busy", "Already waiting for the password."));
     };
-    let uid = unsafe { libc::getuid() };
-    tauri::async_runtime::spawn_blocking(move || crate::blocker::enable_helper(uid))
+    tauri::async_runtime::spawn_blocking(crate::blocker::enable_helper)
         .await
         .map_err(|e| CommandError {
             kind: "internal",
@@ -676,7 +675,7 @@ fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<std::path:
 pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
     let file = autostart_file(&app, &state)?;
     Ok(Autostart {
-        enabled: crate::autostart::is_enabled(&file),
+        enabled: crate::autostart::SUPPORTED && crate::autostart::is_enabled(&file),
         path: file.display().to_string(),
     })
 }
@@ -687,6 +686,9 @@ pub fn autostart_set(
     state: State<'_, AppState>,
     enabled: bool,
 ) -> CommandResult<Autostart> {
+    if !crate::autostart::SUPPORTED {
+        return Err(io_err("Start at login isn't available on this system yet."));
+    }
     let file = autostart_file(&app, &state)?;
     let program = crate::autostart::program().map_err(io_err)?;
     crate::autostart::set(&file, &program, state.dev, enabled).map_err(io_err)?;
