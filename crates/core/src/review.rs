@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::db::Db;
 use crate::planner::{self, BlockKind};
-use crate::repo::{self, entity, Meta};
+use crate::repo::{self, entity, sql_enum, Meta};
 use crate::scoreboard::{self, context, score};
 use crate::sessions::{history, Distraction, Session, SessionStatus};
 use crate::time::week_start;
@@ -23,7 +23,54 @@ entity! {
         pub to_change: String,
         pub next_target_minutes: Option<i64>,
         pub completed_at: Option<i64>,
+        /// Next week's plan: "if `plan_if`, then `plan_then`".
+        pub plan_if: String,
+        pub plan_then: String,
+        /// Whether the previous review's plan happened, answered in this review.
+        pub previous_plan_outcome: Option<PlanOutcome>,
     }
+}
+
+sql_enum! {
+    #[ts(export)]
+    pub enum PlanOutcome {
+        Yes = "yes",
+        Partly = "partly",
+        No = "no",
+    }
+}
+
+/// Longest an if-then plan may be, per part.
+pub const PLAN_MAX_CHARS: usize = 280;
+
+impl WeeklyReview {
+    pub fn has_plan(&self) -> bool {
+        !self.plan_if.is_empty() || !self.plan_then.is_empty()
+    }
+}
+
+/// The plan to keep in view on `today`: written in the review of the week before, so it covers
+/// the 7 days after its week. Reviews are completed ones; drafts never count.
+pub fn active_plan(reviews: &[WeeklyReview], today: NaiveDate) -> Option<&WeeklyReview> {
+    reviews
+        .iter()
+        .filter(|r| r.completed_at.is_some() && r.has_plan())
+        .filter_map(|r| Some((r.week_start.parse::<NaiveDate>().ok()?, r)))
+        .filter(|(week, _)| *week + Days::new(7) <= today && today < *week + Days::new(14))
+        .max_by_key(|(week, _)| *week)
+        .map(|(_, r)| r)
+}
+
+/// The plan the review of `week` asks about: the latest completed review with a plan whose
+/// week began 1 to 13 days earlier (so a changed first day of the week still finds it).
+pub fn previous_plan(reviews: &[WeeklyReview], week: NaiveDate) -> Option<&WeeklyReview> {
+    reviews
+        .iter()
+        .filter(|r| r.completed_at.is_some() && r.has_plan())
+        .filter_map(|r| Some((r.week_start.parse::<NaiveDate>().ok()?, r)))
+        .filter(|(start, _)| *start < week && *start + Days::new(13) >= week)
+        .max_by_key(|(start, _)| *start)
+        .map(|(_, r)| r)
 }
 
 /// The week a review on `today` is about: this week from the review day on, else last week.
@@ -254,6 +301,15 @@ pub struct ReviewInput {
     pub went_well: String,
     pub to_change: String,
     pub next_target_minutes: Option<i64>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub plan_if: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub plan_then: Option<String>,
+    #[serde(default)]
+    #[ts(optional)]
+    pub previous_plan_outcome: Option<PlanOutcome>,
 }
 
 /// Save the review as a draft, or complete it (which also sets next week's target).
@@ -275,6 +331,16 @@ pub fn save<Tz: TimeZone>(
             ));
         }
     }
+    let part = |s: &Option<String>| -> Result<String> {
+        let s = s.as_deref().unwrap_or_default().trim();
+        if s.chars().count() > PLAN_MAX_CHARS {
+            return Err(Error::invalid(
+                "Keep each part of the plan to one sentence.",
+            ));
+        }
+        Ok(s.to_owned())
+    };
+    let (plan_if, plan_then) = (part(&input.plan_if)?, part(&input.plan_then)?);
     let review = db.transaction(|conn| {
         let daily = scoreboard::daily_minutes(conn)?;
         let target = score::target_for(start, &scoreboard::targets(conn)?);
@@ -290,6 +356,9 @@ pub fn save<Tz: TimeZone>(
             to_change: String::new(),
             next_target_minutes: None,
             completed_at: None,
+            plan_if: String::new(),
+            plan_then: String::new(),
+            previous_plan_outcome: None,
         });
         // Snapshot the numbers as they stood when the review was written.
         r.logged_minutes = score::week_total(&daily, start);
@@ -297,6 +366,9 @@ pub fn save<Tz: TimeZone>(
         r.went_well = input.went_well.trim().to_owned();
         r.to_change = input.to_change.trim().to_owned();
         r.next_target_minutes = input.next_target_minutes;
+        r.plan_if = plan_if;
+        r.plan_then = plan_then;
+        r.previous_plan_outcome = input.previous_plan_outcome;
         if complete {
             r.completed_at = Some(now);
         }
@@ -500,6 +572,9 @@ mod tests {
             went_well: "Mornings".into(),
             to_change: "Phone out of the room".into(),
             next_target_minutes: Some(720),
+            plan_if: None,
+            plan_then: None,
+            previous_plan_outcome: None,
         };
         save(&mut db, input.clone(), false, T0, &Utc).unwrap();
         assert!(!done_for_week(&db, d("2026-11-30")).unwrap());
@@ -514,5 +589,99 @@ mod tests {
         let r = load(&mut db, T0, &Utc).unwrap();
         assert_eq!(r.history.len(), 1);
         assert_eq!(r.review.unwrap().to_change, "Phone out of the room");
+    }
+
+    fn reviewed(week: &str, plan: (&str, &str), completed: bool) -> WeeklyReview {
+        WeeklyReview {
+            meta: Meta::new(0),
+            week_start: week.into(),
+            logged_minutes: 0,
+            target_minutes: 600,
+            went_well: String::new(),
+            to_change: String::new(),
+            next_target_minutes: None,
+            completed_at: completed.then_some(1),
+            plan_if: plan.0.into(),
+            plan_then: plan.1.into(),
+            previous_plan_outcome: None,
+        }
+    }
+
+    const PLAN: (&str, &str) = ("it's 14:00 and I want chat", "I note the urge");
+
+    #[test]
+    fn the_active_plan_covers_the_week_after_its_review() {
+        let reviews = vec![reviewed("2026-11-30", PLAN, true)];
+        let on = |day: &str| active_plan(&reviews, d(day)).map(|r| r.week_start.as_str());
+        assert_eq!(
+            on("2026-12-04"),
+            None,
+            "not during the reviewed week itself"
+        );
+        assert_eq!(on("2026-12-07"), Some("2026-11-30"));
+        assert_eq!(on("2026-12-13"), Some("2026-11-30"));
+        assert_eq!(on("2026-12-14"), None, "gone after a week");
+
+        let skipped = vec![
+            reviewed("2026-11-30", PLAN, true),
+            reviewed("2026-12-07", PLAN, false),
+        ];
+        assert_eq!(
+            active_plan(&skipped, d("2026-12-15")),
+            None,
+            "a draft never counts, and the old plan has expired"
+        );
+        let empty = vec![reviewed("2026-11-30", ("", ""), true)];
+        assert_eq!(active_plan(&empty, d("2026-12-08")), None);
+        let one_part = vec![reviewed("2026-11-30", ("", "I start at 9"), true)];
+        assert!(active_plan(&one_part, d("2026-12-08")).is_some());
+    }
+
+    #[test]
+    fn the_next_review_asks_about_the_previous_plan() {
+        let reviews = vec![
+            reviewed("2026-11-23", ("older", "plan"), true),
+            reviewed("2026-11-30", PLAN, true),
+        ];
+        let asked = |week: &str| previous_plan(&reviews, d(week)).map(|r| r.week_start.as_str());
+        assert_eq!(asked("2026-12-07"), Some("2026-11-30"));
+        assert_eq!(asked("2026-11-30"), Some("2026-11-23"));
+        // Weeks now start on Sunday: 2026-12-06 is still within reach.
+        assert_eq!(asked("2026-12-06"), Some("2026-11-30"));
+        // Two weeks without a review: nothing to ask about.
+        assert_eq!(asked("2026-12-21"), None);
+        assert_eq!(previous_plan(&reviews[..0], d("2026-12-07")), None);
+    }
+
+    #[test]
+    fn the_plan_is_saved_trimmed_and_kept_short() {
+        let mut db = Db::open_in_memory().unwrap();
+        let input = |plan_if: &str| ReviewInput {
+            week_start: "2026-11-30".into(),
+            went_well: String::new(),
+            to_change: String::new(),
+            next_target_minutes: None,
+            plan_if: Some(plan_if.into()),
+            plan_then: Some(" I note the urge ".into()),
+            previous_plan_outcome: Some(PlanOutcome::No),
+        };
+        let r = save(&mut db, input(" it's 14:00 "), true, T0, &Utc).unwrap();
+        assert_eq!(
+            (r.plan_if.as_str(), r.plan_then.as_str()),
+            ("it's 14:00", "I note the urge")
+        );
+        assert_eq!(r.previous_plan_outcome, Some(PlanOutcome::No));
+        let long = "x".repeat(PLAN_MAX_CHARS + 1);
+        assert_eq!(
+            save(&mut db, input(&long), true, T0, &Utc)
+                .unwrap_err()
+                .kind(),
+            "invalid"
+        );
+        let stored: WeeklyReview = repo::find_one(db.conn(), "", &[]).unwrap().unwrap();
+        assert_eq!(
+            stored.plan_if, "it's 14:00",
+            "a refused save changes nothing"
+        );
     }
 }

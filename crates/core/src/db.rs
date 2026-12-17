@@ -15,6 +15,7 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0006_blocking.sql")),
     M::up(include_str!("../migrations/0007_recurring.sql")),
     M::up(include_str!("../migrations/0008_calendars.sql")),
+    M::up(include_str!("../migrations/0009_review_plan.sql")),
 ];
 
 pub fn migrations() -> Migrations<'static> {
@@ -180,6 +181,34 @@ mod tests {
         // Up to date now: opening again makes no new backup.
         Db::open(&path).unwrap();
         assert_eq!(backups(&path).len(), 1);
+    }
+
+    #[test]
+    fn reviews_keep_their_text_through_the_plan_migration() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 8);
+        Connection::open(&path)
+            .unwrap()
+            .execute(
+                "INSERT INTO weekly_reviews VALUES
+                 ('w', 1, 1, NULL, '2026-11-30', 300, 600, 'Mornings', 'Phone away', 720, 5)",
+                [],
+            )
+            .unwrap();
+        let db = Db::open(&path).unwrap();
+        let row: (String, String, String, Option<String>) = db
+            .conn
+            .query_row(
+                "SELECT to_change, plan_if, plan_then, previous_plan_outcome FROM weekly_reviews",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            row,
+            ("Phone away".into(), String::new(), String::new(), None)
+        );
     }
 
     #[test]
