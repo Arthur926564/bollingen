@@ -213,6 +213,38 @@ mod tests {
     }
 
     #[test]
+    fn sessions_and_pauses_keep_their_rows_through_the_next_step_migration() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 9);
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO sessions (id, created_at, updated_at, intention, location, rules,
+                   planned_minutes, local_date, started_at, ended_at, status, last_seen_at,
+                   interrupted, accomplished, distraction_notes)
+                 VALUES ('s', 1, 1, 'Thesis', '', '', 50, '2026-12-01', 1, 2, 'completed', 2,
+                   0, 'Done', '');
+                 INSERT INTO session_pauses (id, created_at, updated_at, session_id, paused_at,
+                   resumed_at) VALUES ('p', 1, 1, 's', 1, 2);",
+            )
+            .unwrap();
+        let db = Db::open(&path).unwrap();
+        let session: (String, String) = db
+            .conn
+            .query_row("SELECT accomplished, next_step FROM sessions", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(session, ("Done".into(), String::new()));
+        let pause: String = db
+            .conn
+            .query_row("SELECT next_step FROM session_pauses", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(pause, "");
+    }
+
+    #[test]
     fn plan_blocks_survive_the_commitment_kind_migration() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");

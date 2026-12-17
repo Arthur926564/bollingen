@@ -8,4 +8,9 @@ export type EndedSession = { session: Session, distractionCount: number, maxMinu
 /**
  * The note on the pause that was open when the session ended, if any.
  */
-pauseNote: string | null, };
+pauseNote: string | null, 
+/**
+ * Whether the log opens with the next-step field: ended early, or the timer stayed under
+ * the plan, or a note on where you stopped is waiting.
+ */
+asksNextStep: boolean, };

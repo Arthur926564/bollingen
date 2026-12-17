@@ -12,4 +12,8 @@ pauseNote: string | null,
 /**
  * The open pause's own note, while paused: what the paused screen edits.
  */
-openPauseNote: string | null, };
+openPauseNote: string | null, 
+/**
+ * When the open pause began: tells one pause from the next.
+ */
+pausedAt: number | null, };

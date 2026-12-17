@@ -290,3 +290,57 @@ fn the_log_keeps_a_next_step() {
         ""
     );
 }
+
+#[test]
+fn a_note_saved_just_after_an_end_lands_on_the_last_pause() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    pause(&mut db, T0 + MIN).unwrap();
+    // Ended from the tray while the paused screen was still holding the note.
+    let ended = end(&mut db, false, T0 + 2 * MIN).unwrap();
+    assert_eq!(ended.pause_note, None);
+    note_where_stopped(&mut db, &id, "next: section 3", T0 + 2 * MIN).unwrap();
+    let awaiting = awaiting_log(&db).unwrap();
+    assert_eq!(awaiting[0].pause_note.as_deref(), Some("next: section 3"));
+    assert!(awaiting[0].asks_next_step);
+
+    // Once logged, it is the log's next step that counts.
+    log(&mut db, &id, entry(1), T0 + 3 * MIN).unwrap();
+    assert!(note_where_stopped(&mut db, &id, "late", T0 + 4 * MIN).is_err());
+}
+
+#[test]
+fn note_where_stopped_on_the_open_session_is_a_pause_note() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    let o = pause(&mut db, T0 + MIN).unwrap();
+    assert_eq!(o.paused_at, Some(T0 + MIN));
+    note_where_stopped(&mut db, &id, "section 3", T0 + 2 * MIN).unwrap();
+    let o = current(&db, T0 + 2 * MIN).unwrap().unwrap();
+    assert_eq!(o.open_pause_note.as_deref(), Some("section 3"));
+    // A session ended while running has no pause to take a late note.
+    resume(&mut db, T0 + 3 * MIN).unwrap();
+    assert_eq!(current(&db, T0 + 3 * MIN).unwrap().unwrap().paused_at, None);
+    end(&mut db, false, T0 + 4 * MIN).unwrap();
+    assert!(note_where_stopped(&mut db, &id, "x", T0 + 5 * MIN).is_err());
+}
+
+#[test]
+fn the_log_asks_for_a_next_step_when_the_session_stopped_short() {
+    let mut db = db();
+    let asks = |db: &mut Db, planned: i64, ran: i64, abandoned: bool, t: i64| {
+        start(db, new(planned), t, &Utc).unwrap();
+        live(db, t, t + ran * MIN);
+        end(db, abandoned, t + ran * MIN).unwrap().asks_next_step
+    };
+    assert!(asks(&mut db, 30, 20, false, T0), "under the plan");
+    assert!(
+        !asks(&mut db, 30, 30, false, T0 + 100 * MIN),
+        "the full plan"
+    );
+    assert!(
+        !asks(&mut db, 30, 40, false, T0 + 200 * MIN),
+        "past the plan"
+    );
+    assert!(asks(&mut db, 30, 40, true, T0 + 300 * MIN), "ended early");
+}

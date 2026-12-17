@@ -108,16 +108,28 @@ pub struct OpenLoop {
     pub next_step: String,
 }
 
-/// Today's sessions with a next step, in the order they started.
+/// Whether two intentions name the same work: trimmed, ignoring case.
+pub fn same_work(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// Today's work left with a next step, in the order it started. Only the latest ended session
+/// of each piece of work counts: a later one without a next step closed the loop.
 pub fn open_loops(sessions: &[Session], today: NaiveDate) -> Vec<OpenLoop> {
     let today = today.to_string();
-    let mut picked: Vec<&Session> = sessions
+    let mut ended: Vec<&Session> = sessions
         .iter()
-        .filter(|s| s.local_date == today && !s.next_step.is_empty())
+        .filter(|s| s.local_date == today && s.ended_at.is_some())
         .collect();
-    picked.sort_by_key(|s| s.started_at);
-    picked
-        .into_iter()
+    ended.sort_by_key(|s| s.started_at);
+    let latest = |s: &Session| {
+        !ended
+            .iter()
+            .any(|t| t.started_at > s.started_at && same_work(&t.intention, &s.intention))
+    };
+    ended
+        .iter()
+        .filter(|s| !s.next_step.is_empty() && latest(s))
         .map(|s| OpenLoop {
             intention: s.intention.clone(),
             next_step: s.next_step.clone(),
@@ -283,8 +295,10 @@ mod tests {
     fn open_loops_are_todays_next_steps_in_order() {
         let mut late = stopped("2026-12-01", "write the conclusion");
         late.started_at = 20;
+        late.intention = "Thesis".into();
         let mut early = stopped("2026-12-01", "check the units");
         early.started_at = 10;
+        early.intention = "Lab report".into();
         let sessions = vec![
             late,
             stopped("2026-12-01", ""),
@@ -294,5 +308,46 @@ mod tests {
         let loops = open_loops(&sessions, d("2026-12-01"));
         let steps: Vec<&str> = loops.iter().map(|l| l.next_step.as_str()).collect();
         assert_eq!(steps, vec!["check the units", "write the conclusion"]);
+    }
+
+    #[test]
+    fn a_later_session_on_the_same_work_closes_or_replaces_the_loop() {
+        let at = |started_at, intention: &str, next_step: &str| {
+            let mut s = stopped("2026-12-01", next_step);
+            s.started_at = started_at;
+            s.intention = intention.into();
+            s
+        };
+        let steps = |sessions: Vec<Session>| -> Vec<String> {
+            open_loops(&sessions, d("2026-12-01"))
+                .into_iter()
+                .map(|l| l.next_step)
+                .collect()
+        };
+        // Continued and finished: closed.
+        assert!(steps(vec![
+            at(1, "Thesis", "the base case"),
+            at(2, " thesis ", "")
+        ])
+        .is_empty());
+        // Continued and left again: one line, the newer step.
+        assert_eq!(
+            steps(vec![
+                at(1, "Thesis", "the base case"),
+                at(2, "Thesis", "the induction")
+            ]),
+            vec!["the induction"]
+        );
+        // Other work doesn't close it; an open session doesn't either.
+        let mut open = at(3, "Thesis", "");
+        open.ended_at = None;
+        assert_eq!(
+            steps(vec![
+                at(1, "Thesis", "the base case"),
+                at(2, "Email", ""),
+                open
+            ]),
+            vec!["the base case"]
+        );
     }
 }
