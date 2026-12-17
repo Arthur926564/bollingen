@@ -135,6 +135,7 @@ pub fn run() {
             commands::session_recent,
             commands::session_delete,
             commands::distraction_record,
+            commands::focus_context,
             commands::scoreboard_load,
             commands::goal_set,
             commands::goal_history,

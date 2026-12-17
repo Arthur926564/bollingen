@@ -17,6 +17,7 @@ import type { ReviewInput } from "../bindings/ReviewInput";
 import type { ShutdownItem } from "../bindings/ShutdownItem";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import type { WeeklyReview } from "../bindings/WeeklyReview";
+import type { FocusContext } from "../bindings/FocusContext";
 import type { Scoreboard } from "../bindings/Scoreboard";
 import type { WeekTarget } from "../bindings/WeekTarget";
 import type { EndedSession } from "../bindings/EndedSession";
@@ -78,6 +79,7 @@ export const api = {
   deleteSession: (id: string) => invoke<null>("session_delete", { id }),
   recordDistraction: (note = "") => invoke<null>("distraction_record", { note }),
 
+  focusContext: () => invoke<FocusContext>("focus_context"),
   scoreboard: () => invoke<Scoreboard>("scoreboard_load"),
   setGoal: (statement: string) => invoke<Goal>("goal_set", { statement }),
   goalHistory: () => invoke<Goal[]>("goal_history"),
