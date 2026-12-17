@@ -5,6 +5,10 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Where you stopped.** While paused, press `N` and write where you stopped; it shows when you
+  resume and in the mini window. A session that stopped before its plan asks for a next step,
+  the start form offers it next time ("Continue this"), and Shutdown lists what you left open
+  today, each with its next step.
 - **A Scoreboard that forgives a bad week.** It counts your weeks on target in the last 12
   ("3 of 11") instead of a run that resets to zero; the current and longest runs sit in a quiet
   line below. After a week or more away, the start form and the Scoreboard say welcome back.

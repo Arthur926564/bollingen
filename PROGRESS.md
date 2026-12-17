@@ -106,6 +106,9 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   and the rating as "felt n/5". e2e: m2, m5.
 - **The review's if-then plan** (D38, migration 0009): written in Reflect, shown above the start
   form and on the paused screen the next week, and asked about at the next review. e2e: m5.
+- **Where you stopped** (D39, migration 0010): a pause note (`N`), the log's next step, "Last
+  time … Continue this" on the start form, "Left open today" at shutdown, the note in the mini
+  window while paused. e2e: m2, m5, m9.
 
 ## You need to do
 

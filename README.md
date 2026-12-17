@@ -192,8 +192,8 @@ Not yet tested on Sway: please [report](../../issues) what doesn't work.
 ## Keyboard
 
 Press `?` in the app for the full list. The essentials: `1`–`7` (or `Alt+1`–`7` while
-typing) switch screens. `Ctrl+Enter` starts a session. During a session, `Space` pauses,
-`D` counts an urge, `M` shows the mini window and `E` ends it. In the planner, `N` adds a
+typing) switch screens. `Ctrl+Enter` starts a session. During a session, `Space` pauses
+(then `N` notes where you stopped), `D` counts an urge, `M` shows the mini window and `E` ends it. In the planner, `N` adds a
 block, `J`/`K` move between blocks, `Shift+↑↓` moves one, `T` changes its kind, `S` starts it
 and `R` re-plans from now.
 

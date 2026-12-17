@@ -37,14 +37,17 @@ The numbers in brackets are the keys that open each screen.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`
-   instead.
+   instead. If you must pause (`Space`), press `N` and write where you stopped in a line:
+   it shows when you resume, and in the mini window while paused.
 3. **End of a session: log it.** Press `E`. The timer's minutes are filled in; change them if
    some didn't count (both stay visible). Say how focused it felt, what got done and what pulled you away. A crash or a sleeping laptop never adds
-   time you didn't work.
+   time you didn't work. If the session stopped before its plan, write the next step: the
+   start form offers it next time ("Continue this").
 4. **The day changes: re-plan.** A meeting overruns? Press `R` in Plan. The past stays as it
    was, you redraw the rest, and the earlier version is kept. Re-planning is the method
    working, not failing.
-5. **Evening: shut down.** Open Shutdown (`4`), go through the checklist, and press
+5. **Evening: shut down.** Open Shutdown (`4`), see what you left open today with its next
+   step, go through the checklist, and press
    _Shutdown complete_. Bollingen shows a calm screen until the next day starts (04:00 by
    default). If something truly urgent comes up, _Reopen the workday_ is one click away, and
    the reopening is recorded.
