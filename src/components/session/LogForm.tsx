@@ -54,9 +54,14 @@ export function LogForm({
           value={entry.minutes}
           onChange={(e) => set({ minutes: Number(e.target.value) })}
         />
+        {entry.minutes !== measured && (
+          <span className="text-muted text-sm" data-testid="counted-hint">
+            Timer: {formatMinutes(measured)}. You're counting {formatMinutes(entry.minutes)}.
+          </span>
+        )}
       </label>
       <fieldset>
-        <legend className="mb-1.5">Quality of focus</legend>
+        <legend className="mb-1.5">How focused did it feel?</legend>
         <div className="flex flex-wrap gap-2">
           {QUALITY.map((label, i) => (
             <button

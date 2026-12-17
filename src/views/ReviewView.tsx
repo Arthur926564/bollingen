@@ -8,7 +8,7 @@ import { WEEKDAYS } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
 import { REVIEW_STEPS, busiestHours, targetHours } from "../lib/review";
 import { shortDate, weekdayShort } from "../lib/scoreboard";
-import { formatMinutes } from "../lib/session";
+import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
@@ -183,8 +183,7 @@ function SessionCard({ title, session }: { title: string; session: Session | nul
         <>
           <p className="words text-xl">{session.intention}</p>
           <p className="text-muted text-sm">
-            {shortDate(session.localDate)} · {formatMinutes(session.loggedMinutes ?? 0)} · quality{" "}
-            {session.quality}
+            {shortDate(session.localDate)} · {countedLine(session)} · {feltLabel(session.quality)}
           </p>
           {session.accomplished && <p className="mt-2">{session.accomplished}</p>}
         </>
@@ -202,10 +201,12 @@ function SessionsStep({ data }: { data: ReviewData }) {
         <SessionCard title="Best session" session={data.best} />
         <SessionCard title="Hardest session" session={data.worst} />
       </div>
+      <p className="text-muted -mt-3 text-sm">Ranked by how they felt, then by length.</p>
       <p className="text-muted">
         {data.sessions.length} session{data.sessions.length === 1 ? "" : "s"} this week
         {data.abandoned > 0 && `, ${data.abandoned} ended early`}
-        {data.unlogged > 0 && `, ${data.unlogged} not logged, so not counted`}.
+        {data.unlogged > 0 && `, ${data.unlogged} not logged, so not counted`}
+        {data.adjusted > 0 && `, ${data.adjusted} with minutes adjusted from the timer`}.
       </p>
     </div>
   );

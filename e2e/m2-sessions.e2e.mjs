@@ -84,7 +84,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
 
     await app.waitForText("Start a deep session", "h1");
     await app.waitForText("Draft the methods section", "[aria-label='Recent sessions']");
-    await app.waitForText("quality 5", "[aria-label='Recent sessions']");
+    await app.waitForText("felt 5/5", "[aria-label='Recent sessions']");
     await waitFor(() => tray.read().some((i) => i.menu.includes("Start session…")), "tray idle");
   } finally {
     await app.quit();
