@@ -1,5 +1,6 @@
 import type { FocusContext } from "../bindings/FocusContext";
 import type { LengthHistory } from "../bindings/LengthHistory";
+import { planSentence } from "./review";
 import { WELCOME_BACK } from "./scoreboard";
 import { formatMinutes } from "./session";
 
@@ -15,6 +16,8 @@ export const MAX_CONTEXT_LINES = 3;
 export function contextLines(ctx: FocusContext | undefined): ContextLine[] {
   if (!ctx) return [];
   const lines: ContextLine[] = [];
+  const plan = ctx.plan && planSentence(ctx.plan.planIf, ctx.plan.planThen);
+  if (plan) lines.push({ key: "plan", text: `This week's plan: ${plan}` });
   if (ctx.lengthHistory) lines.push({ key: "lengths", text: lengthsLine(ctx.lengthHistory) });
   if (ctx.welcomeBack) lines.push({ key: "welcome", text: WELCOME_BACK });
   return lines.slice(0, MAX_CONTEXT_LINES);

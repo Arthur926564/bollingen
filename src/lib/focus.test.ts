@@ -35,3 +35,15 @@ describe("lengthsLine", () => {
     expect(lines.length).toBeLessThanOrEqual(MAX_CONTEXT_LINES);
   });
 });
+
+describe("the plan line", () => {
+  it("shows this week's plan first", () => {
+    const lines = contextLines({
+      welcomeBack: { returned: false },
+      lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
+      plan: { planIf: "it's 14:00", planThen: "note the urge" },
+    });
+    expect(lines.map((l) => l.key)).toEqual(["plan", "lengths", "welcome"]);
+    expect(lines[0]?.text).toBe("This week's plan: If it's 14:00, then I'll note the urge.");
+  });
+});

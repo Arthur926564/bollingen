@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busiestHours, targetHours, plannedVsLogged } from "./review";
+import { busiestHours, cuePlaceholder, planSentence, plannedVsLogged, targetHours } from "./review";
 
 describe("review helpers", () => {
   it("ranks the busiest hours", () => {
@@ -43,5 +43,21 @@ describe("plannedVsLogged", () => {
   it("knows when nothing was planned in the planner", () => {
     const r = plannedVsLogged([day("2026-12-07", 45)], [null]);
     expect([r.planned, r.logged, r.anyPlan]).toEqual([0, 45, false]);
+  });
+});
+
+describe("the if-then plan", () => {
+  it("reads as one sentence", () => {
+    expect(planSentence("it's 14:00 and I want chat", "note the urge.")).toBe(
+      "If it's 14:00 and I want chat, then I'll note the urge.",
+    );
+    expect(planSentence("", "start at 9")).toBe("I'll start at 9.");
+    expect(planSentence("  ", " ")).toBeNull();
+  });
+
+  it("suggests a cue from the busiest urge hour", () => {
+    const byHour = Array.from({ length: 24 }, (_, h) => (h === 14 ? 3 : h === 10 ? 1 : 0));
+    expect(cuePlaceholder(byHour)).toBe("it's around 14:00 and I want to check something");
+    expect(cuePlaceholder(Array(24).fill(0))).toBe("I sit down for the first deep block");
   });
 });

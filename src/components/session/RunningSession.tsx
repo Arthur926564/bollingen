@@ -17,8 +17,11 @@ export function RunningSession({
   controls,
   endRequested,
   onEndRequestSeen,
+  plan,
 }: {
   open: OpenSession;
+  /** This week's if-then plan, shown while paused. */
+  plan?: string | null;
   controls: SessionControls;
   /** The tray asked to end the session: show the end choices. */
   endRequested: boolean;
@@ -84,6 +87,11 @@ export function RunningSession({
               </>
             )}
           </dl>
+        )}
+        {paused && plan && (
+          <p className="text-muted mt-6 max-w-lg" data-testid="paused-plan">
+            This week's plan: {plan}
+          </p>
         )}
         {open.session.interrupted && (
           <p className="text-muted mt-6 max-w-lg">

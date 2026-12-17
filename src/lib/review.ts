@@ -47,3 +47,28 @@ export function plannedVsLogged(
     anyPlan: rows.some((r) => r.planned !== null),
   };
 }
+
+const clause = (s: string) => s.trim().replace(/[.\s]+$/, "");
+
+/** "If it's 14:00 and I want chat, then I'll note the urge." With one part, that part alone. */
+export function planSentence(planIf: string, planThen: string): string | null {
+  const [cue, then] = [clause(planIf), clause(planThen)];
+  if (cue && then) return `If ${cue}, then I'll ${then}.`;
+  if (cue) return `If ${cue}.`;
+  if (then) return `I'll ${then}.`;
+  return null;
+}
+
+/** The plan's cue placeholder, drawn from when urges came this week. */
+export function cuePlaceholder(byHour: number[]): string {
+  const [busiest] = busiestHours(byHour, 1);
+  return busiest
+    ? `it's around ${busiest.hour} and I want to check something`
+    : "I sit down for the first deep block";
+}
+
+export const OUTCOMES = [
+  { value: "yes", label: "Yes" },
+  { value: "partly", label: "Partly" },
+  { value: "no", label: "No" },
+] as const;

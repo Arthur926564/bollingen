@@ -126,7 +126,10 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.goTo("review");
     await app.waitForText("4 h 15 min");
     await app.waitForText("5 h 45 min under the target");
-    await app.waitForText("Planned 2 h · logged 4 h 15 min", "[data-testid=planned-total]");
+    await app.waitForText(
+      "Planned 2 h · logged 4 h 15 min",
+      "[data-testid=planned-vs-logged-total]",
+    );
 
     await app.clickButton("Next");
     await app.waitForText("Proof of lemma 4", "[data-testid=best-worst]");
@@ -142,7 +145,11 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
 
     await app.clickButton("Next");
     await app.type("textarea[name=wentWell]", "Starting at 8 before email");
-    await app.type("textarea[name=toChange]", "Chat closed during afternoon blocks");
+    await app.clickButton("Write it freely instead");
+    await app.waitForText("", "textarea[name=toChange]");
+    await app.clickButton("Write it as an if-then plan");
+    await app.type("input[name=planIf]", "it's 14:00 and chat pulls me in");
+    await app.type("input[name=planThen]", "close it and press D");
     await app.clickButton("Next");
     await app.type("input[name=nextTarget]", "12");
     await app.clickButton("Next");
@@ -175,10 +182,29 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.quit();
   }
 
+  const plan = "If it's 14:00 and chat pulls me in, then I'll close it and press D.";
   app = await launch({ dataDir, env: fake(at(friday + 3, 10)) });
   try {
+    await app.waitForText(`This week's plan: ${plan}`, "[data-testid=context-plan]");
     await app.goTo("scoreboard");
     await app.waitForText("of 12 h", "[data-testid=week-total]");
+  } finally {
+    await app.quit();
+  }
+
+  // The next review asks whether the plan happened.
+  app = await launch({ dataDir, env: fake(at(friday + 7, 16)) });
+  try {
+    await app.goTo("review");
+    await app.clickButton("Reflect");
+    await app.waitForText(plan, "[data-testid=previous-plan]");
+    await app.clickButton("Partly");
+    await app.clickButton("Plan deep blocks");
+    await app.clickButton("Complete review");
+    await app.waitForText("Reviewed. You can still change it.");
+    await app.click("details summary");
+    await app.waitForText(`Plan: ${plan}`);
+    await app.waitForText("The plan before it happened: partly");
   } finally {
     await app.quit();
   }

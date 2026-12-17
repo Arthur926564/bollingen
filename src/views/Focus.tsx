@@ -5,6 +5,7 @@ import { RunningSession } from "../components/session/RunningSession";
 import { StartForm } from "../components/session/StartForm";
 import { api } from "../lib/api";
 import { contextLines } from "../lib/focus";
+import { planSentence } from "../lib/review";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import type { SessionState } from "../lib/useSessionState";
@@ -32,6 +33,9 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
         open={open}
         endRequested={requests.endRequested}
         onEndRequestSeen={requests.clearEndRequest}
+        plan={
+          context.data?.plan && planSentence(context.data.plan.planIf, context.data.plan.planThen)
+        }
         controls={{
           toggle: () =>
             open.session.status === "paused" ? api.resumeSession() : api.pauseSession(),

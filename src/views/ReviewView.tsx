@@ -1,12 +1,22 @@
 import { useState } from "react";
+import type { PlanOutcome } from "../bindings/PlanOutcome";
 import type { ReviewData } from "../bindings/ReviewData";
+import type { WeeklyReview } from "../bindings/WeeklyReview";
 import type { Session } from "../bindings/Session";
 import { ErrorNote, Page } from "../components/Page";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
-import { REVIEW_STEPS, busiestHours, plannedVsLogged, targetHours } from "../lib/review";
+import {
+  OUTCOMES,
+  REVIEW_STEPS,
+  busiestHours,
+  cuePlaceholder,
+  planSentence,
+  plannedVsLogged,
+  targetHours,
+} from "../lib/review";
 import { shortDate, weekdayShort } from "../lib/scoreboard";
 import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
@@ -25,6 +35,15 @@ function Review({ data }: { data: ReviewData }) {
   const [step, setStep] = useState(0);
   const [wentWell, setWentWell] = useState(data.review?.wentWell ?? "");
   const [toChange, setToChange] = useState(data.review?.toChange ?? "");
+  const [planIf, setPlanIf] = useState(data.review?.planIf ?? "");
+  const [planThen, setPlanThen] = useState(data.review?.planThen ?? "");
+  const [outcome, setOutcome] = useState<PlanOutcome | null>(
+    data.review?.previousPlanOutcome ?? null,
+  );
+  // Old reviews wrote their change as free text: keep showing it that way.
+  const [freeText, setFreeText] = useState(
+    Boolean(data.review?.toChange) && !data.review?.planIf && !data.review?.planThen,
+  );
   const [hours, setHours] = useState(
     targetHours(data.review?.nextTargetMinutes ?? data.nextWeekTarget),
   );
@@ -35,6 +54,9 @@ function Review({ data }: { data: ReviewData }) {
     wentWell,
     toChange,
     nextTargetMinutes: Math.round(hours * 60),
+    planIf,
+    planThen,
+    previousPlanOutcome: outcome ?? undefined,
   });
   const save = (complete: boolean) =>
     api.saveReview(input(), complete).then(
@@ -89,6 +111,9 @@ function Review({ data }: { data: ReviewData }) {
         {id === "distractions" && <DistractionsStep data={data} />}
         {id === "reflect" && (
           <div className="grid gap-5">
+            {data.previousPlan && (
+              <PreviousPlan review={data.previousPlan} outcome={outcome} onChange={setOutcome} />
+            )}
             <label className="grid gap-1.5">
               What helped you go deep this week?
               <textarea
@@ -99,16 +124,55 @@ function Review({ data }: { data: ReviewData }) {
                 onChange={(e) => setWentWell(e.target.value)}
               />
             </label>
-            <label className="grid gap-1.5">
-              What will you change next week?
-              <textarea
-                name="toChange"
-                rows={4}
-                className="field"
-                value={toChange}
-                onChange={(e) => setToChange(e.target.value)}
-              />
-            </label>
+            {freeText ? (
+              <label className="grid gap-1.5">
+                What will you change next week?
+                <textarea
+                  name="toChange"
+                  rows={4}
+                  className="field"
+                  value={toChange}
+                  onChange={(e) => setToChange(e.target.value)}
+                />
+              </label>
+            ) : (
+              <fieldset className="grid gap-2">
+                <legend className="mb-1.5">Your plan for next week</legend>
+                <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
+                  <span className="text-muted">If</span>
+                  <input
+                    name="planIf"
+                    className="field"
+                    maxLength={280}
+                    placeholder={cuePlaceholder(data.distractions.byHour)}
+                    value={planIf}
+                    onChange={(e) => setPlanIf(e.target.value)}
+                  />
+                </label>
+                <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
+                  <span className="text-muted">then I'll</span>
+                  <input
+                    name="planThen"
+                    className="field"
+                    maxLength={280}
+                    placeholder="close it and press D"
+                    value={planThen}
+                    onChange={(e) => setPlanThen(e.target.value)}
+                  />
+                </label>
+                <p className="text-muted text-sm">
+                  One concrete if-then, for the moment that cost you most. It shows above the start
+                  form next week.
+                </p>
+              </fieldset>
+            )}
+            <button
+              type="button"
+              className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
+              onClick={() => setFreeText(!freeText)}
+            >
+              {freeText ? "Write it as an if-then plan" : "Write it freely instead"}
+            </button>
           </div>
         )}
         {id === "target" && (
@@ -169,12 +233,54 @@ function Review({ data }: { data: ReviewData }) {
                 </p>
                 {r.wentWell && <p className="text-muted">Helped: {r.wentWell}</p>}
                 {r.toChange && <p className="text-muted">Change: {r.toChange}</p>}
+                {planSentence(r.planIf, r.planThen) && (
+                  <p className="text-muted">Plan: {planSentence(r.planIf, r.planThen)}</p>
+                )}
+                {r.previousPlanOutcome && (
+                  <p className="text-muted">The plan before it happened: {r.previousPlanOutcome}</p>
+                )}
               </li>
             ))}
           </ul>
         </details>
       )}
     </Page>
+  );
+}
+
+function PreviousPlan({
+  review,
+  outcome,
+  onChange,
+}: {
+  review: WeeklyReview;
+  outcome: PlanOutcome | null;
+  onChange: (o: PlanOutcome | null) => void;
+}) {
+  return (
+    <div className="border-rule rounded-md border p-4" data-testid="previous-plan">
+      <p className="text-muted text-sm">Last week's plan</p>
+      <p className="words text-lg">{planSentence(review.planIf, review.planThen)}</p>
+      <div
+        className="mt-3 flex flex-wrap items-center gap-2"
+        role="radiogroup"
+        aria-label="Did it happen?"
+      >
+        <span className="mr-1">Did it happen?</span>
+        {OUTCOMES.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={outcome === o.value}
+            className="btn aria-checked:border-deep aria-checked:bg-wash px-3 py-1"
+            onClick={() => onChange(outcome === o.value ? null : o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -206,7 +312,7 @@ function PlannedTable({ data }: { data: ReviewData }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2" data-testid="planned-total">
+      <p className="mt-2" data-testid="planned-vs-logged-total">
         Planned {formatMinutes(t.planned)} · logged {formatMinutes(t.logged)}
       </p>
       <p className="text-muted mt-1 text-sm">
