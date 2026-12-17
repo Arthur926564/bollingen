@@ -15,6 +15,8 @@ import {
   cuePlaceholder,
   planSentence,
   plannedVsLogged,
+  changeFields,
+  outcomeLine,
   targetHours,
 } from "../lib/review";
 import { shortDate, weekdayShort } from "../lib/scoreboard";
@@ -52,10 +54,8 @@ function Review({ data }: { data: ReviewData }) {
   const input = () => ({
     weekStart: data.week.start,
     wentWell,
-    toChange,
     nextTargetMinutes: Math.round(hours * 60),
-    planIf,
-    planThen,
+    ...changeFields(freeText, { toChange, planIf, planThen }),
     previousPlanOutcome: outcome ?? undefined,
   });
   const save = (complete: boolean) =>
@@ -237,7 +237,7 @@ function Review({ data }: { data: ReviewData }) {
                   <p className="text-muted">Plan: {planSentence(r.planIf, r.planThen)}</p>
                 )}
                 {r.previousPlanOutcome && (
-                  <p className="text-muted">The plan before it happened: {r.previousPlanOutcome}</p>
+                  <p className="text-muted">{outcomeLine(r.previousPlanOutcome)}</p>
                 )}
               </li>
             ))}
@@ -314,6 +314,12 @@ function PlannedTable({ data }: { data: ReviewData }) {
       </table>
       <p className="mt-2" data-testid="planned-vs-logged-total">
         Planned {formatMinutes(t.planned)} · logged {formatMinutes(t.logged)}
+        {t.ahead > 0 && (
+          <span className="text-muted" data-testid="planned-ahead">
+            {" "}
+            · {formatMinutes(t.ahead)} more planned for the days ahead
+          </span>
+        )}
       </p>
       <p className="text-muted mt-1 text-sm">
         Planned: the deep blocks of each day's first plan, before any re-plan. Days you never opened

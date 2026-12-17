@@ -68,17 +68,8 @@ export function feltLabel(quality: number | null): string | null {
   return quality === null ? null : `felt ${quality}/5`;
 }
 
-/** Whether the log opens with the next-step field: the session stopped before its plan. */
-export function showsNextStep(ended: {
-  session: Pick<Session, "status" | "focusedMs" | "plannedMinutes">;
-}): boolean {
-  const s = ended.session;
-  if (s.status === "abandoned") return true;
-  const timer = timerMinutes(s);
-  return timer !== null && timer < s.plannedMinutes;
-}
-
-/** Whether two intentions name the same work: trimmed, ignoring case. */
+/** Whether two intentions name the same work: trimmed, ignoring case. Mirrors core's
+ * `history::same_work`, which decides what Shutdown lists as left open. */
 export function sameWork(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }

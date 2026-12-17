@@ -103,7 +103,7 @@ export function RunningSession({
         )}
         {paused ? (
           <PauseNote
-            key={open.session.id}
+            key={`${open.session.id}-${open.pausedAt}`}
             initial={open.openPauseNote ?? ""}
             inputRef={noteField}
             onSave={(text) => run(controls.pauseNote(text))}

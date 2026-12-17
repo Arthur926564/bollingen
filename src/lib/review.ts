@@ -1,4 +1,5 @@
 import type { Day } from "../bindings/Day";
+import type { PlanOutcome } from "../bindings/PlanOutcome";
 
 export const REVIEW_STEPS = [
   { id: "hours", label: "Hours" },
@@ -29,11 +30,15 @@ export interface PlannedRow {
   isFuture: boolean;
 }
 
-/** Deep time planned in the planner next to logged time, per day, with totals. */
+/**
+ * Deep time planned in the planner next to logged time, per day, with totals. The totals leave
+ * out the days ahead (their plan is `ahead`), so a review before the week ends shows no gap the
+ * week hasn't had the chance to close.
+ */
 export function plannedVsLogged(
   days: Day[],
   planned: (number | null)[],
-): { rows: PlannedRow[]; planned: number; logged: number; anyPlan: boolean } {
+): { rows: PlannedRow[]; planned: number; logged: number; ahead: number; anyPlan: boolean } {
   const rows = days.map((d, i) => ({
     date: d.date,
     planned: planned[i] ?? null,
@@ -42,7 +47,8 @@ export function plannedVsLogged(
   }));
   return {
     rows,
-    planned: rows.reduce((sum, r) => sum + (r.planned ?? 0), 0),
+    planned: rows.reduce((sum, r) => sum + (r.isFuture ? 0 : (r.planned ?? 0)), 0),
+    ahead: rows.reduce((sum, r) => sum + (r.isFuture ? (r.planned ?? 0) : 0), 0),
     logged: rows.reduce((sum, r) => sum + r.logged, 0),
     anyPlan: rows.some((r) => r.planned !== null),
   };
@@ -68,7 +74,25 @@ export function cuePlaceholder(byHour: number[]): string {
 }
 
 export const OUTCOMES = [
-  { value: "yes", label: "Yes" },
-  { value: "partly", label: "Partly" },
-  { value: "no", label: "No" },
+  { value: "yes", label: "Yes", said: "happened" },
+  { value: "partly", label: "Partly", said: "partly happened" },
+  { value: "no", label: "No", said: "didn't happen" },
 ] as const;
+
+/** "The plan before it: partly happened", for a review's history. */
+export function outcomeLine(outcome: PlanOutcome): string {
+  return `The plan before it: ${OUTCOMES.find((o) => o.value === outcome)?.said ?? outcome}`;
+}
+
+/**
+ * The review's change, as sent: only the mode on screen, so a plan given up for free text (or
+ * free text given up for a plan) doesn't quietly stay.
+ */
+export function changeFields(
+  freeText: boolean,
+  fields: { toChange: string; planIf: string; planThen: string },
+): { toChange: string; planIf: string; planThen: string } {
+  return freeText
+    ? { toChange: fields.toChange, planIf: "", planThen: "" }
+    : { toChange: "", planIf: fields.planIf, planThen: fields.planThen };
+}

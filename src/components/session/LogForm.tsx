@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
-import { formatMinutes, showsNextStep } from "../../lib/session";
+import { formatMinutes } from "../../lib/session";
 import { ErrorNote } from "../Page";
 
 const QUALITY = ["Scattered", "Shallow", "Steady", "Focused", "Absorbed"] as const;
@@ -20,9 +20,12 @@ export function LogForm({
     quality: 3,
     accomplished: "",
     distractionNotes: "",
-    nextStep: ended.pauseNote ?? "",
   });
-  const [askNextStep, setAskNextStep] = useState(showsNextStep(ended) || Boolean(ended.pauseNote));
+  // Untouched, the next step follows the pause note, which can arrive a moment after the end.
+  const [nextStep, setNextStep] = useState<string | null>(null);
+  const shownNextStep = nextStep ?? ended.pauseNote ?? "";
+  const [opened, setOpened] = useState(false);
+  const askNextStep = opened || ended.asksNextStep;
   const [error, setError] = useState<string>();
   const set = (patch: Partial<SessionLog>) => setEntry((e) => ({ ...e, ...patch }));
 
@@ -32,7 +35,9 @@ export function LogForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        onLog(entry).catch((err: unknown) => setError(String((err as Error).message ?? err)));
+        onLog({ ...entry, nextStep: shownNextStep }).catch((err: unknown) =>
+          setError(String((err as Error).message ?? err)),
+        );
       }}
     >
       <div>
@@ -110,15 +115,15 @@ export function LogForm({
             maxLength={280}
             className="field"
             placeholder="Halfway through the proof of lemma 4; next, the base case."
-            value={entry.nextStep ?? ""}
-            onChange={(e) => set({ nextStep: e.target.value })}
+            value={shownNextStep}
+            onChange={(e) => setNextStep(e.target.value)}
           />
         </label>
       ) : (
         <button
           type="button"
           className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
-          onClick={() => setAskNextStep(true)}
+          onClick={() => setOpened(true)}
         >
           Add a next step
         </button>

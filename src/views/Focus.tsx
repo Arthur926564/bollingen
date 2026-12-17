@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ErrorNote, Page } from "../components/Page";
 import { LogForm } from "../components/session/LogForm";
 import { RecentSessions } from "../components/session/RecentSessions";
@@ -23,6 +24,11 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   useChanged(["sessions"], recent.reload);
   const context = useQuery(api.focusContext);
   useChanged(["sessions", "review", "plan", "settings"], context.reload);
+  // Left open overnight: the day's lines (this week's plan, where you stopped) move on too.
+  useEffect(() => {
+    const id = setInterval(context.reload, 60_000);
+    return () => clearInterval(id);
+  }, [context.reload]);
 
   const { open, awaitingLog } = sessions;
   if (!sessions.loaded || !settings.data) return <ErrorNote message={sessions.error} />;
