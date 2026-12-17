@@ -9,6 +9,7 @@ use ts_rs::TS;
 
 use crate::db::Db;
 use crate::repo;
+use crate::review::{self, WeeklyReview};
 use crate::scoreboard;
 use crate::sessions::history::{self, LengthHistory};
 use crate::sessions::Session;
@@ -34,6 +35,16 @@ pub struct FocusContext {
     pub welcome_back: Option<WelcomeBack>,
     /// Planned against timer lengths of recent sessions planned here.
     pub length_history: Option<LengthHistory>,
+    /// This week's if-then plan, from last week's review.
+    pub plan: Option<ActivePlan>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ActivePlan {
+    pub plan_if: String,
+    pub plan_then: String,
 }
 
 /// Whether to welcome you back. Any session counts, whatever its status: coming back is coming
@@ -84,6 +95,14 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
             history::LENGTH_HISTORY_MIN,
             history::LENGTH_HISTORY_LAST,
         ),
+        plan: review::active_plan(
+            &repo::find::<WeeklyReview>(conn, "completed_at IS NOT NULL", &[])?,
+            today,
+        )
+        .map(|r| ActivePlan {
+            plan_if: r.plan_if.clone(),
+            plan_then: r.plan_then.clone(),
+        }),
     })
 }
 

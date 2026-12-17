@@ -3,7 +3,7 @@ import type { FocusContext } from "../bindings/FocusContext";
 import { contextLines, lengthsLine, MAX_CONTEXT_LINES } from "./focus";
 import { WELCOME_BACK } from "./scoreboard";
 
-const empty: FocusContext = { welcomeBack: null, lengthHistory: null };
+const empty: FocusContext = { welcomeBack: null, lengthHistory: null, plan: null };
 
 describe("contextLines", () => {
   it("is empty without context or anything to say", () => {
@@ -27,6 +27,7 @@ describe("lengthsLine", () => {
 
   it("comes before the welcome line, within the cap", () => {
     const lines = contextLines({
+      ...empty,
       welcomeBack: { returned: false },
       lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
     });

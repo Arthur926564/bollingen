@@ -187,6 +187,8 @@ pub struct ReviewData {
     pub review: Option<WeeklyReview>,
     pub history: Vec<WeeklyReview>,
     pub review_weekday: u8,
+    /// The previous review whose plan this one asks about.
+    pub previous_plan: Option<WeeklyReview>,
 }
 
 fn week_sessions(db: &Db, start: NaiveDate) -> Result<Vec<Session>> {
@@ -229,6 +231,11 @@ pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> 
             })
             .collect(),
     };
+    let history: Vec<WeeklyReview> = repo::find(
+        db.conn(),
+        "completed_at IS NOT NULL ORDER BY week_start DESC",
+        &[],
+    )?;
     let sessions = week_sessions(db, start)?;
     let (best, worst) = best_and_worst(&sessions);
     let (best, worst) = (best.cloned(), worst.cloned());
@@ -279,11 +286,8 @@ pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> 
         next_week_start: next.to_string(),
         next_week_target: score::target_for(next, &targets),
         review: review_for(db, &start.to_string())?,
-        history: repo::find(
-            db.conn(),
-            "completed_at IS NOT NULL ORDER BY week_start DESC",
-            &[],
-        )?,
+        history: history.clone(),
+        previous_plan: previous_plan(&history, start).cloned(),
         review_weekday: s.review_weekday,
         best,
         worst,

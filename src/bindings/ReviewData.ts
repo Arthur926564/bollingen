@@ -17,4 +17,8 @@ plannedByDay: Array<number | null>, distractions: DistractionPattern,
 /**
  * Distraction notes written in session logs.
  */
-distractionNotes: Array<string>, nextWeekStart: string, nextWeekTarget: number, nextWeek: Array<PlannedDay>, review: WeeklyReview | null, history: Array<WeeklyReview>, reviewWeekday: number, };
+distractionNotes: Array<string>, nextWeekStart: string, nextWeekTarget: number, nextWeek: Array<PlannedDay>, review: WeeklyReview | null, history: Array<WeeklyReview>, reviewWeekday: number, 
+/**
+ * The previous review whose plan this one asks about.
+ */
+previousPlan: WeeklyReview | null, };
