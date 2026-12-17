@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
 import { freshDataDir, launch, notificationHost, waitFor } from "./harness.mjs";
-import { appToday, monday, seedDistractions, seedSessions } from "./seed.mjs";
+import { appToday, monday, seedDistractions, seedPlan, seedSessions } from "./seed.mjs";
 
 const DAY = 86_400_000;
 /** Local time on the app's day `offset` days from today. */
@@ -105,10 +105,14 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
       day: week + DAY,
       minutes: 45,
       quality: 2,
+      timer: 60,
       intention: "Literature notes",
       notes: "Kept checking chat",
     },
     { day: week + 2 * DAY, minutes: 90, quality: 4, intention: "Refactor parser" },
+  ]);
+  seedPlan(dataDir, new Date(week).toISOString().slice(0, 10), [
+    { blocks: [{ kind: "deep", title: "Proof of lemma 4", start: 540, end: 660 }] },
   ]);
   seedDistractions(dataDir, [
     { day: week + DAY, hour: 14 },
@@ -122,10 +126,13 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.goTo("review");
     await app.waitForText("4 h 15 min");
     await app.waitForText("5 h 45 min under the target");
+    await app.waitForText("Planned 2 h · logged 4 h 15 min", "[data-testid=planned-total]");
 
     await app.clickButton("Next");
     await app.waitForText("Proof of lemma 4", "[data-testid=best-worst]");
     await app.waitForText("Literature notes", "[data-testid=best-worst]");
+    await app.waitForText("45 min counted · timer 60", "[data-testid=best-worst]");
+    await app.waitForText("1 with minutes adjusted from the timer");
 
     await app.clickButton("Next");
     await app.waitForText("3 urges resisted, 0.7 per deep hour.", "[data-testid=urges]");

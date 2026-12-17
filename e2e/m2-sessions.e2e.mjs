@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
 import { freshDataDir, launch, runCli, trayHost, waitFor, xkey } from "./harness.mjs";
+import { appToday, seedSessions } from "./seed.mjs";
 
 const count = (app) => app.text("[data-testid=distraction-count]").then(Number);
 
@@ -132,6 +133,31 @@ test("abandoned and unlogged sessions never count as logged time", async () => {
     await app.clickButton("Save log");
     await app.waitForText("(ended early)", "[aria-label='Recent sessions']");
     await app.waitForText("0 min", "[aria-label='Recent sessions']");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("the start form shows how long sessions planned there really ran", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.quit();
+
+  const DAY = 86_400_000;
+  const day = appToday() - DAY;
+  seedSessions(dataDir, [
+    ...Array.from({ length: 6 }, () => ({ day, minutes: 68, planned: 90 })),
+    // Started from planner blocks: planned as what was left of the block, so left out.
+    ...Array.from({ length: 2 }, () => ({ day, minutes: 30, planned: 30, blockKey: "block" })),
+  ]);
+
+  app = await launch({ dataDir });
+  try {
+    await app.waitForText("Start a deep session", "h1");
+    await app.waitForText(
+      "Your last 6 sessions started here: planned 1 h 30 min, timer 1 h 8 min (medians).",
+      "[data-testid=context-lengths]",
+    );
   } finally {
     await app.quit();
   }

@@ -17,7 +17,8 @@ export const monday = (dayMs) => dayMs - ((new Date(dayMs).getUTCDay() + 6) % 7)
 
 /**
  * Logged, completed sessions. `days` maps a UTC-midnight day to logged minutes, or is a list
- * of `{ day, minutes, quality, intention, notes }`.
+ * of `{ day, minutes, quality, intention, notes, planned, timer, blockKey, status }`: `planned`
+ * and `timer` (minutes) default to `minutes`.
  */
 export function seedSessions(dataDir, days) {
   const db = new DatabaseSync(join(dataDir, "deepwork.db"));
@@ -25,26 +26,30 @@ export function seedSessions(dataDir, days) {
     intention, location, rules, planned_minutes, local_date, started_at, ended_at, status,
     last_seen_at, interrupted, end_notified_at, focused_ms, logged_at, logged_minutes, quality,
     accomplished, distraction_notes, plan_block_key)
-    VALUES (?, ?, ?, NULL, ?, '', '', ?, ?, ?, ?, 'completed', ?, 0, NULL, ?, ?, ?, ?, '', ?, NULL)`);
+    VALUES (?, ?, ?, NULL, ?, '', '', ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, '', ?, ?)`);
   const rows = days instanceof Map ? [...days].map(([day, minutes]) => ({ day, minutes })) : days;
-  for (const { day, minutes, quality = 4, intention = "Seeded work", notes = "" } of rows) {
+  for (const row of rows) {
+    const { day, minutes, quality = 4, intention = "Seeded work", notes = "" } = row;
+    const { planned = minutes, timer = minutes, blockKey = null, status = "completed" } = row;
     const start = day + 9 * 3_600_000;
-    const end = start + minutes * 60_000;
+    const end = start + Math.max(minutes, timer) * 60_000;
     insert.run(
       randomUUID(),
       start,
       end,
       intention,
-      minutes,
+      planned,
       iso(day),
       start,
       end,
+      status,
       end,
-      minutes * 60_000,
+      timer * 60_000,
       end,
       minutes,
       quality,
       notes,
+      blockKey,
     );
   }
   db.close();
