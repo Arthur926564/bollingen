@@ -80,6 +80,7 @@ export const api = {
   recordDistraction: (note = "") => invoke<null>("distraction_record", { note }),
 
   focusContext: () => invoke<FocusContext>("focus_context"),
+  setPauseNote: (text: string) => invoke<OpenSession>("session_pause_note", { text }),
   scoreboard: () => invoke<Scoreboard>("scoreboard_load"),
   setGoal: (statement: string) => invoke<Goal>("goal_set", { statement }),
   goalHistory: () => invoke<Goal[]>("goal_history"),

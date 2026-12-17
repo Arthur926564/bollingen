@@ -1,6 +1,7 @@
 //! Pure facts about past sessions: what the timer measured next to what you counted, and how
 //! long sessions planned at the start form really ran.
 
+use chrono::{Days, NaiveDate};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -71,6 +72,57 @@ pub fn length_history(recent: &[Session], min: usize, last: usize) -> Option<Len
         planned_median: median(&mut planned)?,
         timer_median: median(&mut timer)?,
     })
+}
+
+/// How long a next step is offered again at the start form.
+pub const PICK_UP_DAYS: u64 = 7;
+
+/// Where the last session stopped, to pick it up again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PickUp {
+    pub local_date: String,
+    pub intention: String,
+    pub next_step: String,
+}
+
+/// The most recent ended session's next step, if it wrote one in the last `PICK_UP_DAYS` days.
+/// A later session without a next step means you moved on. `recent`: newest first.
+pub fn pick_up(recent: &[Session], today: NaiveDate) -> Option<PickUp> {
+    let last = recent.iter().find(|s| s.ended_at.is_some())?;
+    let date: NaiveDate = last.local_date.parse().ok()?;
+    (!last.next_step.is_empty() && date + Days::new(PICK_UP_DAYS) >= today).then(|| PickUp {
+        local_date: last.local_date.clone(),
+        intention: last.intention.clone(),
+        next_step: last.next_step.clone(),
+    })
+}
+
+/// A session of today's that ended with a next step: an open loop, closed with a plan.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct OpenLoop {
+    pub intention: String,
+    pub next_step: String,
+}
+
+/// Today's sessions with a next step, in the order they started.
+pub fn open_loops(sessions: &[Session], today: NaiveDate) -> Vec<OpenLoop> {
+    let today = today.to_string();
+    let mut picked: Vec<&Session> = sessions
+        .iter()
+        .filter(|s| s.local_date == today && !s.next_step.is_empty())
+        .collect();
+    picked.sort_by_key(|s| s.started_at);
+    picked
+        .into_iter()
+        .map(|s| OpenLoop {
+            intention: s.intention.clone(),
+            next_step: s.next_step.clone(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -183,5 +235,64 @@ mod tests {
     fn unlogged_sessions_still_have_a_timer() {
         let recent = vec![session(90, Some(50 * MIN), None); 5];
         assert_eq!(length_history(&recent, 5, 10).unwrap().timer_median, 50);
+    }
+
+    fn stopped(date: &str, next_step: &str) -> Session {
+        let mut s = ran(90, 60);
+        s.local_date = date.into();
+        s.next_step = next_step.into();
+        s
+    }
+
+    fn d(s: &str) -> NaiveDate {
+        s.parse().unwrap()
+    }
+
+    #[test]
+    fn pick_up_offers_the_last_next_step_for_a_week() {
+        let recent = vec![stopped("2026-12-01", "the base case")];
+        let on = |day: &str| pick_up(&recent, d(day)).map(|p| p.next_step);
+        assert_eq!(on("2026-12-01").as_deref(), Some("the base case"));
+        assert_eq!(on("2026-12-08").as_deref(), Some("the base case"));
+        assert_eq!(on("2026-12-09"), None, "8 days later it has gone stale");
+    }
+
+    #[test]
+    fn pick_up_follows_only_the_latest_session() {
+        let recent = vec![
+            stopped("2026-12-02", ""),
+            stopped("2026-12-01", "the base case"),
+        ];
+        assert_eq!(pick_up(&recent, d("2026-12-02")), None, "you moved on");
+        let mut ended_early = stopped("2026-12-02", "retry the proof");
+        ended_early.status = SessionStatus::Abandoned;
+        let mut open = stopped("2026-12-03", "");
+        open.ended_at = None;
+        let recent = vec![open, ended_early];
+        assert_eq!(
+            pick_up(&recent, d("2026-12-03"))
+                .map(|p| p.next_step)
+                .as_deref(),
+            Some("retry the proof"),
+            "the open session doesn't count; one ended early does"
+        );
+        assert_eq!(pick_up(&[], d("2026-12-03")), None);
+    }
+
+    #[test]
+    fn open_loops_are_todays_next_steps_in_order() {
+        let mut late = stopped("2026-12-01", "write the conclusion");
+        late.started_at = 20;
+        let mut early = stopped("2026-12-01", "check the units");
+        early.started_at = 10;
+        let sessions = vec![
+            late,
+            stopped("2026-12-01", ""),
+            stopped("2026-11-30", "yesterday's"),
+            early,
+        ];
+        let loops = open_loops(&sessions, d("2026-12-01"));
+        let steps: Vec<&str> = loops.iter().map(|l| l.next_step.as_str()).collect();
+        assert_eq!(steps, vec!["check the units", "write the conclusion"]);
     }
 }

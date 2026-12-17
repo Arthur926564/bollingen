@@ -11,7 +11,7 @@ use crate::db::Db;
 use crate::repo;
 use crate::review::{self, WeeklyReview};
 use crate::scoreboard;
-use crate::sessions::history::{self, LengthHistory};
+use crate::sessions::history::{self, LengthHistory, PickUp};
 use crate::sessions::Session;
 use crate::time::week_start;
 use crate::Result;
@@ -37,6 +37,8 @@ pub struct FocusContext {
     pub length_history: Option<LengthHistory>,
     /// This week's if-then plan, from last week's review.
     pub plan: Option<ActivePlan>,
+    /// Where the last session stopped.
+    pub pick_up: Option<PickUp>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -94,6 +96,14 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
             )?,
             history::LENGTH_HISTORY_MIN,
             history::LENGTH_HISTORY_LAST,
+        ),
+        pick_up: history::pick_up(
+            &repo::find::<Session>(
+                conn,
+                "ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 1",
+                &[],
+            )?,
+            today,
         ),
         plan: review::active_plan(
             &repo::find::<WeeklyReview>(conn, "completed_at IS NOT NULL", &[])?,

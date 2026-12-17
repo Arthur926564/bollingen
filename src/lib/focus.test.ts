@@ -3,7 +3,7 @@ import type { FocusContext } from "../bindings/FocusContext";
 import { contextLines, lengthsLine, MAX_CONTEXT_LINES } from "./focus";
 import { WELCOME_BACK } from "./scoreboard";
 
-const empty: FocusContext = { welcomeBack: null, lengthHistory: null, plan: null };
+const empty: FocusContext = { welcomeBack: null, lengthHistory: null, plan: null, pickUp: null };
 
 describe("contextLines", () => {
   it("is empty without context or anything to say", () => {
@@ -42,6 +42,7 @@ describe("the plan line", () => {
       welcomeBack: { returned: false },
       lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
       plan: { planIf: "it's 14:00", planThen: "note the urge" },
+      pickUp: null,
     });
     expect(lines.map((l) => l.key)).toEqual(["plan", "lengths", "welcome"]);
     expect(lines[0]?.text).toBe("This week's plan: If it's 14:00, then I'll note the urge.");

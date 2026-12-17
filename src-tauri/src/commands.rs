@@ -170,6 +170,17 @@ use bollingen_core::focus::{self, FocusContext};
 use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
 
 #[tauri::command]
+pub fn session_pause_note(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    text: String,
+) -> CommandResult<OpenSession> {
+    let open = sessions::set_pause_note(&mut state.db(), &text, now_ms())?;
+    touched(&app, "sessions");
+    Ok(open)
+}
+
+#[tauri::command]
 pub fn focus_context(state: State<'_, AppState>) -> CommandResult<FocusContext> {
     Ok(focus::context(&state.db(), now_ms(), &tz())?)
 }
