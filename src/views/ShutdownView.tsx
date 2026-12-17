@@ -4,6 +4,7 @@ import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { KIND_LABEL, clockLabel } from "../lib/timeline";
+import { keyLabel } from "../lib/platform";
 
 export function ShutdownView({
   state,
@@ -102,7 +103,7 @@ export function ShutdownView({
             </button>
             <span className="text-muted text-sm">
               {left > 0 ? `${left} step${left === 1 ? "" : "s"} unticked · ` : ""}
-              <kbd>Ctrl</kbd> <kbd>Enter</kbd>
+              <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
             </span>
           </div>
         </form>

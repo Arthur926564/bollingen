@@ -55,6 +55,8 @@ packages into a draft GitHub Release (the user publishes it).
 
 - `BOLLINGEN_DATA_DIR`: database location instead of the platform data dir.
 - `BOLLINGEN_FAKE_NOW`: epoch ms the app clock starts at (it still advances).
+- `BOLLINGEN_FAKE_PLATFORM`: `macos` or `windows`: the pages render as on that system (keys,
+  Settings, Blocking); the shell still acts as Linux.
 - `BOLLINGEN_BLOCKER=dry-run:<file>`: log blocking actions instead of acting (e2e default).
 - `BOLLINGEN_BLOCKD_SOCKET`, `BOLLINGEN_BLOCK_LEASE_SECS`: point at a test `bollingen-blockd`.
 - `BOLLINGEN_BLOCKD_UNIT_DIR`: a folder where a test pretends the helper's unit is installed,

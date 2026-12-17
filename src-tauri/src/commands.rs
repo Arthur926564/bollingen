@@ -729,6 +729,41 @@ pub fn autostart_set(
     autostart_get(app, state)
 }
 
+const RELEASES_URL: &str = "https://github.com/Arthur926564/bollingen/releases";
+
+/// Opens the Releases page in the browser, on macOS and Windows (D35). The app makes no
+/// network requests itself; on Linux the package manager brings new versions.
+// async: off the main thread, since on macOS it waits for `open`.
+#[tauri::command(async)]
+pub fn open_releases() -> CommandResult<()> {
+    // Full paths, not whatever PATH finds; never through a shell or `cmd /c start`.
+    let program: PathBuf = if cfg!(target_os = "macos") {
+        "/usr/bin/open".into()
+    } else if cfg!(windows) {
+        let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+        PathBuf::from(root).join("explorer.exe")
+    } else {
+        return Err(
+            bollingen_core::Error::conflict("Your package manager brings new versions.").into(),
+        );
+    };
+    let mut child = std::process::Command::new(program)
+        .arg(RELEASES_URL)
+        .spawn()
+        .map_err(io_err)?;
+    if cfg!(target_os = "macos") {
+        // `open` returns at once, and its status means something (no browser, say).
+        let status = child.wait().map_err(io_err)?;
+        if !status.success() {
+            return Err(io_err(format!("open failed ({status}).")));
+        }
+    } else {
+        // Reap it later: explorer.exe exits with 1 even when it worked.
+        std::thread::spawn(move || child.wait());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::first_permitted;

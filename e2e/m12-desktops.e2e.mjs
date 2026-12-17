@@ -12,6 +12,8 @@ const miniSetting = async (app) => (await app.invoke("get_settings")).miniWindow
 test("GNOME on Wayland: shortcut steps instead of fields, mini window off when new", async () => {
   const app = await launch({ env: GNOME });
   try {
+    // The shell tells each window its system before the page loads (D35).
+    assert.equal(await app.execute("return window.__BOLLINGEN_PLATFORM__"), "linux");
     assert.equal(await miniSetting(app), false, "a new database starts with it off");
     await app.goTo("settings");
     await app.waitForText("Shortcuts on GNOME", "[data-testid=wayland-shortcuts]");

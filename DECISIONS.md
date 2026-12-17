@@ -489,6 +489,25 @@ So you can use the installed app while it is being developed:
 - **Not yet run on either system:** all of this compiles for both (`make cross`, CI). The
   VM and cloud-Mac checklists in the plan come before the first release (stages 3 and 6).
 
+## D35 — macOS and Windows, stage 2b: what the screens say (2026-12-13)
+
+- **How the page knows:** the shell injects `window.__BOLLINGEN_PLATFORM__` into every
+  window before its page loads (a plugin init script). `src/lib/platform.ts` reads it;
+  anything unknown is Linux. Not `app_info` (asynchronous: a Mac would flash "Ctrl" first)
+  and not the user agent (a guess about the system, which the shell knows; WebKitGTK's does
+  say Linux, but sends a Mac's to some sites).
+- **Keys:** on a Mac, Ctrl → ⌘ (the Ctrl shortcuts also answer to ⌘), Alt → ⌥, Shift → ⇧,
+  Del → ⌫ (Backspace deletes too). Global shortcuts keep their stored form (Q3).
+- **Off Linux:** Settings hides Start at login (stage 5), the `bollingen` commands and the
+  Wayland note. Blocking says "Nothing is blocked on this computer." and that it works on
+  Linux only for now; the lists are kept. "Check for new versions" opens the Releases page
+  (a fixed URL through `open` or `explorer.exe`; the app makes no requests). Windows also says
+  where a hidden tray icon goes.
+- **Linux unchanged:** the e2e suite passes as before, and regenerated screenshots match
+  except for a live timer one second apart.
+- **Tests:** `BOLLINGEN_FAKE_PLATFORM` tells the page it runs on macOS or Windows (the shell
+  still acts as Linux), so e2e `m14` checks those screens on Linux.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

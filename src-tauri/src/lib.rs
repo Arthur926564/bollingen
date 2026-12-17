@@ -15,6 +15,21 @@ use tauri::{Manager, WindowEvent};
 
 use actions::Action;
 
+/// Tells every window which system it runs on before its page loads, so the first paint
+/// already shows the right keys (D35). Read by `src/lib/platform.ts`.
+/// `BOLLINGEN_FAKE_PLATFORM` (macos, windows) lets e2e tests show those screens on Linux;
+/// only the page changes, not what the shell does.
+fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let fake = std::env::var("BOLLINGEN_FAKE_PLATFORM").ok();
+    let platform = match fake.as_deref() {
+        Some(p @ ("linux" | "macos" | "windows")) => p,
+        _ => std::env::consts::OS,
+    };
+    tauri::plugin::Builder::new("platform")
+        .js_init_script(format!("window.__BOLLINGEN_PLATFORM__ = {platform:?};"))
+        .build()
+}
+
 pub fn run() {
     let desktop = desktop::Desktop::current();
     desktop::apply_rendering_workaround(desktop);
@@ -29,6 +44,7 @@ pub fn run() {
             }
             actions::run(app, Action::from_args(&args).unwrap_or(Action::Show));
         }))
+        .plugin(platform_script())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
@@ -156,6 +172,7 @@ pub fn run() {
             commands::mini_toggle,
             commands::mini_visible,
             commands::show_main,
+            commands::open_releases,
             commands::autostart_get,
             commands::autostart_set,
         ])

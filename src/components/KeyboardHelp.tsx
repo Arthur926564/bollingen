@@ -1,4 +1,5 @@
 import { VIEWS } from "../lib/nav";
+import { keyLabel } from "../lib/platform";
 
 const GROUPS: [string, [string, string][]][] = [
   [
@@ -58,7 +59,7 @@ export function KeyboardHelp({ onClose }: { onClose: () => void }) {
                 {keys.map(([k, v]) => (
                   <div key={k + v} className="contents">
                     <dt>
-                      <kbd>{k}</kbd>
+                      <kbd>{keyLabel(k)}</kbd>
                     </dt>
                     <dd>{v}</dd>
                   </div>

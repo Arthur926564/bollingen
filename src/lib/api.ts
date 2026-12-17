@@ -139,6 +139,8 @@ export const api = {
   toggleMini: () => invoke<boolean>("mini_toggle"),
   miniVisible: () => invoke<boolean>("mini_visible"),
   showMain: () => invoke<null>("show_main"),
+  /** macOS and Windows: the Releases page, in the browser. */
+  openReleases: () => invoke<null>("open_releases"),
   /** Start at login (D31): an XDG autostart entry, written or removed at once. */
   autostart: () => invoke<Autostart>("autostart_get"),
   setAutostart: (enabled: boolean) => invoke<Autostart>("autostart_set", { enabled }),

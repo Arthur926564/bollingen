@@ -5,6 +5,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** One plain sentence saying what is blocked now and until when. */
 export function statusSentence(e: Enforcement): string {
+  if (e.helper === "unsupported") return "Nothing is blocked on this computer.";
   const { decision, siteEntries, appEntries } = e.plan;
   const what = [
     siteEntries > 0 ? plural(siteEntries, "site") : "",
@@ -41,7 +42,7 @@ export function helperSentence(e: Enforcement): string {
     case "error":
       return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
     case "unsupported":
-      return "Blocking works on Linux only for now.";
+      return "Blocking works on Linux only for now. Your lists and schedule are kept for when it comes here.";
   }
 }
 

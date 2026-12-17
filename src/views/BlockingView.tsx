@@ -14,6 +14,7 @@ import {
 import { errorKind, errorMessage } from "../lib/errors";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { PLATFORM } from "../lib/platform";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -37,7 +38,7 @@ export function BlockingView() {
       {e && (
         <section aria-label="Blocking status" className="mb-10" data-testid="blocking-status">
           <p
-            className={`text-2xl leading-snug font-light ${e.plan.decision.active ? "" : "text-muted"}`}
+            className={`text-2xl leading-snug font-light ${e.plan.decision.active && e.helper !== "unsupported" ? "" : "text-muted"}`}
           >
             {statusSentence(e)}
           </p>
@@ -67,9 +68,13 @@ export function BlockingView() {
           kind="app"
           title="Apps"
           hint={
-            <>
-              The program name, as <code>ps</code> shows it: discord, slack, telegram-desktop.
-            </>
+            PLATFORM === "linux" ? (
+              <>
+                The program name, as <code>ps</code> shows it: discord, slack, telegram-desktop.
+              </>
+            ) : (
+              "The program's name: discord, slack."
+            )
           }
           placeholder="discord"
           entries={(list.data ?? []).filter((x) => x.kind === "app")}
@@ -333,7 +338,8 @@ function ScheduleEditor({
         <h2>Internet blocks</h2>
         <p className="text-muted mt-1 max-w-xl text-sm">
           Decide in advance when you'll allow yourself online distractions. Outside those windows,
-          during the hours below, the blocklist applies. It stops after your shutdown.
+          during the hours below, the blocklist applies
+          {PLATFORM === "linux" ? "" : " (on Linux only for now)"}. It stops after your shutdown.
         </p>
       </div>
       <label className="flex items-center gap-3">

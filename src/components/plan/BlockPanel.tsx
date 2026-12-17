@@ -7,6 +7,7 @@ import { describeRule } from "../../lib/recurring";
 import { formatMinutes } from "../../lib/session";
 import { KINDS, KIND_LABEL, clockLabel, duration, parseClock, totals } from "../../lib/timeline";
 import { RepeatSection } from "./RepeatSection";
+import { keyLabel } from "../../lib/platform";
 
 export function BlockPanel({
   plan,
@@ -133,7 +134,7 @@ export function BlockPanel({
             </button>
           )}
           <button type="button" className="btn btn-danger" onClick={onDelete}>
-            {rule ? "Delete this day" : "Delete"} <kbd>Del</kbd>
+            {rule ? "Delete this day" : "Delete"} <kbd>{keyLabel("Del")}</kbd>
           </button>
           {rule && (
             <button type="button" className="btn btn-danger" onClick={onDeleteLater}>
@@ -245,20 +246,22 @@ export function DaySummary({
           it.
         </p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {[
-            ["N", "New block"],
-            ["J K", "Next, previous"],
-            ["Shift ↑↓", "Move 15 min"],
-            ["Alt ↑↓", "Resize 15 min"],
-            ["T", "Change kind"],
-            ["Enter", "Rename"],
-            ["S", "Start session"],
-            ["R", "Re-plan from now"],
-            ["[ ] .", "Previous, next day, today"],
-          ].map(([k, v]) => (
+          {(
+            [
+              ["N", "New block"],
+              ["J K", "Next, previous"],
+              ["Shift ↑↓", "Move 15 min"],
+              ["Alt ↑↓", "Resize 15 min"],
+              ["T", "Change kind"],
+              ["Enter", "Rename"],
+              ["S", "Start session"],
+              ["R", "Re-plan from now"],
+              ["[ ] .", "Previous, next day, today"],
+            ] as const
+          ).map(([k, v]) => (
             <div key={k} className="contents">
               <dt>
-                <kbd>{k}</kbd>
+                <kbd>{keyLabel(k)}</kbd>
               </dt>
               <dd>{v}</dd>
             </div>
