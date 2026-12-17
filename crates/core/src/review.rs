@@ -466,6 +466,7 @@ mod tests {
                 } else {
                     String::new()
                 },
+                next_step: None,
             },
             at + minutes * 60_000,
         )
@@ -536,6 +537,7 @@ mod tests {
                 quality: 4,
                 accomplished: String::new(),
                 distraction_notes: String::new(),
+                next_step: None,
             },
             T0,
         )

@@ -4,4 +4,8 @@ import type { Session } from "./Session";
 /**
  * An ended session with what the UI needs to log or review it.
  */
-export type EndedSession = { session: Session, distractionCount: number, maxMinutes: number, };
+export type EndedSession = { session: Session, distractionCount: number, maxMinutes: number, 
+/**
+ * The note on the pause that was open when the session ended, if any.
+ */
+pauseNote: string | null, };

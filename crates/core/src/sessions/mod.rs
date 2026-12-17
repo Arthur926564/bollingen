@@ -95,6 +95,23 @@ pub struct SessionLog {
     pub quality: i64,
     pub accomplished: String,
     pub distraction_notes: String,
+    /// Where you stopped and what comes next.
+    #[serde(default)]
+    #[ts(optional)]
+    pub next_step: Option<String>,
+}
+
+/// Longest a pause note or next step may be.
+pub const NEXT_STEP_MAX_CHARS: usize = 280;
+
+fn next_step_text(text: &str) -> Result<String> {
+    let text = text.trim();
+    if text.chars().count() > NEXT_STEP_MAX_CHARS {
+        return Err(Error::invalid(
+            "Keep where you stopped to a sentence or two.",
+        ));
+    }
+    Ok(text.to_owned())
 }
 
 /// The open session as of a given instant.
@@ -106,6 +123,8 @@ pub struct OpenSession {
     pub focused_ms: i64,
     pub as_of: i64,
     pub distraction_count: i64,
+    /// The latest note on a pause of this session: where you stopped.
+    pub pause_note: Option<String>,
 }
 
 /// An ended session with what the UI needs to log or review it.
@@ -116,6 +135,8 @@ pub struct EndedSession {
     pub session: Session,
     pub distraction_count: i64,
     pub max_minutes: i64,
+    /// The note on the pause that was open when the session ended, if any.
+    pub pause_note: Option<String>,
 }
 
 fn open_row(conn: &Connection) -> Result<Option<Session>> {
@@ -144,6 +165,11 @@ fn distraction_count(conn: &Connection, session_id: &str) -> Result<i64> {
 
 fn view(conn: &Connection, session: Session, now: i64) -> Result<OpenSession> {
     Ok(OpenSession {
+        pause_note: pauses(conn, &session.meta.id)?
+            .into_iter()
+            .rev()
+            .map(|p| p.next_step)
+            .find(|n| !n.is_empty()),
         focused_ms: measure(conn, &session, now)?,
         distraction_count: distraction_count(conn, &session.meta.id)?,
         as_of: now,
@@ -263,6 +289,28 @@ pub fn resume(db: &mut Db, now: i64) -> Result<OpenSession> {
     })
 }
 
+/// Note where you stopped on the open pause. An empty note clears it.
+pub fn set_pause_note(db: &mut Db, text: &str, now: i64) -> Result<OpenSession> {
+    let text = next_step_text(text)?;
+    with_open(db, now, |conn, session| {
+        if session.status != SessionStatus::Paused {
+            return Err(Error::conflict(
+                "Pause the session to note where you stopped.",
+            ));
+        }
+        let mut open = pauses(conn, &session.meta.id)?
+            .into_iter()
+            .rev()
+            .find(|p| p.resumed_at.is_none())
+            .ok_or_else(|| Error::conflict("The session isn't paused."))?;
+        if open.next_step != text {
+            open.next_step = text;
+            repo::update(conn, &mut open, now)?;
+        }
+        view(conn, session, now)
+    })
+}
+
 pub fn toggle_pause(db: &mut Db, now: i64) -> Result<OpenSession> {
     match current(db, now)? {
         // A silent "running" session is reconciled to paused by `resume`, which then resumes it.
@@ -299,7 +347,16 @@ pub fn end(db: &mut Db, abandoned: bool, now: i64) -> Result<EndedSession> {
 }
 
 fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
+    // `end` closes the open pause at the end time; an earlier pause's note is stale.
+    let pause_note = match session.ended_at {
+        Some(ended_at) => pauses(conn, &session.meta.id)?
+            .into_iter()
+            .find(|p| p.resumed_at == Some(ended_at) && !p.next_step.is_empty())
+            .map(|p| p.next_step),
+        None => None,
+    };
     Ok(EndedSession {
+        pause_note,
         distraction_count: distraction_count(conn, &session.meta.id)?,
         max_minutes: clock::loggable_minutes(
             session.started_at,
@@ -329,6 +386,7 @@ pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session
         session.quality = Some(entry.quality);
         session.accomplished = entry.accomplished.trim().to_owned();
         session.distraction_notes = entry.distraction_notes.trim().to_owned();
+        session.next_step = next_step_text(entry.next_step.as_deref().unwrap_or_default())?;
         session.logged_at = Some(now);
         repo::update(conn, &mut session, now)?;
         Ok(session)

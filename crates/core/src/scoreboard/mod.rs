@@ -288,6 +288,7 @@ mod tests {
                     quality: 3,
                     accomplished: String::new(),
                     distraction_notes: String::new(),
+                    next_step: None,
                 },
                 at + minutes * 60_000,
             )

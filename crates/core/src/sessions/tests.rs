@@ -19,6 +19,7 @@ fn entry(minutes: i64) -> SessionLog {
         quality: 4,
         accomplished: "done".into(),
         distraction_notes: String::new(),
+        next_step: None,
     }
 }
 
@@ -181,4 +182,100 @@ fn sessions_count_towards_the_day_they_started() {
         .timestamp_millis();
     let o = start(&mut db, new(50), at, &Utc).unwrap();
     assert_eq!(o.session.local_date, "2026-12-04");
+}
+
+#[test]
+fn a_pause_can_note_where_you_stopped() {
+    let mut db = db();
+    start(&mut db, new(50), T0, &Utc).unwrap();
+    assert!(
+        matches!(
+            set_pause_note(&mut db, "x", T0 + MIN),
+            Err(Error::Conflict(_))
+        ),
+        "only while paused"
+    );
+    pause(&mut db, T0 + MIN).unwrap();
+    let o = set_pause_note(&mut db, "  lemma 4; next, the base case ", T0 + 2 * MIN).unwrap();
+    assert_eq!(
+        o.pause_note.as_deref(),
+        Some("lemma 4; next, the base case")
+    );
+    let o = set_pause_note(&mut db, "lemma 4, base case done", T0 + 3 * MIN).unwrap();
+    assert_eq!(
+        o.pause_note.as_deref(),
+        Some("lemma 4, base case done"),
+        "overwritten"
+    );
+    assert_eq!(
+        set_pause_note(&mut db, &"x".repeat(NEXT_STEP_MAX_CHARS + 1), T0 + 3 * MIN)
+            .unwrap_err()
+            .kind(),
+        "invalid"
+    );
+
+    // After resuming and pausing again without a note, the latest note still shows.
+    resume(&mut db, T0 + 4 * MIN).unwrap();
+    let o = pause(&mut db, T0 + 5 * MIN).unwrap();
+    assert_eq!(o.pause_note.as_deref(), Some("lemma 4, base case done"));
+    // An empty note clears only the open pause's.
+    let o = set_pause_note(&mut db, "", T0 + 6 * MIN).unwrap();
+    assert_eq!(o.pause_note.as_deref(), Some("lemma 4, base case done"));
+}
+
+#[test]
+fn the_log_offers_only_the_note_of_the_pause_open_at_the_end() {
+    let mut db = db();
+    start(&mut db, new(50), T0, &Utc).unwrap();
+    pause(&mut db, T0 + MIN).unwrap();
+    set_pause_note(&mut db, "stale", T0 + MIN).unwrap();
+    resume(&mut db, T0 + 2 * MIN).unwrap();
+    let ended = end(&mut db, true, T0 + 3 * MIN).unwrap();
+    assert_eq!(ended.pause_note, None, "an earlier pause's note is stale");
+
+    start(&mut db, new(50), T0 + 10 * MIN, &Utc).unwrap();
+    pause(&mut db, T0 + 11 * MIN).unwrap();
+    set_pause_note(&mut db, "next: the base case", T0 + 12 * MIN).unwrap();
+    let ended = end(&mut db, true, T0 + 13 * MIN).unwrap();
+    assert_eq!(ended.pause_note.as_deref(), Some("next: the base case"));
+    let awaiting = awaiting_log(&db).unwrap();
+    assert_eq!(
+        awaiting[1].pause_note.as_deref(),
+        Some("next: the base case")
+    );
+}
+
+#[test]
+fn a_crash_recovered_pause_takes_a_note() {
+    let mut db = db();
+    start(&mut db, new(50), T0, &Utc).unwrap();
+    live(&mut db, T0, T0 + 5 * MIN);
+    // Silent for an hour: the note first pauses it at the last heartbeat, then lands there.
+    let o = set_pause_note(&mut db, "after the crash: section 3", T0 + 65 * MIN).unwrap();
+    assert!(o.session.interrupted);
+    assert_eq!(o.session.status, SessionStatus::Paused);
+    assert_eq!(o.pause_note.as_deref(), Some("after the crash: section 3"));
+}
+
+#[test]
+fn the_log_keeps_a_next_step() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    end(&mut db, false, T0 + 10 * MIN).unwrap();
+    let mut e = entry(5);
+    e.next_step = Some("  Start on the discussion ".into());
+    assert_eq!(
+        log(&mut db, &id, e, T0 + 11 * MIN).unwrap().next_step,
+        "Start on the discussion"
+    );
+    let mut e = entry(5);
+    e.next_step = Some("x".repeat(NEXT_STEP_MAX_CHARS + 1));
+    assert!(log(&mut db, &id, e, T0 + 12 * MIN).is_err());
+    // A log without the field writes an empty next step, as the form sends it when empty.
+    assert_eq!(
+        log(&mut db, &id, entry(5), T0 + 13 * MIN)
+            .unwrap()
+            .next_step,
+        ""
+    );
 }

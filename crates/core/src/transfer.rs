@@ -187,6 +187,7 @@ mod tests {
         .id;
         sessions::record_distraction(&mut db, "chat", T + 1000, &Utc).unwrap();
         sessions::pause(&mut db, T + 2000).unwrap();
+        sessions::set_pause_note(&mut db, "lemma 4; next, the base case", T + 2500).unwrap();
         sessions::resume(&mut db, T + 3000).unwrap();
         sessions::end(&mut db, false, T + 600_000).unwrap();
         sessions::log(
@@ -197,6 +198,7 @@ mod tests {
                 quality: 5,
                 accomplished: "a,b".into(),
                 distraction_notes: String::new(),
+                next_step: Some("Then the discussion".into()),
             },
             T + 600_000,
         )
