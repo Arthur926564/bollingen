@@ -125,6 +125,8 @@ pub struct OpenSession {
     pub distraction_count: i64,
     /// The latest note on a pause of this session: where you stopped.
     pub pause_note: Option<String>,
+    /// The open pause's own note, while paused: what the paused screen edits.
+    pub open_pause_note: Option<String>,
 }
 
 /// An ended session with what the UI needs to log or review it.
@@ -164,12 +166,15 @@ fn distraction_count(conn: &Connection, session_id: &str) -> Result<i64> {
 }
 
 fn view(conn: &Connection, session: Session, now: i64) -> Result<OpenSession> {
+    let pauses = pauses(conn, &session.meta.id)?;
+    let note = |n: &String| (!n.is_empty()).then(|| n.clone());
     Ok(OpenSession {
-        pause_note: pauses(conn, &session.meta.id)?
-            .into_iter()
+        pause_note: pauses.iter().rev().find_map(|p| note(&p.next_step)),
+        open_pause_note: pauses
+            .iter()
             .rev()
-            .map(|p| p.next_step)
-            .find(|n| !n.is_empty()),
+            .find(|p| p.resumed_at.is_none())
+            .and_then(|p| note(&p.next_step)),
         focused_ms: measure(conn, &session, now)?,
         distraction_count: distraction_count(conn, &session.meta.id)?,
         as_of: now,
@@ -289,20 +294,15 @@ pub fn resume(db: &mut Db, now: i64) -> Result<OpenSession> {
     })
 }
 
-/// Note where you stopped on the open pause. An empty note clears it.
+/// Note where you stopped on the session's latest pause: the open one, or the one just
+/// resumed (a resume from the tray or a shortcut can land before the paused screen saves).
+/// An empty note clears it.
 pub fn set_pause_note(db: &mut Db, text: &str, now: i64) -> Result<OpenSession> {
     let text = next_step_text(text)?;
     with_open(db, now, |conn, session| {
-        if session.status != SessionStatus::Paused {
-            return Err(Error::conflict(
-                "Pause the session to note where you stopped.",
-            ));
-        }
         let mut open = pauses(conn, &session.meta.id)?
-            .into_iter()
-            .rev()
-            .find(|p| p.resumed_at.is_none())
-            .ok_or_else(|| Error::conflict("The session isn't paused."))?;
+            .pop()
+            .ok_or_else(|| Error::conflict("Pause the session to note where you stopped."))?;
         if open.next_step != text {
             open.next_step = text;
             repo::update(conn, &mut open, now)?;

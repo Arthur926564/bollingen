@@ -8,4 +8,8 @@ export type OpenSession = { session: Session, focusedMs: number, asOf: number, d
 /**
  * The latest note on a pause of this session: where you stopped.
  */
-pauseNote: string | null, };
+pauseNote: string | null, 
+/**
+ * The open pause's own note, while paused: what the paused screen edits.
+ */
+openPauseNote: string | null, };

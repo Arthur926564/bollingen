@@ -36,6 +36,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
         plan={
           context.data?.plan && planSentence(context.data.plan.planIf, context.data.plan.planThen)
         }
+        pickUp={context.data?.pickUp}
         controls={{
           toggle: () =>
             open.session.status === "paused" ? api.resumeSession() : api.pauseSession(),
@@ -45,6 +46,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
           },
           distraction: () => api.recordDistraction(),
           mini: () => api.toggleMini(),
+          pauseNote: (text) => api.setPauseNote(text),
         }}
       />
     );

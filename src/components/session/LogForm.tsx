@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
-import { formatMinutes } from "../../lib/session";
+import { formatMinutes, showsNextStep } from "../../lib/session";
 import { ErrorNote } from "../Page";
 
 const QUALITY = ["Scattered", "Shallow", "Steady", "Focused", "Absorbed"] as const;
@@ -20,7 +20,9 @@ export function LogForm({
     quality: 3,
     accomplished: "",
     distractionNotes: "",
+    nextStep: ended.pauseNote ?? "",
   });
+  const [askNextStep, setAskNextStep] = useState(showsNextStep(ended) || Boolean(ended.pauseNote));
   const [error, setError] = useState<string>();
   const set = (patch: Partial<SessionLog>) => setEntry((e) => ({ ...e, ...patch }));
 
@@ -99,6 +101,28 @@ export function LogForm({
           onChange={(e) => set({ distractionNotes: e.target.value })}
         />
       </label>
+      {askNextStep ? (
+        <label className="grid gap-1.5">
+          Where you stopped, what's next (optional)
+          <textarea
+            name="nextStep"
+            rows={2}
+            maxLength={280}
+            className="field"
+            placeholder="Halfway through the proof of lemma 4; next, the base case."
+            value={entry.nextStep ?? ""}
+            onChange={(e) => set({ nextStep: e.target.value })}
+          />
+        </label>
+      ) : (
+        <button
+          type="button"
+          className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
+          onClick={() => setAskNextStep(true)}
+        >
+          Add a next step
+        </button>
+      )}
       <ErrorNote message={error} />
       <div>
         <button type="submit" className="btn btn-primary">

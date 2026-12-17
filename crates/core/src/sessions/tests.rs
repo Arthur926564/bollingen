@@ -193,7 +193,7 @@ fn a_pause_can_note_where_you_stopped() {
             set_pause_note(&mut db, "x", T0 + MIN),
             Err(Error::Conflict(_))
         ),
-        "only while paused"
+        "only once paused"
     );
     pause(&mut db, T0 + MIN).unwrap();
     let o = set_pause_note(&mut db, "  lemma 4; next, the base case ", T0 + 2 * MIN).unwrap();
@@ -214,10 +214,21 @@ fn a_pause_can_note_where_you_stopped() {
         "invalid"
     );
 
-    // After resuming and pausing again without a note, the latest note still shows.
-    resume(&mut db, T0 + 4 * MIN).unwrap();
+    assert_eq!(
+        o.open_pause_note.as_deref(),
+        Some("lemma 4, base case done")
+    );
+
+    // After resuming and pausing again without a note, the latest note still shows, but the
+    // new pause has none of its own.
+    let o = resume(&mut db, T0 + 4 * MIN).unwrap();
+    assert_eq!(o.open_pause_note, None);
+    // A save that lands just after a resume still notes that pause.
+    let o = set_pause_note(&mut db, "lemma 4, base case done", T0 + 4 * MIN).unwrap();
+    assert_eq!(o.session.status, SessionStatus::Running);
     let o = pause(&mut db, T0 + 5 * MIN).unwrap();
     assert_eq!(o.pause_note.as_deref(), Some("lemma 4, base case done"));
+    assert_eq!(o.open_pause_note, None);
     // An empty note clears only the open pause's.
     let o = set_pause_note(&mut db, "", T0 + 6 * MIN).unwrap();
     assert_eq!(o.pause_note.as_deref(), Some("lemma 4, base case done"));

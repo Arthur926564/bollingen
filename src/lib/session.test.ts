@@ -8,7 +8,9 @@ import {
   liveFocusedMs,
   minutesLeft,
   remainingMs,
+  sameWork,
   sessionProgress,
+  showsNextStep,
   timerMinutes,
 } from "./session";
 
@@ -93,5 +95,23 @@ describe("timer and counted minutes", () => {
   it("labels the rating as a feeling", () => {
     expect(feltLabel(4)).toBe("felt 4/5");
     expect(feltLabel(null)).toBeNull();
+  });
+});
+
+describe("next step", () => {
+  const ended = (status: "completed" | "abandoned", timerMin: number, plannedMinutes: number) => ({
+    session: { status, focusedMs: timerMin * 60_000, plannedMinutes },
+  });
+
+  it("opens the field when the session stopped before its plan", () => {
+    expect(showsNextStep(ended("abandoned", 80, 50))).toBe(true);
+    expect(showsNextStep(ended("completed", 49, 50))).toBe(true);
+    expect(showsNextStep(ended("completed", 50, 50))).toBe(false);
+    expect(showsNextStep(ended("completed", 70, 50))).toBe(false);
+  });
+
+  it("matches the same work loosely", () => {
+    expect(sameWork(" Thesis: Chapter 3 ", "thesis: chapter 3")).toBe(true);
+    expect(sameWork("Thesis", "Thesis notes")).toBe(false);
   });
 });

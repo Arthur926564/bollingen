@@ -58,6 +58,18 @@ export function StartForm({
           {context.map((line) => (
             <li key={line.key} data-testid={`context-${line.key}`}>
               {line.text}
+              {line.fill && (
+                <button
+                  type="button"
+                  className="text-deep ml-2 cursor-pointer underline-offset-2 hover:underline"
+                  onClick={() => {
+                    set(line.fill ?? {});
+                    intention.current?.focus();
+                  }}
+                >
+                  Continue this
+                </button>
+              )}
             </li>
           ))}
         </ul>

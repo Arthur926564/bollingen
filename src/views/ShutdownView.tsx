@@ -82,6 +82,27 @@ export function ShutdownView({
             </p>
           )}
 
+          {state.openLoops.length > 0 && (
+            <section
+              className="border-rule mt-8 border-t pt-6"
+              aria-labelledby="open-loops-heading"
+              data-testid="open-loops"
+            >
+              <h2 id="open-loops-heading">Left open today</h2>
+              <p className="text-muted mt-1 text-sm">
+                Each with its next step: nothing to hold in mind tonight.
+              </p>
+              <ul className="mt-2 grid gap-1.5">
+                {state.openLoops.map((l, i) => (
+                  <li key={i}>
+                    <span className="words">{l.intention}</span>
+                    <span className="text-muted">: {l.nextStep}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="border-rule mt-8 border-t pt-6" aria-labelledby="tomorrow-heading">
             <div className="flex items-baseline justify-between">
               <h2 id="tomorrow-heading">Tomorrow</h2>

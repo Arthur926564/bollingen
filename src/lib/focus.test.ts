@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FocusContext } from "../bindings/FocusContext";
-import { contextLines, lengthsLine, MAX_CONTEXT_LINES } from "./focus";
+import { contextLines, lengthsLine, MAX_CONTEXT_LINES, pickUpLine } from "./focus";
 import { WELCOME_BACK } from "./scoreboard";
 
 const empty: FocusContext = { welcomeBack: null, lengthHistory: null, plan: null, pickUp: null };
@@ -46,5 +46,25 @@ describe("the plan line", () => {
     });
     expect(lines.map((l) => l.key)).toEqual(["plan", "lengths", "welcome"]);
     expect(lines[0]?.text).toBe("This week's plan: If it's 14:00, then I'll note the urge.");
+  });
+});
+
+describe("pick up", () => {
+  const pickUp = { localDate: "2026-12-01", intention: "Thesis", nextStep: "the base case" };
+
+  it("says where you stopped and offers to continue", () => {
+    expect(pickUpLine(pickUp)).toBe("Last time (Tue 1 Dec), Thesis: the base case");
+    const [first] = contextLines({ ...empty, pickUp });
+    expect(first?.fill).toEqual({ intention: "Thesis" });
+  });
+
+  it("comes first, and caps the lines at three", () => {
+    const lines = contextLines({
+      welcomeBack: { returned: false },
+      lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
+      plan: { planIf: "it's 14:00", planThen: "note the urge" },
+      pickUp,
+    });
+    expect(lines.map((l) => l.key)).toEqual(["pick-up", "plan", "lengths"]);
   });
 });
