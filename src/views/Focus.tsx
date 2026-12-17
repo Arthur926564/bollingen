@@ -4,6 +4,7 @@ import { RecentSessions } from "../components/session/RecentSessions";
 import { RunningSession } from "../components/session/RunningSession";
 import { StartForm } from "../components/session/StartForm";
 import { api } from "../lib/api";
+import { contextLines } from "../lib/focus";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import type { SessionState } from "../lib/useSessionState";
@@ -19,6 +20,8 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   const settings = useQuery(api.getSettings);
   const recent = useQuery(() => api.recentSessions(8));
   useChanged(["sessions"], recent.reload);
+  const context = useQuery(api.focusContext);
+  useChanged(["sessions", "review", "plan", "settings"], context.reload);
 
   const { open, awaitingLog } = sessions;
   if (!sessions.loaded || !settings.data) return <ErrorNote message={sessions.error} />;
@@ -57,6 +60,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
         <StartForm
           defaultMinutes={Number(settings.data.defaultSessionMinutes)}
           focusSignal={requests.startSignal}
+          context={contextLines(context.data)}
           onStart={api.startSession}
         />
       )}

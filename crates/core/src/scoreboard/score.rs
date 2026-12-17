@@ -1,4 +1,4 @@
-//! Pure scoring: totals, targets, streak and heatmap from logged minutes per day.
+//! Pure scoring: totals, targets, weeks on target and heatmap from logged minutes per day.
 
 use std::collections::BTreeMap;
 
@@ -27,30 +27,6 @@ pub fn days_of_week(week: NaiveDate) -> [NaiveDate; 7] {
 
 pub fn week_total(daily: &DailyMinutes, week: NaiveDate) -> i64 {
     daily.range(week..week + Days::new(7)).map(|(_, m)| m).sum()
-}
-
-/// Consecutive weeks that met their target, ending with the current week if it is already
-/// met, otherwise with the week before (an unfinished week does not break the streak).
-pub fn week_streak(
-    daily: &DailyMinutes,
-    targets: &BTreeMap<NaiveDate, i64>,
-    today: NaiveDate,
-    first_day: Weekday,
-) -> u32 {
-    let mut week = week_start(today, first_day);
-    let met = |w: NaiveDate| week_total(daily, w) >= target_for(w, targets);
-    if !met(week) {
-        week = week - Days::new(7);
-    }
-    let Some(first_logged) = daily.keys().next().copied() else {
-        return 0;
-    };
-    let mut streak = 0;
-    while week + Days::new(6) >= first_logged && met(week) {
-        streak += 1;
-        week = week - Days::new(7);
-    }
-    streak
 }
 
 /// Weeks on target in the last `HEATMAP_WEEKS`, and runs of consecutive met weeks.
@@ -161,40 +137,6 @@ mod tests {
         assert_eq!(week_total(&m, d("2026-11-30")), 120);
         // Same data with weeks starting on Sunday.
         assert_eq!(week_total(&m, d("2026-11-29")), 150);
-    }
-
-    #[test]
-    fn streak_counts_met_weeks_and_tolerates_the_current_one() {
-        let mut t = BTreeMap::new();
-        t.insert(d("2026-01-05"), 100);
-        let m = daily(&[
-            ("2026-11-10", 100), // week of 11-09: met
-            ("2026-11-17", 50),
-            ("2026-11-18", 50),  // week of 11-16: met
-            ("2026-11-24", 100), // week of 11-23: met
-            ("2026-12-01", 40),  // current week (11-30), not yet met
-        ]);
-        let today = d("2026-12-05");
-        assert_eq!(week_streak(&m, &t, today, Weekday::Mon), 3);
-
-        let mut m2 = m.clone();
-        m2.insert(d("2026-12-02"), 60);
-        assert_eq!(
-            week_streak(&m2, &t, today, Weekday::Mon),
-            4,
-            "current week counts once met"
-        );
-
-        m2.remove(&d("2026-11-24"));
-        assert_eq!(
-            week_streak(&m2, &t, today, Weekday::Mon),
-            1,
-            "a missed week breaks it"
-        );
-        assert_eq!(
-            week_streak(&DailyMinutes::new(), &t, today, Weekday::Mon),
-            0
-        );
     }
 
     fn wot(m: &DailyMinutes, t: &BTreeMap<NaiveDate, i64>, today: &str) -> WeeksOnTarget {

@@ -8,7 +8,7 @@ export type Scoreboard = { today: string, todayMinutes: number, goal: Goal | nul
 /**
  * Whether a target was ever set (otherwise the default applies).
  */
-targetIsDefault: boolean, thisWeek: Week, lastWeek: Week, streakWeeks: number, weeks: WeeksOnTarget, welcomeBack: WelcomeBack | null, 
+targetIsDefault: boolean, thisWeek: Week, lastWeek: Week, weeks: WeeksOnTarget, welcomeBack: WelcomeBack | null, 
 /**
  * Oldest first; the last entry is the current week.
  */

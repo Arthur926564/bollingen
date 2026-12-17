@@ -1,4 +1,5 @@
 import type { Week } from "../bindings/Week";
+import type { WeeksOnTarget } from "../bindings/WeeksOnTarget";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -42,3 +43,14 @@ export function monthLabels(weeks: Week[]): (string | null)[] {
 export function progress(total: number, target: number): number {
   return target > 0 ? Math.min(1, Math.max(0, total / target)) : 0;
 }
+
+const weeks = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
+
+/** The run of met weeks, under the stats; nothing before the first week on target. */
+export function runLine(w: WeeksOnTarget): string | null {
+  if (w.longestRun === 0) return null;
+  if (w.currentRun === 0) return `Longest run ${weeks(w.longestRun)}`;
+  return `Current run ${weeks(w.currentRun)} · longest ${w.longestRun}`;
+}
+
+export const WELCOME_BACK = "Welcome back. Your earlier weeks stay in your record.";
