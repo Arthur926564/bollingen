@@ -1,5 +1,7 @@
 import type { FocusContext } from "../bindings/FocusContext";
+import type { LengthHistory } from "../bindings/LengthHistory";
 import { WELCOME_BACK } from "./scoreboard";
+import { formatMinutes } from "./session";
 
 export interface ContextLine {
   key: string;
@@ -13,6 +15,13 @@ export const MAX_CONTEXT_LINES = 3;
 export function contextLines(ctx: FocusContext | undefined): ContextLine[] {
   if (!ctx) return [];
   const lines: ContextLine[] = [];
+  if (ctx.lengthHistory) lines.push({ key: "lengths", text: lengthsLine(ctx.lengthHistory) });
   if (ctx.welcomeBack) lines.push({ key: "welcome", text: WELCOME_BACK });
   return lines.slice(0, MAX_CONTEXT_LINES);
+}
+
+/** Planned against measured, as a fact: no advice, no verdict. */
+export function lengthsLine(h: LengthHistory): string {
+  const sessions = h.count === 1 ? "session" : `${h.count} sessions`;
+  return `Your last ${sessions} started here: planned ${formatMinutes(h.plannedMedian)}, timer ${formatMinutes(h.timerMedian)} (medians).`;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FocusContext } from "../bindings/FocusContext";
-import { contextLines } from "./focus";
+import { contextLines, lengthsLine, MAX_CONTEXT_LINES } from "./focus";
 import { WELCOME_BACK } from "./scoreboard";
 
 const empty: FocusContext = { welcomeBack: null, lengthHistory: null };
@@ -15,5 +15,22 @@ describe("contextLines", () => {
     expect(contextLines({ ...empty, welcomeBack: { returned: false } })).toEqual([
       { key: "welcome", text: WELCOME_BACK },
     ]);
+  });
+});
+
+describe("lengthsLine", () => {
+  it("states planned and timer medians", () => {
+    expect(lengthsLine({ count: 10, plannedMedian: 90, timerMedian: 68 })).toBe(
+      "Your last 10 sessions started here: planned 1 h 30 min, timer 1 h 8 min (medians).",
+    );
+  });
+
+  it("comes before the welcome line, within the cap", () => {
+    const lines = contextLines({
+      welcomeBack: { returned: false },
+      lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
+    });
+    expect(lines.map((l) => l.key)).toEqual(["lengths", "welcome"]);
+    expect(lines.length).toBeLessThanOrEqual(MAX_CONTEXT_LINES);
   });
 });
