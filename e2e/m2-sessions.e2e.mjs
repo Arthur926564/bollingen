@@ -64,11 +64,22 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     const frozen = await app.text("[data-testid=remaining]");
     await sleep(1500);
     assert.equal(await app.text("[data-testid=remaining]"), frozen, "paused timer is frozen");
+    // Where you stopped: N focuses the note; the shortcut's resume keeps what was typed.
+    await app.press("n");
+    await waitFor(
+      () => app.execute("return document.activeElement?.name === 'pauseNote'"),
+      "N focuses the note",
+    );
+    await app.type("input[name=pauseNote]", "Methods done to 2.3; next, the sampling");
     await app.screenshot("m2-paused");
 
     // Resume through the global shortcut, then end and log.
     xkey("Control_L", "Alt_L", "s");
     await app.waitForText("Working on");
+    await app.waitForText(
+      "You stopped at: Methods done to 2.3; next, the sampling",
+      "[data-testid=stopped-at]",
+    );
     await waitFor(() => tray.read().some((i) => i.menu.includes("Pause")), "tray pause again");
     await app.screenshot("m2-running");
     await app.press("e");
@@ -80,10 +91,28 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await waitFor(async () => (await background()) !== "rgb(11, 36, 51)", "surface background");
     await app.clickButton("Absorbed");
     await app.type("textarea[name=accomplished]", "Outline and first two paragraphs");
+    // It stopped before its plan, so the next step is asked for; the resumed pause's note
+    // is not offered.
+    assert.equal(
+      await app.execute("return document.querySelector('textarea[name=nextStep]').value"),
+      "",
+    );
+    await app.type("textarea[name=nextStep]", "Write up the sampling");
     await app.screenshot("m2-log");
     await app.clickButton("Save log");
 
     await app.waitForText("Start a deep session", "h1");
+    await app.waitForText(
+      "Draft the methods section: Write up the sampling",
+      "[data-testid=context-pick-up]",
+    );
+    await app.clickButton("Continue this");
+    await waitFor(
+      async () =>
+        (await app.execute("return document.querySelector('textarea[name=intention]').value")) ===
+        "Draft the methods section",
+      "Continue this fills the intention",
+    );
     await app.waitForText("Draft the methods section", "[aria-label='Recent sessions']");
     await app.waitForText("felt 5/5", "[aria-label='Recent sessions']");
     await waitFor(() => tray.read().some((i) => i.menu.includes("Start session…")), "tray idle");

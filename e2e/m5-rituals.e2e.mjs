@@ -25,6 +25,11 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
       "shutdown reminder",
     );
 
+    // A session of today's that ended with a next step is listed as left open (shown once
+    // the checklist's save reloads the state).
+    seedSessions(dataDir, [
+      { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
+    ]);
     await app.goTo("shutdown");
     await app.waitForText("Check email and messages one last time");
     await app.clickButton("Edit checklist");
@@ -51,6 +56,7 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.press("Enter");
     await app.goTo("shutdown");
     await app.waitForText("Thesis: results section", "[data-testid=tomorrow]");
+    await app.waitForText("Thesis: methods: the sampling", "[data-testid=open-loops]");
     await app.screenshot("m5-shutdown");
 
     await app.execute("document.querySelector('input[type=checkbox]').focus()");

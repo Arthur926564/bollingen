@@ -40,10 +40,15 @@ test("mini window: minutes only, controls the session, follows it", async () => 
     await app.hover("[data-testid=mini-intention]");
     await app.screenshot("m9-mini-hover");
 
-    // The main window saw both.
+    // The main window saw both. A note on where you stopped shows in the mini window.
     await app.switchTo("main");
     await app.waitForText("1", "[data-testid=distraction-count]");
     await app.waitForText("Paused");
+    await app.type("input[name=pauseNote]", "Parser: next, the error cases");
+    await app.press("Enter");
+    await app.switchTo("mini");
+    await app.waitForText("Parser: next, the error cases", "[data-testid=mini-intention]");
+    await app.switchTo("main");
 
     // The command line toggles it too.
     runCli(dataDir, "--mini");
