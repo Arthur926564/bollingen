@@ -44,7 +44,7 @@ export function WeekChart({
         {left <= 0
           ? "Target reached"
           : past
-            ? `${formatMinutes(left)} short of the target`
+            ? `${formatMinutes(left)} under the target`
             : `${formatMinutes(left)} to go this week`}
       </p>
 

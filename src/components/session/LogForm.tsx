@@ -34,7 +34,7 @@ export function LogForm({
       }}
     >
       <div>
-        <h2>{session.status === "abandoned" ? "Abandoned session" : "Session ended"}</h2>
+        <h2>{session.status === "abandoned" ? "Session ended early" : "Session ended"}</h2>
         <p className="words mt-1 text-xl">{session.intention}</p>
         <p className="text-muted mt-1">
           The timer measured {formatMinutes(measured)} of focus
@@ -82,7 +82,9 @@ export function LogForm({
         />
       </label>
       <label className="grid gap-1.5">
-        Distractions you noticed
+        {session.status === "abandoned"
+          ? "What got in the way? (optional)"
+          : "Distractions you noticed"}
         <textarea
           name="distractionNotes"
           rows={2}

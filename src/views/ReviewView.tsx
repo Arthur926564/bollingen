@@ -204,8 +204,8 @@ function SessionsStep({ data }: { data: ReviewData }) {
       </div>
       <p className="text-muted">
         {data.sessions.length} session{data.sessions.length === 1 ? "" : "s"} this week
-        {data.abandoned > 0 && `, ${data.abandoned} abandoned`}
-        {data.unlogged > 0 && `, ${data.unlogged} never logged (they count for nothing)`}.
+        {data.abandoned > 0 && `, ${data.abandoned} ended early`}
+        {data.unlogged > 0 && `, ${data.unlogged} not logged, so not counted`}.
       </p>
     </div>
   );

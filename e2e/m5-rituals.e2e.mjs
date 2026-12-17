@@ -121,7 +121,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await waitFor(() => notes.read().some((n) => n.summary === "Weekly review"), "review reminder");
     await app.goTo("review");
     await app.waitForText("4 h 15 min");
-    await app.waitForText("5 h 45 min short of the target");
+    await app.waitForText("5 h 45 min under the target");
 
     await app.clickButton("Next");
     await app.waitForText("Proof of lemma 4", "[data-testid=best-worst]");

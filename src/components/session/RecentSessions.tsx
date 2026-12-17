@@ -17,7 +17,7 @@ export function RecentSessions({ sessions }: { sessions: Session[] }) {
           <span className="text-muted">{s.localDate}</span>
           <span className="truncate">
             {s.intention}
-            {s.status === "abandoned" && <span className="text-muted"> (abandoned)</span>}
+            {s.status === "abandoned" && <span className="text-muted"> (ended early)</span>}
           </span>
           <span className={s.loggedMinutes === null ? "text-muted" : ""}>
             {counted(s)}

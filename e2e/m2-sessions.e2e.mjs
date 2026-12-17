@@ -111,7 +111,7 @@ test("a session interrupted by a crash comes back paused, without the lost time"
     await app.screenshot("m2-interrupted");
     await app.press("e");
     await app.press("a");
-    await app.waitForText("Abandoned session");
+    await app.waitForText("Session ended early");
     await app.waitForText("Log your session", "h1");
   } finally {
     await app.quit();
@@ -127,9 +127,10 @@ test("abandoned and unlogged sessions never count as logged time", async () => {
     await app.waitForText("Working on");
     await app.clickButton("End");
     await app.clickButton("Abandon");
-    await app.waitForText("Abandoned session");
+    await app.waitForText("Session ended early");
+    await app.waitForText("What got in the way? (optional)");
     await app.clickButton("Save log");
-    await app.waitForText("(abandoned)", "[aria-label='Recent sessions']");
+    await app.waitForText("(ended early)", "[aria-label='Recent sessions']");
     await app.waitForText("0 min", "[aria-label='Recent sessions']");
   } finally {
     await app.quit();
