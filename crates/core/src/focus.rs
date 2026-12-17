@@ -1,0 +1,140 @@
+//! Context lines for the Focus screen's start form: quiet facts drawn from your record.
+
+use std::collections::BTreeSet;
+
+use chrono::{Datelike, NaiveDate, TimeZone};
+use rusqlite::Connection;
+use serde::Serialize;
+use ts_rs::TS;
+
+use crate::db::Db;
+use crate::scoreboard;
+use crate::time::week_start;
+use crate::Result;
+
+/// Days without any session after which coming back is worth a word.
+pub const AWAY_DAYS: u64 = 7;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WelcomeBack {
+    /// False: you have been away (no session for `AWAY_DAYS` days or more). True: you came back
+    /// this week after such a gap.
+    pub returned: bool,
+}
+
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FocusContext {
+    pub welcome_back: Option<WelcomeBack>,
+}
+
+/// Whether to welcome you back. Any session counts, whatever its status: coming back is coming
+/// back, logged or not.
+pub fn welcome_back(
+    session_days: &BTreeSet<NaiveDate>,
+    today: NaiveDate,
+    first_day: chrono::Weekday,
+) -> Option<WelcomeBack> {
+    let last = *session_days.range(..=today).next_back()?;
+    let gap = |from: NaiveDate, to: NaiveDate| to.num_days_from_ce() - from.num_days_from_ce() - 1;
+    if gap(last, today) >= AWAY_DAYS as i32 {
+        return Some(WelcomeBack { returned: false });
+    }
+    // The first session of this week, and the one before it.
+    let week = week_start(today, first_day);
+    let first_this_week = *session_days.range(week..=today).next()?;
+    let before = session_days.range(..first_this_week).next_back()?;
+    (gap(*before, first_this_week) >= AWAY_DAYS as i32).then_some(WelcomeBack { returned: true })
+}
+
+/// The local days on which any session started.
+pub fn session_days(conn: &Connection) -> Result<BTreeSet<NaiveDate>> {
+    let mut stmt =
+        conn.prepare("SELECT DISTINCT local_date FROM sessions WHERE deleted_at IS NULL")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    let mut out = BTreeSet::new();
+    for row in rows {
+        if let Ok(date) = row?.parse() {
+            out.insert(date);
+        }
+    }
+    Ok(out)
+}
+
+pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext> {
+    let conn = db.conn();
+    let scoreboard::Context { today, first_day } = scoreboard::context(conn, now, tz)?;
+    let days = session_days(conn)?;
+    Ok(FocusContext {
+        welcome_back: welcome_back(&days, today, first_day).filter(|w| !w.returned),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::Weekday;
+
+    fn d(s: &str) -> NaiveDate {
+        s.parse().unwrap()
+    }
+
+    fn days(list: &[&str]) -> BTreeSet<NaiveDate> {
+        list.iter().map(|s| d(s)).collect()
+    }
+
+    const AWAY: Option<WelcomeBack> = Some(WelcomeBack { returned: false });
+    const RETURNED: Option<WelcomeBack> = Some(WelcomeBack { returned: true });
+
+    #[test]
+    fn away_after_seven_empty_days() {
+        // Last session Tue 12-01; 6 empty days (12-02..12-07) by Tue 12-08.
+        let s = days(&["2026-11-20", "2026-12-01"]);
+        assert_eq!(welcome_back(&s, d("2026-12-08"), Weekday::Mon), None);
+        // 7 empty days by Wed 12-09.
+        assert_eq!(welcome_back(&s, d("2026-12-09"), Weekday::Mon), AWAY);
+    }
+
+    #[test]
+    fn never_any_session_is_not_a_return() {
+        assert_eq!(
+            welcome_back(&days(&[]), d("2026-12-09"), Weekday::Mon),
+            None
+        );
+    }
+
+    #[test]
+    fn returned_this_week_after_a_gap() {
+        // Back on Wed 12-09 after 12-01: 7 empty days in between.
+        let s = days(&["2026-12-01", "2026-12-09"]);
+        assert_eq!(welcome_back(&s, d("2026-12-09"), Weekday::Mon), RETURNED);
+        assert_eq!(welcome_back(&s, d("2026-12-13"), Weekday::Mon), RETURNED);
+        // The next week it is ordinary again.
+        assert_eq!(welcome_back(&s, d("2026-12-14"), Weekday::Mon), None);
+        // A shorter gap is not a return.
+        let s = days(&["2026-12-02", "2026-12-09"]);
+        assert_eq!(welcome_back(&s, d("2026-12-09"), Weekday::Mon), None);
+    }
+
+    #[test]
+    fn return_is_judged_by_the_first_session_of_the_week() {
+        // Back Mon 12-07 after 11-20, then again Fri 12-11: still the week you came back.
+        let s = days(&["2026-11-20", "2026-12-07", "2026-12-11"]);
+        assert_eq!(welcome_back(&s, d("2026-12-11"), Weekday::Mon), RETURNED);
+        // With weeks starting Sunday the same data still holds 12-07 as the week's first.
+        assert_eq!(welcome_back(&s, d("2026-12-11"), Weekday::Sun), RETURNED);
+    }
+
+    #[test]
+    fn a_session_today_is_activity() {
+        let s = days(&["2026-11-01", "2026-12-09"]);
+        assert_eq!(
+            welcome_back(&s, d("2026-12-09"), Weekday::Mon),
+            RETURNED,
+            "an open session started today counts"
+        );
+    }
+}
