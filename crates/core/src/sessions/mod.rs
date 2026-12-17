@@ -3,6 +3,7 @@
 //! Ending a session and logging it are separate steps. Only logged minutes ever count.
 
 pub mod clock;
+pub mod history;
 
 use chrono::TimeZone;
 use rusqlite::Connection;

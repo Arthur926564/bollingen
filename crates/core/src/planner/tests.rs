@@ -232,3 +232,65 @@ fn a_new_block_resent_without_its_id_is_updated_not_duplicated() {
         ("Renamed", "client-key")
     );
 }
+
+#[test]
+fn first_plan_deep_minutes_reads_the_morning_plan_without_filling_days() {
+    let mut db = Db::open_in_memory().unwrap();
+    let day = |s: &str| s.parse::<NaiveDate>().unwrap();
+    let range =
+        |db: &Db| first_plan_deep_minutes(db.conn(), day("2026-12-01"), day("2026-12-07")).unwrap();
+    assert!(range(&db).is_empty(), "no plans, nothing planned");
+
+    morning(&mut db); // two deep blocks of 120 min on 2026-12-05
+    assert_eq!(range(&db).get(&day(DATE)), Some(&240));
+
+    // A re-plan at 10:00 splits the first deep block; the first revision is what counts.
+    replan(&mut db, at(600), &Utc).unwrap();
+    let p = load(&db, None, None, at(601), &Utc).unwrap();
+    let mut blocks = drafts(&p);
+    blocks.retain(|b| b.kind != BlockKind::Deep || b.start_min < 600);
+    save(&mut db, DATE, blocks, at(602), &Utc).unwrap();
+    assert_eq!(range(&db).get(&day(DATE)), Some(&240));
+
+    // A day planned with no deep block shows 0; days outside the range are left out.
+    save(
+        &mut db,
+        "2026-12-06",
+        vec![d(BlockKind::Shallow, "Email", 540, 600)],
+        at(480),
+        &Utc,
+    )
+    .unwrap();
+    assert_eq!(range(&db).get(&day("2026-12-06")), Some(&0));
+    assert_eq!(
+        first_plan_deep_minutes(db.conn(), day(DATE), day(DATE))
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn first_plan_deep_minutes_does_not_materialise_weekly_rules() {
+    let mut db = Db::open_in_memory().unwrap();
+    morning(&mut db);
+    let first = load(&db, None, None, at(500), &Utc).unwrap().blocks[0]
+        .id
+        .clone();
+    let saturdays = recurring::Repeat {
+        weekdays: vec![6],
+        ends_on: None,
+    };
+    recurring::create(&mut db, DATE, &first, saturdays, at(500), &Utc).unwrap();
+    let revisions = |db: &Db| -> i64 {
+        db.conn()
+            .query_row("SELECT count(*) FROM plan_revisions", [], |r| r.get(0))
+            .unwrap()
+    };
+    let before = revisions(&db);
+    let from = "2026-12-06".parse().unwrap();
+    let to = "2026-12-31".parse().unwrap();
+    let planned = first_plan_deep_minutes(db.conn(), from, to).unwrap();
+    assert!(planned.is_empty(), "the Saturdays ahead were never opened");
+    assert_eq!(revisions(&db), before, "nothing was written");
+}
