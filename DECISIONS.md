@@ -85,7 +85,8 @@ tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events t
 - **What counts:** the sum of `logged_minutes`, attributed to the day the session started.
   Unlogged sessions count zero. Abandoned sessions count whatever you logged for them,
   because the log is your honest claim (Q5).
-- **Streak = consecutive weeks on target**, not days: the weekly target is the lead measure,
+- **Streak = consecutive weeks on target** (superseded by D36: weeks on target in the last 12;
+  this rule remains as the current run), not days: the weekly target is the lead measure,
   and a daily streak would punish rest days (Newport's shutdown is part of the method). The
   current week extends the streak once met and never breaks it before it is over.
 - **Targets are per week, carried forward.** Changing it writes a row for the current week
@@ -507,6 +508,32 @@ So you can use the installed app while it is being developed:
   except for a live timer one second apart.
 - **Tests:** `BOLLINGEN_FAKE_PLATFORM` tells the page it runs on macOS or Windows (the shell
   still acts as Linux), so e2e `m14` checks those screens on Linux.
+
+## D36 — Scoreboard: weeks on target in the last 12, and welcome back (2026-12-17)
+
+The first item of the evidence review (`docs/research/README.md`, plan in
+`docs/research/implementation-plan.md`). Showing people a broken streak lowers what they do next,
+most when they blame themselves (Silverman & Barasch 2023); one missed week doesn't slow a habit
+(Lally 2010); coming back after a miss is the moment that matters (Milkman 2021).
+
+- **Headline:** weeks on target in the last 12 ("3 of 11"). Counted: finished weeks from the
+  week of the first logged day on, plus the current week once met. An unfinished week never
+  counts against you (as in D14). A new user whose first week is met sees "1 of 1".
+- **Runs:** a quiet line under the stats: "Current run 3 weeks · longest 9", or "Longest run
+  9 weeks" when the current run is 0, nothing before the first week on target. The current run
+  is the old streak rule; the longest run is all-time. Supersedes D14's streak bullet.
+- **No repair, no reserve weeks** (plan O1, O2): the headline is already forgiving and the
+  heatmap stays exact. Easy to add if the run line still stings.
+- **Welcome back:** after 7 or more days without any session (any status, logged or not), the
+  start form says "Welcome back. Your earlier weeks stay in your record." The Scoreboard says it
+  too, and keeps saying it through the week you come back. No count of days missed.
+- **Words for lapses:** "Abandoned session" → "Session ended early", whose log asks "What got in
+  the way? (optional)" (stored as distraction notes, so the review lists it). "Ended early"
+  means abandoned everywhere (Recent sessions, the review). "short of the target" → "under the
+  target"; "never logged (they count for nothing)" → "not logged, so not counted". The button
+  stays "Abandon" with key `A`.
+- **Start form context lines:** a read-only `focus_context` command gives the start form quiet
+  lines from your record, at most three. Welcome back is the first; later items add theirs.
 
 ## Open questions for me
 

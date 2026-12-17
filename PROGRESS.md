@@ -96,6 +96,11 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   The tray menu now updates in place on every system instead of being rebuilt each second.
 - **macOS and Windows, stage 2b** (D35): ⌘ ⌥ ⇧ ⌫ on a Mac; Settings and Blocking show no
   Linux-only parts there; "Check for new versions" and a Windows tray note. Linux unchanged.
+- **Evidence review** (`docs/research/`): five literature reviews on deep-work habits, a
+  synthesis ranking ideas by evidence, and a reviewed plan for the first five.
+- **A forgiving Scoreboard** (D36): weeks on target in the last 12 instead of a streak that
+  resets, the current and longest runs below, welcome back after a week away, and neutral
+  words for sessions ended early. e2e: m3.
 
 ## You need to do
 

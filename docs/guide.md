@@ -11,17 +11,17 @@ there for real interruptions, not as a rhythm.
 
 ## The practices and where they live
 
-| Practice in the book                                                            | In Bollingen                                                                                                                                                                                    | Screen         |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| **Ritualize** deep work: decide where you work, for how long, and by what rules | The session start form asks what you'll produce, where, your rules, and the length                                                                                                              | Focus (1)      |
-| **Schedule every minute** of your day                                           | A time-block planner: deep, shallow, break, admin and commitment blocks. When the day goes off plan, _Re-plan from now_ keeps the past and every earlier version                                | Plan (2)       |
-| **Quantify the depth** of your work                                             | Every session ends with a short log: the minutes that count, focus quality from 1 to 5, what got done, what distracted you                                                                      | Focus (1)      |
-| **Execute like a business** (the 4 Disciplines of Execution)                    | One _wildly important goal_, a weekly target of deep hours as the _lead measure_, a scoreboard with your streak and a 12-week heatmap, and the weekly review as the _cadence of accountability_ | Scoreboard (3) |
-| **Be lazy**: end the workday with a shutdown ritual                             | A checklist you edit, ending with _Shutdown complete_. Then a calm screen until the next morning                                                                                                | Shutdown (4)   |
-| **Don't take breaks from distraction, take breaks from focus**                  | _Internet windows_: you decide in advance when distraction is allowed; outside them, your blocklist applies                                                                                     | Blocking (6)   |
-| **Embrace boredom**: notice the urge, don't act on it                           | _Urge resisted_ (`D` during a session, or from the tray) counts each time you wanted to switch and didn't. The weekly review shows when urges cluster                                           | Focus (1)      |
-| **Quit social media** during deep work, **drain the shallows**                  | Sites and apps on your blocklist are blocked during every deep session                                                                                                                          | Blocking (6)   |
-| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, distractions, a reflection, next week's target, next week's deep blocks                                                             | Review (5)     |
+| Practice in the book                                                            | In Bollingen                                                                                                                                                                                             | Screen         |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| **Ritualize** deep work: decide where you work, for how long, and by what rules | The session start form asks what you'll produce, where, your rules, and the length                                                                                                                       | Focus (1)      |
+| **Schedule every minute** of your day                                           | A time-block planner: deep, shallow, break, admin and commitment blocks. When the day goes off plan, _Re-plan from now_ keeps the past and every earlier version                                         | Plan (2)       |
+| **Quantify the depth** of your work                                             | Every session ends with a short log: the minutes that count, focus quality from 1 to 5, what got done, what distracted you                                                                               | Focus (1)      |
+| **Execute like a business** (the 4 Disciplines of Execution)                    | One _wildly important goal_, a weekly target of deep hours as the _lead measure_, a scoreboard with your weeks on target and a 12-week heatmap, and the weekly review as the _cadence of accountability_ | Scoreboard (3) |
+| **Be lazy**: end the workday with a shutdown ritual                             | A checklist you edit, ending with _Shutdown complete_. Then a calm screen until the next morning                                                                                                         | Shutdown (4)   |
+| **Don't take breaks from distraction, take breaks from focus**                  | _Internet windows_: you decide in advance when distraction is allowed; outside them, your blocklist applies                                                                                              | Blocking (6)   |
+| **Embrace boredom**: notice the urge, don't act on it                           | _Urge resisted_ (`D` during a session, or from the tray) counts each time you wanted to switch and didn't. The weekly review shows when urges cluster                                                    | Focus (1)      |
+| **Quit social media** during deep work, **drain the shallows**                  | Sites and apps on your blocklist are blocked during every deep session                                                                                                                                   | Blocking (6)   |
+| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, distractions, a reflection, next week's target, next week's deep blocks                                                                      | Review (5)     |
 
 The numbers in brackets are the keys that open each screen.
 
@@ -51,8 +51,9 @@ The numbers in brackets are the keys that open each screen.
 
 ## A typical week
 
-- **Monday**: the scoreboard (`3`) shows this week's target and how many weeks in a row
-  you've met it.
+- **Monday**: the scoreboard (`3`) shows this week's target and how many of the last 12 weeks
+  you met it. A missed week costs one week out of twelve, not the record: the method is
+  coming back to it, not never missing.
 - **During the week**: sessions and their logs add up on the scoreboard. Only logged minutes
   count.
 - **Friday** (or your chosen day): a reminder points you to the weekly review (`5`). Look at the

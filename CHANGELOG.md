@@ -5,6 +5,12 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **A Scoreboard that forgives a bad week.** It counts your weeks on target in the last 12
+  ("3 of 11") instead of a run that resets to zero; the current and longest runs sit in a quiet
+  line below. After a week or more away, the start form and the Scoreboard say welcome back.
+- Sessions you abandon are called "ended early", and their log asks what got in the way. A week
+  below its target is "under the target".
+
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over
   as is, Cloister exports still import, and the new helper clears any block the old one left
