@@ -48,6 +48,8 @@ entity! {
         pub distraction_notes: String,
         /// The planner block this session was started from.
         pub plan_block_key: Option<String>,
+        /// Where you stopped and what comes next, written when logging.
+        pub next_step: String,
     }
 }
 
@@ -57,6 +59,8 @@ entity! {
         pub session_id: String,
         pub paused_at: i64,
         pub resumed_at: Option<i64>,
+        /// Where you stopped, written while paused.
+        pub next_step: String,
     }
 }
 
@@ -162,6 +166,7 @@ fn pause_at(conn: &Connection, session: &mut Session, at: i64, now: i64) -> Resu
             session_id: session.meta.id.clone(),
             paused_at: at,
             resumed_at: None,
+            next_step: String::new(),
         },
     )?;
     session.status = SessionStatus::Paused;
@@ -224,6 +229,7 @@ pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> R
             accomplished: String::new(),
             distraction_notes: String::new(),
             plan_block_key: new.plan_block_key,
+            next_step: String::new(),
         };
         repo::insert(conn, &session)?;
         view(conn, session, now)

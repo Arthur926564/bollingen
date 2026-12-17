@@ -13,4 +13,8 @@ focusedMs: number | null, loggedAt: number | null, loggedMinutes: number | null,
 /**
  * The planner block this session was started from.
  */
-planBlockKey: string | null, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };
+planBlockKey: string | null, 
+/**
+ * Where you stopped and what comes next, written when logging.
+ */
+nextStep: string, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };

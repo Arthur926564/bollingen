@@ -102,6 +102,7 @@ mod tests {
             accomplished: String::new(),
             distraction_notes: String::new(),
             plan_block_key: None,
+            next_step: String::new(),
         }
     }
 
