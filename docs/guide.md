@@ -15,7 +15,7 @@ there for real interruptions, not as a rhythm.
 | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | **Ritualize** deep work: decide where you work, for how long, and by what rules | The session start form asks what you'll produce, where, your rules, and the length                                                                                                                       | Focus (1)      |
 | **Schedule every minute** of your day                                           | A time-block planner: deep, shallow, break, admin and commitment blocks. When the day goes off plan, _Re-plan from now_ keeps the past and every earlier version                                         | Plan (2)       |
-| **Quantify the depth** of your work                                             | Every session ends with a short log: the minutes that count, focus quality from 1 to 5, what got done, what distracted you                                                                               | Focus (1)      |
+| **Quantify the depth** of your work                                             | Every session ends with a short log: the minutes that count, how focused it felt from 1 to 5, what got done, what distracted you                                                                         | Focus (1)      |
 | **Execute like a business** (the 4 Disciplines of Execution)                    | One _wildly important goal_, a weekly target of deep hours as the _lead measure_, a scoreboard with your weeks on target and a 12-week heatmap, and the weekly review as the _cadence of accountability_ | Scoreboard (3) |
 | **Be lazy**: end the workday with a shutdown ritual                             | A checklist you edit, ending with _Shutdown complete_. Then a calm screen until the next morning                                                                                                         | Shutdown (4)   |
 | **Don't take breaks from distraction, take breaks from focus**                  | _Internet windows_: you decide in advance when distraction is allowed; outside them, your blocklist applies                                                                                              | Blocking (6)   |
@@ -38,8 +38,8 @@ The numbers in brackets are the keys that open each screen.
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`
    instead.
-3. **End of a session: log it.** Press `E`. Say how many minutes really counted, how good the
-   focus was, what got done and what pulled you away. A crash or a sleeping laptop never adds
+3. **End of a session: log it.** Press `E`. The timer's minutes are filled in; change them if
+   some didn't count (both stay visible). Say how focused it felt, what got done and what pulled you away. A crash or a sleeping laptop never adds
    time you didn't work.
 4. **The day changes: re-plan.** A meeting overruns? Press `R` in Plan. The past stays as it
    was, you redraw the rest, and the earlier version is kept. Re-planning is the method
@@ -70,6 +70,7 @@ The numbers in brackets are the keys that open each screen.
 | Commitment            | Fixed time that isn't yours to move: lectures, meetings, TA hours                                                 |
 | Session               | One stretch of deep work, started from the Focus screen or a deep block                                           |
 | Log                   | The short record you write when a session ends                                                                    |
+| Timer, counted        | The minutes the timer measured, and the minutes you count in the log. Both are shown when they differ             |
 | Urge resisted         | A moment you wanted to switch to something easier and didn't                                                      |
 | Internet window       | A time you allowed yourself in advance to be online freely                                                        |
 | Wildly important goal | The one goal all this deep work serves, shown on the scoreboard                                                   |

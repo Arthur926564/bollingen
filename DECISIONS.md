@@ -535,6 +535,30 @@ most when they blame themselves (Silverman & Barasch 2023); one missed week does
 - **Start form context lines:** a read-only `focus_context` command gives the start form quiet
   lines from your record, at most three. Welcome back is the first; later items add theirs.
 
+## D37 — Timer and counted minutes; planned and actual (2026-12-17)
+
+Items 2 and 3 of the evidence review. People recall their own time poorly (self-reports correlate
+r ≈ .38 with logs, Parry 2021), and the one fix for over-optimistic planning with evidence is
+seeing your own past durations (Roy et al. 2008).
+
+- **Timer vs counted:** "timer minutes" are the measured focus rounded down, the log form's own
+  default. A session is _adjusted_ when its counted minutes differ. Derived, so it applies to
+  sessions logged before this change too; nothing stored changes. The log form says "Timer: 62
+  min. You're counting 75." once you change the number; Recent sessions and the review show
+  "75 min counted · timer 62"; the review counts sessions "with minutes adjusted from the timer".
+  D11's ceiling (the full wall span) stays.
+- **The rating is a feeling:** "How focused did it feel?", shown as "felt 4/5". No averages of it
+  are shown anywhere.
+- **Start form:** after 5 sessions planned there, "Your last 10 sessions started here: planned …,
+  timer … (medians)." Sessions started from a block are left out (their planned length is what
+  was left of the block, Q7), as are sessions under a minute on the timer; sessions ended early
+  count (plan O6, O8).
+- **Review, Hours step:** deep minutes in each day's _first_ plan next to logged minutes, with
+  totals (plan O7: a re-plan copies what already happened into the next revision, which would
+  hide the gap). Read without filling days from weekly rules, so days never opened in the
+  planner show "–" even if a rule would have planned them. Shown only when some day was planned.
+  No colours for over or under.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

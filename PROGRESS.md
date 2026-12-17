@@ -101,6 +101,9 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 - **A forgiving Scoreboard** (D36): weeks on target in the last 12 instead of a streak that
   resets, the current and longest runs below, welcome back after a week away, and neutral
   words for sessions ended early. e2e: m3.
+- **Planned vs actual, timer vs counted** (D37): the start form's median planned and timer
+  lengths, the review's first-plan table, "counted · timer" wherever minutes were changed,
+  and the rating as "felt n/5". e2e: m2, m5.
 
 ## You need to do
 
