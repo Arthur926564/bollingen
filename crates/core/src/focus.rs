@@ -8,7 +8,10 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::db::Db;
+use crate::repo;
 use crate::scoreboard;
+use crate::sessions::history::{self, LengthHistory};
+use crate::sessions::Session;
 use crate::time::week_start;
 use crate::Result;
 
@@ -29,6 +32,8 @@ pub struct WelcomeBack {
 #[ts(export)]
 pub struct FocusContext {
     pub welcome_back: Option<WelcomeBack>,
+    /// Planned against timer lengths of recent sessions planned here.
+    pub length_history: Option<LengthHistory>,
 }
 
 /// Whether to welcome you back. Any session counts, whatever its status: coming back is coming
@@ -70,6 +75,15 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
     let days = session_days(conn)?;
     Ok(FocusContext {
         welcome_back: welcome_back(&days, today, first_day).filter(|w| !w.returned),
+        length_history: history::length_history(
+            &repo::find::<Session>(
+                conn,
+                "ended_at IS NOT NULL AND plan_block_key IS NULL ORDER BY started_at DESC LIMIT 30",
+                &[],
+            )?,
+            history::LENGTH_HISTORY_MIN,
+            history::LENGTH_HISTORY_LAST,
+        ),
     })
 }
 

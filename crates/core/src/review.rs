@@ -9,7 +9,7 @@ use crate::db::Db;
 use crate::planner::{self, BlockKind};
 use crate::repo::{self, entity, Meta};
 use crate::scoreboard::{self, context, score};
-use crate::sessions::{Distraction, Session, SessionStatus};
+use crate::sessions::{history, Distraction, Session, SessionStatus};
 use crate::time::week_start;
 use crate::{Error, Result};
 
@@ -127,6 +127,10 @@ pub struct ReviewData {
     pub worst: Option<Session>,
     pub abandoned: i64,
     pub unlogged: i64,
+    /// Logged sessions whose counted minutes differ from the timer's.
+    pub adjusted: i64,
+    /// Deep minutes in each day's first plan, aligned with `week.days`; None: never planned.
+    pub planned_by_day: Vec<Option<i64>>,
     pub distractions: DistractionPattern,
     /// Distraction notes written in session logs.
     pub distraction_notes: Vec<String>,
@@ -217,6 +221,14 @@ pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> 
             .filter(|s| s.status == SessionStatus::Abandoned)
             .count() as i64,
         unlogged: sessions.iter().filter(|s| s.logged_at.is_none()).count() as i64,
+        adjusted: sessions.iter().filter(|s| history::is_adjusted(s)).count() as i64,
+        planned_by_day: {
+            let planned = planner::first_plan_deep_minutes(db.conn(), start, start + Days::new(6))?;
+            score::days_of_week(start)
+                .iter()
+                .map(|d| planned.get(d).copied())
+                .collect()
+        },
         next_week_start: next.to_string(),
         next_week_target: score::target_for(next, &targets),
         review: review_for(db, &start.to_string())?,
@@ -425,6 +437,59 @@ mod tests {
         assert_eq!(r.distraction_notes, vec!["phone".to_string()]);
         assert_eq!(r.next_week_start, "2026-12-07");
         assert_eq!(r.next_week.len(), 7);
+    }
+
+    #[test]
+    fn adjusted_minutes_and_the_morning_plan() {
+        let mut db = Db::open_in_memory().unwrap();
+        work(&mut db, T0 - 4 * 86_400_000, 90, 5);
+        let id = work(&mut db, T0 - 3 * 86_400_000, 30, 4);
+        // `work` ends without heartbeats; give both sessions a timer equal to their log.
+        db.conn()
+            .execute(
+                "UPDATE sessions SET focused_ms = logged_minutes * 60000",
+                [],
+            )
+            .unwrap();
+        // Count 20 minutes for a session the timer measured at 30.
+        sessions::log(
+            &mut db,
+            &id,
+            SessionLog {
+                minutes: 20,
+                quality: 4,
+                accomplished: String::new(),
+                distraction_notes: String::new(),
+            },
+            T0,
+        )
+        .unwrap();
+        let deep = |start, end| planner::Draft {
+            id: None,
+            key: None,
+            kind: BlockKind::Deep,
+            title: "Proofs".into(),
+            start_min: start,
+            end_min: end,
+            recurring_id: None,
+            event_id: None,
+        };
+        planner::save(
+            &mut db,
+            "2026-12-05",
+            vec![deep(660, 780), deep(840, 870)],
+            T0,
+            &Utc,
+        )
+        .unwrap();
+
+        let r = load(&mut db, T0 + 3_600_000, &Utc).unwrap();
+        assert_eq!(r.adjusted, 1);
+        assert_eq!(
+            r.planned_by_day,
+            vec![None, None, None, None, None, Some(150), None],
+            "Saturday's first plan; days never planned are None"
+        );
     }
 
     #[test]

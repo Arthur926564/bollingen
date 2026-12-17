@@ -5,7 +5,15 @@ import type { Session } from "./Session";
 import type { Week } from "./Week";
 import type { WeeklyReview } from "./WeeklyReview";
 
-export type ReviewData = { week: Week, sessions: Array<Session>, best: Session | null, worst: Session | null, abandoned: number, unlogged: number, distractions: DistractionPattern, 
+export type ReviewData = { week: Week, sessions: Array<Session>, best: Session | null, worst: Session | null, abandoned: number, unlogged: number, 
+/**
+ * Logged sessions whose counted minutes differ from the timer's.
+ */
+adjusted: number, 
+/**
+ * Deep minutes in each day's first plan, aligned with `week.days`; None: never planned.
+ */
+plannedByDay: Array<number | null>, distractions: DistractionPattern, 
 /**
  * Distraction notes written in session logs.
  */
