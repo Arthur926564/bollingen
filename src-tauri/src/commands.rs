@@ -173,11 +173,12 @@ use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
 pub fn session_pause_note(
     app: AppHandle,
     state: State<'_, AppState>,
+    session_id: String,
     text: String,
-) -> CommandResult<OpenSession> {
-    let open = sessions::set_pause_note(&mut state.db(), &text, now_ms())?;
+) -> CommandResult<()> {
+    sessions::note_where_stopped(&mut state.db(), &session_id, &text, now_ms())?;
     touched(&app, "sessions");
-    Ok(open)
+    Ok(())
 }
 
 #[tauri::command]

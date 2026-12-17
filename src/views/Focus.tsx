@@ -46,7 +46,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
           },
           distraction: () => api.recordDistraction(),
           mini: () => api.toggleMini(),
-          pauseNote: (text) => api.setPauseNote(text),
+          pauseNote: (text) => api.setPauseNote(open.session.id, text),
         }}
       />
     );
