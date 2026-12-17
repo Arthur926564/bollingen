@@ -96,6 +96,19 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   The tray menu now updates in place on every system instead of being rebuilt each second.
 - **macOS and Windows, stage 2b** (D35): ⌘ ⌥ ⇧ ⌫ on a Mac; Settings and Blocking show no
   Linux-only parts there; "Check for new versions" and a Windows tray note. Linux unchanged.
+- **Evidence review** (`docs/research/`): five literature reviews on deep-work habits, a
+  synthesis ranking ideas by evidence, and a reviewed plan for the first five.
+- **A forgiving Scoreboard** (D36): weeks on target in the last 12 instead of a streak that
+  resets, the current and longest runs below, welcome back after a week away, and neutral
+  words for sessions ended early. e2e: m3.
+- **Planned vs actual, timer vs counted** (D37): the start form's median planned and timer
+  lengths, the review's first-plan table, "counted · timer" wherever minutes were changed,
+  and the rating as "felt n/5". e2e: m2, m5.
+- **The review's if-then plan** (D38, migration 0009): written in Reflect, shown above the start
+  form and on the paused screen the next week, and asked about at the next review. e2e: m5.
+- **Where you stopped** (D39, migration 0010): a pause note (`N`), the log's next step, "Last
+  time … Continue this" on the start form, "Left open today" at shutdown, the note in the mini
+  window while paused. e2e: m2, m5, m9.
 
 ## You need to do
 

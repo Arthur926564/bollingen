@@ -4,4 +4,16 @@ import type { Session } from "./Session";
 /**
  * The open session as of a given instant.
  */
-export type OpenSession = { session: Session, focusedMs: number, asOf: number, distractionCount: number, };
+export type OpenSession = { session: Session, focusedMs: number, asOf: number, distractionCount: number, 
+/**
+ * The latest note on a pause of this session: where you stopped.
+ */
+pauseNote: string | null, 
+/**
+ * The open pause's own note, while paused: what the paused screen edits.
+ */
+openPauseNote: string | null, 
+/**
+ * When the open pause began: tells one pause from the next.
+ */
+pausedAt: number | null, };

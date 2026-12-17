@@ -1,8 +1,10 @@
-//! Pure scoring: totals, targets, streak and heatmap from logged minutes per day.
+//! Pure scoring: totals, targets, weeks on target and heatmap from logged minutes per day.
 
 use std::collections::BTreeMap;
 
 use chrono::{Days, NaiveDate, Weekday};
+use serde::Serialize;
+use ts_rs::TS;
 
 use crate::time::week_start;
 
@@ -27,28 +29,58 @@ pub fn week_total(daily: &DailyMinutes, week: NaiveDate) -> i64 {
     daily.range(week..week + Days::new(7)).map(|(_, m)| m).sum()
 }
 
-/// Consecutive weeks that met their target, ending with the current week if it is already
-/// met, otherwise with the week before (an unfinished week does not break the streak).
-pub fn week_streak(
+/// Weeks on target in the last `HEATMAP_WEEKS`, and runs of consecutive met weeks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WeeksOnTarget {
+    /// Met weeks in the window.
+    pub met: u32,
+    /// Weeks in the window that count: finished weeks from the first logged one on, plus the
+    /// current week once it is met.
+    pub of: u32,
+    /// Consecutive met weeks ending with the current week if met, else with the last one.
+    pub current_run: u32,
+    /// The longest run ever.
+    pub longest_run: u32,
+}
+
+/// Weeks on target, counted so that an unfinished week never counts against you and a missed
+/// week costs one week in the window rather than the whole record.
+pub fn weeks_on_target(
     daily: &DailyMinutes,
     targets: &BTreeMap<NaiveDate, i64>,
     today: NaiveDate,
     first_day: Weekday,
-) -> u32 {
-    let mut week = week_start(today, first_day);
-    let met = |w: NaiveDate| week_total(daily, w) >= target_for(w, targets);
-    if !met(week) {
-        week = week - Days::new(7);
-    }
+) -> WeeksOnTarget {
     let Some(first_logged) = daily.keys().next().copied() else {
-        return 0;
+        return WeeksOnTarget::default();
     };
-    let mut streak = 0;
-    while week + Days::new(6) >= first_logged && met(week) {
-        streak += 1;
-        week = week - Days::new(7);
+    let met = |w: NaiveDate| week_total(daily, w) >= target_for(w, targets);
+    let current = week_start(today, first_day);
+    let last = if met(current) {
+        current
+    } else {
+        current - Days::new(7)
+    };
+    let window = heatmap_start(today, first_day);
+    let mut out = WeeksOnTarget::default();
+    let mut week = week_start(first_logged, first_day);
+    while week <= last {
+        let hit = met(week);
+        if hit {
+            out.current_run += 1;
+            out.longest_run = out.longest_run.max(out.current_run);
+        } else {
+            out.current_run = 0;
+        }
+        if week >= window {
+            out.of += 1;
+            out.met += u32::from(hit);
+        }
+        week = week + Days::new(7);
     }
-    streak
+    out
 }
 
 /// Heatmap intensity 0–4 relative to an even share of the weekly target over five days.
@@ -107,10 +139,17 @@ mod tests {
         assert_eq!(week_total(&m, d("2026-11-29")), 150);
     }
 
+    fn wot(m: &DailyMinutes, t: &BTreeMap<NaiveDate, i64>, today: &str) -> WeeksOnTarget {
+        weeks_on_target(m, t, d(today), Weekday::Mon)
+    }
+
+    fn target(minutes: i64) -> BTreeMap<NaiveDate, i64> {
+        [(d("2026-01-05"), minutes)].into_iter().collect()
+    }
+
     #[test]
-    fn streak_counts_met_weeks_and_tolerates_the_current_one() {
-        let mut t = BTreeMap::new();
-        t.insert(d("2026-01-05"), 100);
+    fn weeks_on_target_keeps_the_streak_rules_for_the_current_run() {
+        let t = target(100);
         let m = daily(&[
             ("2026-11-10", 100), // week of 11-09: met
             ("2026-11-17", 50),
@@ -118,26 +157,105 @@ mod tests {
             ("2026-11-24", 100), // week of 11-23: met
             ("2026-12-01", 40),  // current week (11-30), not yet met
         ]);
-        let today = d("2026-12-05");
-        assert_eq!(week_streak(&m, &t, today, Weekday::Mon), 3);
+        let w = wot(&m, &t, "2026-12-05");
+        assert_eq!(w.current_run, 3);
+        assert_eq!(
+            (w.met, w.of),
+            (3, 3),
+            "the unmet current week is not counted"
+        );
 
         let mut m2 = m.clone();
         m2.insert(d("2026-12-02"), 60);
+        let w = wot(&m2, &t, "2026-12-05");
         assert_eq!(
-            week_streak(&m2, &t, today, Weekday::Mon),
-            4,
-            "current week counts once met"
+            (w.current_run, w.met, w.of),
+            (4, 4, 4),
+            "met current week counts"
         );
 
         m2.remove(&d("2026-11-24"));
+        let w = wot(&m2, &t, "2026-12-05");
+        assert_eq!(w.current_run, 1, "a missed week restarts the run");
+        assert_eq!(w.longest_run, 2, "the longest run is kept");
         assert_eq!(
-            week_streak(&m2, &t, today, Weekday::Mon),
-            1,
-            "a missed week breaks it"
+            (w.met, w.of),
+            (3, 4),
+            "a miss costs one week, not the record"
         );
+    }
+
+    #[test]
+    fn weeks_on_target_with_no_data_or_only_this_week() {
+        let t = target(100);
         assert_eq!(
-            week_streak(&DailyMinutes::new(), &t, today, Weekday::Mon),
-            0
+            wot(&DailyMinutes::new(), &t, "2026-12-05"),
+            WeeksOnTarget::default()
+        );
+        let w = wot(&daily(&[("2026-12-01", 40)]), &t, "2026-12-05");
+        assert_eq!(
+            w,
+            WeeksOnTarget::default(),
+            "an unmet first week shows 0 of 0"
+        );
+        let w = wot(&daily(&[("2026-12-01", 100)]), &t, "2026-12-05");
+        assert_eq!((w.met, w.of, w.current_run, w.longest_run), (1, 1, 1, 1));
+    }
+
+    #[test]
+    fn weeks_on_target_window_is_twelve_weeks_but_runs_are_all_time() {
+        let t = target(100);
+        // 20 met weeks in a row, ending last week.
+        let mut m = DailyMinutes::new();
+        let mut day = d("2026-07-14");
+        while day < d("2026-11-30") {
+            m.insert(day, 100);
+            day = day + Days::new(7);
+        }
+        let w = wot(&m, &t, "2026-12-02");
+        assert_eq!(
+            (w.met, w.of),
+            (11, 11),
+            "the current unmet week is left out"
+        );
+        assert_eq!(w.current_run, 20);
+        assert_eq!(w.longest_run, 20);
+        // A miss long ago leaves the window untouched but shortens the run.
+        m.remove(&d("2026-07-21"));
+        let w = wot(&m, &t, "2026-12-02");
+        assert_eq!(
+            (w.met, w.of, w.current_run, w.longest_run),
+            (11, 11, 18, 18)
+        );
+    }
+
+    #[test]
+    fn weeks_on_target_regroups_weeks_by_first_day() {
+        let t = target(100);
+        // 60 on Sunday + 60 on Monday: one week on target only if both fall in the same week.
+        let m = daily(&[("2026-11-29", 60), ("2026-11-30", 60)]);
+        let mon = weeks_on_target(&m, &t, d("2026-12-09"), Weekday::Mon);
+        let sun = weeks_on_target(&m, &t, d("2026-12-09"), Weekday::Sun);
+        assert_eq!((mon.met, mon.of), (0, 2));
+        assert_eq!((sun.met, sun.of), (1, 1));
+    }
+
+    #[test]
+    fn weeks_on_target_across_a_year_and_a_dst_change() {
+        let t = target(100);
+        // Weeks of 2026-10-19 (DST ends 10-25 in Europe), 2026-12-28 and 2027-01-04.
+        let m = daily(&[
+            ("2026-10-25", 100),
+            ("2026-12-31", 100),
+            ("2027-01-04", 100),
+        ]);
+        let w = wot(&m, &t, "2027-01-11");
+        assert_eq!(w.current_run, 2);
+        assert_eq!(w.longest_run, 2);
+        assert_eq!(
+            (w.met, w.of),
+            (2, 11),
+            "the window starts 10-26: the DST week has left it, 11 finished weeks remain"
         );
     }
 

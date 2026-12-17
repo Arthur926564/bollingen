@@ -56,10 +56,10 @@ export function Mini() {
         <span aria-hidden className="bg-rule h-5 w-px shrink-0" />
         <p
           className="words min-w-0 flex-1 truncate text-[0.9rem]"
-          title={open.session.intention}
+          title={paused && open.pauseNote ? open.pauseNote : open.session.intention}
           data-testid="mini-intention"
         >
-          {open.session.intention}
+          {paused && open.pauseNote ? open.pauseNote : open.session.intention}
         </p>
         {paused && (
           <span

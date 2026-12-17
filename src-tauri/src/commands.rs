@@ -166,7 +166,25 @@ pub fn distraction_record(
     Ok(())
 }
 
+use bollingen_core::focus::{self, FocusContext};
 use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
+
+#[tauri::command]
+pub fn session_pause_note(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+    text: String,
+) -> CommandResult<()> {
+    sessions::note_where_stopped(&mut state.db(), &session_id, &text, now_ms())?;
+    touched(&app, "sessions");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn focus_context(state: State<'_, AppState>) -> CommandResult<FocusContext> {
+    Ok(focus::context(&state.db(), now_ms(), &tz())?)
+}
 
 #[tauri::command]
 pub fn scoreboard_load(state: State<'_, AppState>) -> CommandResult<Scoreboard> {

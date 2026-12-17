@@ -64,7 +64,8 @@ pub struct Scoreboard {
     pub target_is_default: bool,
     pub this_week: Week,
     pub last_week: Week,
-    pub streak_weeks: u32,
+    pub weeks: score::WeeksOnTarget,
+    pub welcome_back: Option<crate::focus::WelcomeBack>,
     /// Oldest first; the last entry is the current week.
     pub heatmap: Vec<Week>,
 }
@@ -151,7 +152,12 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Scoreboard> {
         target_is_default: targets.is_empty(),
         this_week: week(current, today, &daily, &targets),
         last_week: week(current - Days::new(7), today, &daily, &targets),
-        streak_weeks: score::week_streak(&daily, &targets, today, first_day),
+        weeks: score::weeks_on_target(&daily, &targets, today, first_day),
+        welcome_back: crate::focus::welcome_back(
+            &crate::focus::session_days(conn)?,
+            today,
+            first_day,
+        ),
         heatmap: (0..score::HEATMAP_WEEKS)
             .map(|i| week(first + Days::new(7 * i), today, &daily, &targets))
             .collect(),
@@ -282,6 +288,7 @@ mod tests {
                     quality: 3,
                     accomplished: String::new(),
                     distraction_notes: String::new(),
+                    next_step: None,
                 },
                 at + minutes * 60_000,
             )

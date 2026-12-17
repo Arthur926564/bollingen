@@ -14,6 +14,6 @@ export function useShutdown() {
     const id = setInterval(reload, 60_000);
     return () => clearInterval(id);
   }, [reload]);
-  useChanged(["shutdown", "plan", "settings"], reload);
+  useChanged(["shutdown", "plan", "settings", "sessions"], reload);
   return { state, reload };
 }

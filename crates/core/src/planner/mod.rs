@@ -485,5 +485,36 @@ pub fn start_block<Tz: TimeZone>(
     sessions::start(db, new, now, tz)
 }
 
+/// Deep minutes planned per day in each day's first revision: the plan as drawn before any
+/// re-plan (a re-plan copies what already happened into the next revision). Read-only: unlike
+/// `load`, it never fills a day from your weekly rules, so days never opened are absent.
+pub fn first_plan_deep_minutes(
+    conn: &Connection,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<std::collections::BTreeMap<NaiveDate, i64>> {
+    let mut stmt = conn.prepare(
+        "SELECT r.local_date, coalesce(sum(b.end_min - b.start_min), 0)
+         FROM plan_revisions r
+         LEFT JOIN plan_blocks b
+           ON b.revision_id = r.id AND b.deleted_at IS NULL AND b.kind = 'deep'
+         WHERE r.deleted_at IS NULL AND r.local_date BETWEEN ?1 AND ?2
+           AND r.number = (SELECT min(number) FROM plan_revisions f
+                           WHERE f.local_date = r.local_date AND f.deleted_at IS NULL)
+         GROUP BY r.local_date",
+    )?;
+    let rows = stmt.query_map([from.to_string(), to.to_string()], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+    })?;
+    let mut out = std::collections::BTreeMap::new();
+    for row in rows {
+        let (date, minutes) = row?;
+        if let Ok(date) = date.parse() {
+            out.insert(date, minutes);
+        }
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests;

@@ -5,6 +5,26 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Where you stopped.** While paused, press `N` and write where you stopped; it shows when you
+  resume and in the mini window. A session that stopped before its plan asks for a next step,
+  the start form offers it next time ("Continue this"), and Shutdown lists what you left open
+  today, each with its next step.
+- **A Scoreboard that forgives a bad week.** It counts your weeks on target in the last 12
+  ("3 of 11") instead of a run that resets to zero; the current and longest runs sit in a quiet
+  line below. After a week or more away, the start form and the Scoreboard say welcome back.
+- **An if-then plan from your weekly review.** The review asks for one plan for next week:
+  "If it's around 14:00 and I want to check chat, then I'll close it and press D." It shows
+  above the start form all week, and the next review asks whether it happened. You can still
+  write freely instead.
+- **Planned vs actual.** After five sessions, the start form shows how long your sessions
+  planned there really ran (medians). The weekly review lists the deep time each day's first
+  plan held next to what you logged.
+- **The timer next to your count.** When the minutes you count differ from the timer's, the log
+  form, Recent sessions and the review show both. The focus rating asks how focused the session
+  felt.
+- Sessions you abandon are called "ended early", and their log asks what got in the way. A week
+  below its target is "under the target".
+
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over
   as is, Cloister exports still import, and the new helper clears any block the old one left

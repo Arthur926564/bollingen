@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OpenSession } from "../../bindings/OpenSession";
+import type { PickUp } from "../../bindings/PickUp";
+import { pickUpLine } from "../../lib/focus";
 import { isTyping } from "../../lib/nav";
-import { formatClock, liveFocusedMs, remainingMs } from "../../lib/session";
+import { formatClock, liveFocusedMs, remainingMs, sameWork } from "../../lib/session";
 import { useNow } from "../../lib/useNow";
 import { ErrorNote } from "../Page";
 
@@ -10,6 +12,7 @@ export interface SessionControls {
   end: (abandoned: boolean) => Promise<unknown>;
   distraction: () => Promise<unknown>;
   mini: () => Promise<unknown>;
+  pauseNote: (text: string) => Promise<unknown>;
 }
 
 export function RunningSession({
@@ -17,8 +20,14 @@ export function RunningSession({
   controls,
   endRequested,
   onEndRequestSeen,
+  plan,
+  pickUp,
 }: {
   open: OpenSession;
+  /** Where the last session stopped: shown when this one is the same work. */
+  pickUp?: PickUp | null;
+  /** This week's if-then plan, shown while paused. */
+  plan?: string | null;
   controls: SessionControls;
   /** The tray asked to end the session: show the end choices. */
   endRequested: boolean;
@@ -34,6 +43,7 @@ export function RunningSession({
     if (!value) onEndRequestSeen();
   };
   const [error, setError] = useState<string>();
+  const noteField = useRef<HTMLInputElement>(null);
   const run = (p: Promise<unknown>) =>
     p.then(
       () => setError(undefined),
@@ -49,7 +59,8 @@ export function RunningSession({
         else if (key === "enter") run(controls.end(false));
         else if (key === "a") run(controls.end(true));
         else return;
-      } else if (key === " ") run(controls.toggle());
+      } else if (key === "n" && paused) noteField.current?.focus();
+      else if (key === " ") run(controls.toggle());
       else if (key === "d") run(controls.distraction());
       else if (key === "e") setEnding(true);
       else if (key === "m") run(controls.mini());
@@ -84,6 +95,35 @@ export function RunningSession({
               </>
             )}
           </dl>
+        )}
+        {paused && open.pauseNote && !open.openPauseNote && (
+          <p className="text-muted mt-6 max-w-lg" data-testid="stopped-at">
+            You stopped at: <span className="text-ink">{open.pauseNote}</span>
+          </p>
+        )}
+        {paused ? (
+          <PauseNote
+            key={`${open.session.id}-${open.pausedAt}`}
+            initial={open.openPauseNote ?? ""}
+            inputRef={noteField}
+            onSave={(text) => run(controls.pauseNote(text))}
+          />
+        ) : open.pauseNote ? (
+          <p className="text-muted mt-6 max-w-lg" data-testid="stopped-at">
+            You stopped at: <span className="text-ink">{open.pauseNote}</span>
+          </p>
+        ) : (
+          pickUp &&
+          sameWork(pickUp.intention, open.session.intention) && (
+            <p className="text-muted mt-6 max-w-lg" data-testid="running-pick-up">
+              {pickUpLine(pickUp)}
+            </p>
+          )
+        )}
+        {paused && plan && (
+          <p className="text-muted mt-6 max-w-lg" data-testid="paused-plan">
+            This week's plan: {plan}
+          </p>
         )}
         {open.session.interrupted && (
           <p className="text-muted mt-6 max-w-lg">
@@ -163,5 +203,66 @@ export function RunningSession({
       </div>
       <ErrorNote message={error} />
     </div>
+  );
+}
+
+/**
+ * Where you stopped, while paused: never focused for you, never required. Saved as you type
+ * (after a short pause), on Enter, when the field loses focus and when the pause ends, so a
+ * resume from the tray or a shortcut keeps what you wrote.
+ */
+function PauseNote({
+  initial,
+  inputRef,
+  onSave,
+}: {
+  initial: string;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onSave: (text: string) => void;
+}) {
+  const [text, setText] = useState(initial);
+  const saved = useRef(initial);
+  const latest = useRef(initial);
+  const save = useRef(onSave);
+  useEffect(() => {
+    latest.current = text;
+    save.current = onSave;
+  });
+  const flush = () => {
+    if (latest.current !== saved.current) {
+      saved.current = latest.current;
+      save.current(latest.current);
+    }
+  };
+  useEffect(() => {
+    const t = setTimeout(flush, 800);
+    return () => clearTimeout(t);
+  }, [text]);
+  // The pause ends (resume, end): keep what was typed.
+  useEffect(() => flush, []);
+
+  return (
+    <label className="mt-6 grid max-w-lg gap-1.5">
+      <span className="text-muted">
+        Where you stopped <span className="text-sm">(optional)</span>
+      </span>
+      <input
+        ref={inputRef}
+        name="pauseNote"
+        maxLength={280}
+        className="field words"
+        placeholder="Halfway through the proof of lemma 4; next, the base case."
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={flush}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === "Escape") {
+            e.preventDefault();
+            flush();
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
   );
 }

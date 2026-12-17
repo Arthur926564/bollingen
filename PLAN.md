@@ -59,6 +59,7 @@ Built: goals (with history) and per-week targets, pure scoring module (week tota
 carry-forward targets, week streak, heat levels), scoreboard screen with goal hero,
 week bars vs target, stats and 12-week heatmap with tooltips and table view. e2e seeds 12
 weeks of data and verifies totals, streak stability when the target changes, and the heatmap.
+Later (D36) the streak gave way to weeks on target in the last 12, with current and longest runs.
 
 Tasks
 

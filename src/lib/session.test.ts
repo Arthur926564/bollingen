@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { OpenSession } from "../bindings/OpenSession";
 import {
+  countedLine,
+  feltLabel,
   formatClock,
   formatMinutes,
   liveFocusedMs,
   minutesLeft,
   remainingMs,
+  sameWork,
   sessionProgress,
+  timerMinutes,
 } from "./session";
 
 const open = (status: "running" | "paused", focusedMs: number): OpenSession =>
@@ -64,5 +68,38 @@ describe("session progress", () => {
     expect(sessionProgress(open("paused", 25 * 60_000), 5_000)).toBe(0.5);
     expect(sessionProgress(open("running", 25 * 60_000), 1_000 + 25 * 60_000)).toBe(1);
     expect(sessionProgress(open("running", 60 * 60_000), 1_000)).toBe(1);
+  });
+});
+
+describe("timer and counted minutes", () => {
+  const s = (focusedMs: number | null, loggedMinutes: number | null) => ({
+    focusedMs,
+    loggedMinutes,
+  });
+
+  it("rounds the timer down, as the log form does", () => {
+    expect(timerMinutes(s(62 * 60_000 + 59_999, null))).toBe(62);
+    expect(timerMinutes(s(59_999, null))).toBe(0);
+    expect(timerMinutes(s(null, null))).toBeNull();
+  });
+
+  it("shows the timer only when you counted something else", () => {
+    expect(countedLine(s(62 * 60_000, null))).toBe("Not logged");
+    expect(countedLine(s(62 * 60_000 + 30_000, 62))).toBe("1 h 2 min");
+    expect(countedLine(s(62 * 60_000, 75))).toBe("1 h 15 min counted · timer 62");
+    expect(countedLine(s(62 * 60_000, 0))).toBe("0 min counted · timer 62");
+    expect(countedLine(s(null, 30))).toBe("30 min");
+  });
+
+  it("labels the rating as a feeling", () => {
+    expect(feltLabel(4)).toBe("felt 4/5");
+    expect(feltLabel(null)).toBeNull();
+  });
+});
+
+describe("same work", () => {
+  it("matches the same work loosely", () => {
+    expect(sameWork(" Thesis: Chapter 3 ", "thesis: chapter 3")).toBe(true);
+    expect(sameWork("Thesis", "Thesis notes")).toBe(false);
   });
 });

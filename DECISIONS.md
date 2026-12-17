@@ -85,7 +85,8 @@ tray label and menu the way Waybar does. `e2e/xkey.py` sends real X key events t
 - **What counts:** the sum of `logged_minutes`, attributed to the day the session started.
   Unlogged sessions count zero. Abandoned sessions count whatever you logged for them,
   because the log is your honest claim (Q5).
-- **Streak = consecutive weeks on target**, not days: the weekly target is the lead measure,
+- **Streak = consecutive weeks on target** (superseded by D36: weeks on target in the last 12;
+  this rule remains as the current run), not days: the weekly target is the lead measure,
   and a daily streak would punish rest days (Newport's shutdown is part of the method). The
   current week extends the streak once met and never breaks it before it is over.
 - **Targets are per week, carried forward.** Changing it writes a row for the current week
@@ -507,6 +508,109 @@ So you can use the installed app while it is being developed:
   except for a live timer one second apart.
 - **Tests:** `BOLLINGEN_FAKE_PLATFORM` tells the page it runs on macOS or Windows (the shell
   still acts as Linux), so e2e `m14` checks those screens on Linux.
+
+## D36 — Scoreboard: weeks on target in the last 12, and welcome back (2026-12-17)
+
+The first item of the evidence review (`docs/research/README.md`, plan in
+`docs/research/implementation-plan.md`). Showing people a broken streak lowers what they do next,
+most when they blame themselves (Silverman & Barasch 2023); one missed week doesn't slow a habit
+(Lally 2010); coming back after a miss is the moment that matters (Milkman 2021).
+
+- **Headline:** weeks on target in the last 12 ("3 of 11"). Counted: finished weeks from the
+  week of the first logged day on, plus the current week once met. An unfinished week never
+  counts against you (as in D14). A new user whose first week is met sees "1 of 1".
+- **Runs:** a quiet line under the stats: "Current run 3 weeks · longest 9", or "Longest run
+  9 weeks" when the current run is 0, nothing before the first week on target. The current run
+  is the old streak rule; the longest run is all-time. Supersedes D14's streak bullet.
+- **No repair, no reserve weeks** (plan O1, O2): the headline is already forgiving and the
+  heatmap stays exact. Easy to add if the run line still stings.
+- **Welcome back:** after 7 or more days without any session (any status, logged or not), the
+  start form says "Welcome back. Your earlier weeks stay in your record." The Scoreboard says it
+  too, and keeps saying it through the week you come back. No count of days missed.
+- **Words for lapses:** "Abandoned session" → "Session ended early", whose log asks "What got in
+  the way? (optional)" (stored as distraction notes, so the review lists it). "Ended early"
+  means abandoned everywhere (Recent sessions, the review). "short of the target" → "under the
+  target"; "never logged (they count for nothing)" → "not logged, so not counted". The button
+  stays "Abandon" with key `A`.
+- **Start form context lines:** a read-only `focus_context` command gives the start form quiet
+  lines from your record, at most three. Welcome back is the first; later items add theirs.
+
+## D37 — Timer and counted minutes; planned and actual (2026-12-17)
+
+Items 2 and 3 of the evidence review. People recall their own time poorly (self-reports correlate
+r ≈ .38 with logs, Parry 2021), and the one fix for over-optimistic planning with evidence is
+seeing your own past durations (Roy et al. 2008).
+
+- **Timer vs counted:** "timer minutes" are the measured focus rounded down, the log form's own
+  default. A session is _adjusted_ when its counted minutes differ. Derived, so it applies to
+  sessions logged before this change too; nothing stored changes. The log form says "Timer: 62
+  min. You're counting 75." once you change the number; Recent sessions and the review show
+  "75 min counted · timer 62"; the review counts sessions "with minutes adjusted from the timer".
+  D11's ceiling (the full wall span) stays.
+- **The rating is a feeling:** "How focused did it feel?", shown as "felt 4/5". No averages of it
+  are shown anywhere.
+- **Start form:** after 5 sessions planned there, "Your last 10 sessions started here: planned …,
+  timer … (medians)." Sessions started from a block are left out (their planned length is what
+  was left of the block, Q7), as are sessions under a minute on the timer; sessions ended early
+  count (plan O6, O8).
+- **Review, Hours step:** deep minutes in each day's _first_ plan next to logged minutes, with
+  totals (plan O7: a re-plan copies what already happened into the next revision, which would
+  hide the gap). Read without filling days from weekly rules, so days never opened in the
+  planner show "–" even if a rule would have planned them. Shown only when some day was planned.
+  No colours for over or under.
+
+## D38 — The weekly review's if-then plan (2026-12-17)
+
+Item 4 of the evidence review. If-then plans ("implementation intentions") are among the
+best-supported techniques in behaviour change (d ≈ 0.65 over 94 tests), including for shielding
+work from distractions; a debrief works when it ends in a change that is checked.
+
+- **Reflect step:** "What will you change next week?" becomes "Your plan for next week": _If_
+  ___ _then I'll_ ___, each part optional, trimmed, at most 280 characters. The cue's
+  placeholder comes from the week's busiest urge hour ("it's around 14:00 and I want to check
+  something"); it is never filled in for you. "Write it freely instead" brings back the old
+  text box (`to_change`); old reviews that used it keep showing it.
+- **Storage (plan O10):** migration 0009 adds `plan_if`, `plan_then` and
+  `previous_plan_outcome` to `weekly_reviews`. No parsing of old free text.
+- **During the week:** a completed review's plan shows above the start form, and on the paused
+  screen (sessions started from a block skip the form, Q7), for the 7 days after its week, the
+  week it was written for. Drafts never show.
+- **The next review** asks "Did it happen?" (yes, partly, no, plan O11), at the top of Reflect
+  (O12), when the previous completed review within 13 days had a plan. The answer is stored on
+  the new review, so completed reviews are never edited after the fact. Skipping is fine.
+- **Start form lines:** at most three, in this order: this week's plan, planned vs timer, welcome
+  back. (The next-step line of D39 goes first.) They refresh every minute, so they move on
+  overnight.
+- **Free text or plan:** the review saves only the mode on screen; switching drops the other.
+- **Planned vs logged (D37) in a review before the week ends:** the totals cover the days so
+  far; the days ahead show their plan apart.
+
+## D39 — Where you stopped (2026-12-17)
+
+Item 5 of the evidence review. Attention residue from unfinished work fades when you write a
+ready-to-resume plan (Leroy & Glomb 2018; one lab paper, so graded B−), and Newport's shutdown
+rests on the same idea: nothing left open without a next step.
+
+- **Pause note** (`session_pauses.next_step`, migration 0010): while paused, an optional field,
+  never focused for you; `N` focuses it. Saved after a short pause in typing, on Enter, on blur
+  and when the pause ends. A save can land after a resume or an end from the tray or a
+  shortcut: it goes to the pause just resumed, or to the pause open at the end until the session
+  is logged (`note_where_stopped`, by session id). Trimmed, at most 280 characters. While running again: "You stopped
+  at …" (the latest non-empty note). The mini window shows it in place of the intention while
+  paused (plan O16).
+- **Next step in the log** (`sessions.next_step`): the field opens when the session was ended
+  early, its timer stayed under the plan or a pause note is waiting (core decides:
+  `asks_next_step`), otherwise "Add a next step". It is prefilled only from the note of the
+  pause open when the session ended (an earlier pause's note is stale), and follows that note
+  if it arrives late, until you type.
+- **Start form:** "Last time (date), intention: next step" with "Continue this", which fills the
+  intention. Only the latest ended session counts (a later session without a next step means
+  you moved on), for 7 days. It is the first of the at most three context lines (D38).
+- **Shutdown:** "Left open today" lists today's work left with a next step, in order. Only the
+  latest ended session of each piece of work counts (same intention, trimmed, ignoring case),
+  so work continued and finished later in the day drops off, and continued work shows its newest
+  step once. Nothing to tick: it is there so the day closes with each loop written down.
+- Not done: carrying next steps into tomorrow's plan blocks (too much machinery for now).
 
 ## Open questions for me
 

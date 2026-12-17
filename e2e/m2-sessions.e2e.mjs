@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
 import { freshDataDir, launch, runCli, trayHost, waitFor, xkey } from "./harness.mjs";
+import { appToday, seedSessions } from "./seed.mjs";
 
 const count = (app) => app.text("[data-testid=distraction-count]").then(Number);
 
@@ -63,11 +64,22 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     const frozen = await app.text("[data-testid=remaining]");
     await sleep(1500);
     assert.equal(await app.text("[data-testid=remaining]"), frozen, "paused timer is frozen");
+    // Where you stopped: N focuses the note; the shortcut's resume keeps what was typed.
+    await app.press("n");
+    await waitFor(
+      () => app.execute("return document.activeElement?.name === 'pauseNote'"),
+      "N focuses the note",
+    );
+    await app.type("input[name=pauseNote]", "Methods done to 2.3; next, the sampling");
     await app.screenshot("m2-paused");
 
     // Resume through the global shortcut, then end and log.
     xkey("Control_L", "Alt_L", "s");
     await app.waitForText("Working on");
+    await app.waitForText(
+      "You stopped at: Methods done to 2.3; next, the sampling",
+      "[data-testid=stopped-at]",
+    );
     await waitFor(() => tray.read().some((i) => i.menu.includes("Pause")), "tray pause again");
     await app.screenshot("m2-running");
     await app.press("e");
@@ -79,12 +91,30 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await waitFor(async () => (await background()) !== "rgb(11, 36, 51)", "surface background");
     await app.clickButton("Absorbed");
     await app.type("textarea[name=accomplished]", "Outline and first two paragraphs");
+    // It stopped before its plan, so the next step is asked for; the resumed pause's note
+    // is not offered.
+    assert.equal(
+      await app.execute("return document.querySelector('textarea[name=nextStep]').value"),
+      "",
+    );
+    await app.type("textarea[name=nextStep]", "Write up the sampling");
     await app.screenshot("m2-log");
     await app.clickButton("Save log");
 
     await app.waitForText("Start a deep session", "h1");
+    await app.waitForText(
+      "Draft the methods section: Write up the sampling",
+      "[data-testid=context-pick-up]",
+    );
+    await app.clickButton("Continue this");
+    await waitFor(
+      async () =>
+        (await app.execute("return document.querySelector('textarea[name=intention]').value")) ===
+        "Draft the methods section",
+      "Continue this fills the intention",
+    );
     await app.waitForText("Draft the methods section", "[aria-label='Recent sessions']");
-    await app.waitForText("quality 5", "[aria-label='Recent sessions']");
+    await app.waitForText("felt 5/5", "[aria-label='Recent sessions']");
     await waitFor(() => tray.read().some((i) => i.menu.includes("Start session…")), "tray idle");
   } finally {
     await app.quit();
@@ -109,10 +139,17 @@ test("a session interrupted by a crash comes back paused, without the lost time"
     await app.waitForText("the computer slept");
     await app.waitForText("0 min focused");
     await app.screenshot("m2-interrupted");
-    await app.press("e");
-    await app.press("a");
-    await app.waitForText("Abandoned session");
+    // A note typed just before an end from outside the window (the tray) still reaches the log.
+    await app.type("input[name=pauseNote]", "Lemma 3: retry from the second case");
+    await app.invoke("session_end", { abandoned: true });
+    await app.waitForText("Session ended early");
     await app.waitForText("Log your session", "h1");
+    await waitFor(
+      async () =>
+        (await app.execute("return document.querySelector('textarea[name=nextStep]')?.value")) ===
+        "Lemma 3: retry from the second case",
+      "the late note in the log",
+    );
   } finally {
     await app.quit();
   }
@@ -127,10 +164,36 @@ test("abandoned and unlogged sessions never count as logged time", async () => {
     await app.waitForText("Working on");
     await app.clickButton("End");
     await app.clickButton("Abandon");
-    await app.waitForText("Abandoned session");
+    await app.waitForText("Session ended early");
+    await app.waitForText("What got in the way? (optional)");
     await app.clickButton("Save log");
-    await app.waitForText("(abandoned)", "[aria-label='Recent sessions']");
+    await app.waitForText("(ended early)", "[aria-label='Recent sessions']");
     await app.waitForText("0 min", "[aria-label='Recent sessions']");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("the start form shows how long sessions planned there really ran", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.quit();
+
+  const DAY = 86_400_000;
+  const day = appToday() - DAY;
+  seedSessions(dataDir, [
+    ...Array.from({ length: 6 }, () => ({ day, minutes: 68, planned: 90 })),
+    // Started from planner blocks: planned as what was left of the block, so left out.
+    ...Array.from({ length: 2 }, () => ({ day, minutes: 30, planned: 30, blockKey: "block" })),
+  ]);
+
+  app = await launch({ dataDir });
+  try {
+    await app.waitForText("Start a deep session", "h1");
+    await app.waitForText(
+      "Your last 6 sessions started here: planned 1 h 30 min, timer 1 h 8 min (medians).",
+      "[data-testid=context-lengths]",
+    );
   } finally {
     await app.quit();
   }

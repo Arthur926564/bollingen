@@ -15,6 +15,8 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0006_blocking.sql")),
     M::up(include_str!("../migrations/0007_recurring.sql")),
     M::up(include_str!("../migrations/0008_calendars.sql")),
+    M::up(include_str!("../migrations/0009_review_plan.sql")),
+    M::up(include_str!("../migrations/0010_next_step.sql")),
 ];
 
 pub fn migrations() -> Migrations<'static> {
@@ -180,6 +182,66 @@ mod tests {
         // Up to date now: opening again makes no new backup.
         Db::open(&path).unwrap();
         assert_eq!(backups(&path).len(), 1);
+    }
+
+    #[test]
+    fn reviews_keep_their_text_through_the_plan_migration() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 8);
+        Connection::open(&path)
+            .unwrap()
+            .execute(
+                "INSERT INTO weekly_reviews VALUES
+                 ('w', 1, 1, NULL, '2026-11-30', 300, 600, 'Mornings', 'Phone away', 720, 5)",
+                [],
+            )
+            .unwrap();
+        let db = Db::open(&path).unwrap();
+        let row: (String, String, String, Option<String>) = db
+            .conn
+            .query_row(
+                "SELECT to_change, plan_if, plan_then, previous_plan_outcome FROM weekly_reviews",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            row,
+            ("Phone away".into(), String::new(), String::new(), None)
+        );
+    }
+
+    #[test]
+    fn sessions_and_pauses_keep_their_rows_through_the_next_step_migration() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 9);
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO sessions (id, created_at, updated_at, intention, location, rules,
+                   planned_minutes, local_date, started_at, ended_at, status, last_seen_at,
+                   interrupted, accomplished, distraction_notes)
+                 VALUES ('s', 1, 1, 'Thesis', '', '', 50, '2026-12-01', 1, 2, 'completed', 2,
+                   0, 'Done', '');
+                 INSERT INTO session_pauses (id, created_at, updated_at, session_id, paused_at,
+                   resumed_at) VALUES ('p', 1, 1, 's', 1, 2);",
+            )
+            .unwrap();
+        let db = Db::open(&path).unwrap();
+        let session: (String, String) = db
+            .conn
+            .query_row("SELECT accomplished, next_step FROM sessions", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(session, ("Done".into(), String::new()));
+        let pause: String = db
+            .conn
+            .query_row("SELECT next_step FROM session_pauses", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(pause, "");
     }
 
     #[test]

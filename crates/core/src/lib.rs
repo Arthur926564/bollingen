@@ -4,6 +4,7 @@ pub mod blocking;
 pub mod calendar;
 pub mod db;
 pub mod error;
+pub mod focus;
 pub mod planner;
 pub mod reminders;
 pub mod repo;

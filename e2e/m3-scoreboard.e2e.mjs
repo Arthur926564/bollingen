@@ -5,7 +5,7 @@ import { appToday, monday, seedSessions } from "./seed.mjs";
 
 const DAY = 86_400_000;
 
-test("scoreboard: goal, weekly target, streak and heatmap from logged time only", async () => {
+test("scoreboard: goal, weekly target, weeks on target and heatmap from logged time only", async () => {
   const dataDir = freshDataDir();
   let app = await launch({ dataDir });
   await app.quit();
@@ -13,7 +13,7 @@ test("scoreboard: goal, weekly target, streak and heatmap from logged time only"
   const today = appToday();
   const thisWeek = monday(today);
   const days = new Map();
-  // Three full weeks above the default 10 h target, then a weak week that breaks the streak.
+  // Three full weeks above the default 10 h target, then a weak week that ends the run.
   for (let w = 1; w <= 3; w++)
     for (let d = 0; d < 5; d++) days.set(thisWeek - w * 7 * DAY + d * DAY, 150);
   days.set(thisWeek - 4 * 7 * DAY, 120);
@@ -32,14 +32,20 @@ test("scoreboard: goal, weekly target, streak and heatmap from logged time only"
 
     await app.waitForText("1 h 15 min", "[data-testid=week-total]");
     await app.waitForText("of 10 h", "[data-testid=week-total]");
-    assert.equal(await app.text("[data-testid=streak]"), "3");
+    assert.equal(await app.text("[data-testid=weeks-on-target]"), "3");
+    assert.equal(await app.text("[data-testid=weeks-on-target-of]"), "of 11");
+    assert.equal(await app.text("[data-testid=run]"), "Current run 3 weeks · longest 3");
 
     // Raise this week's target; earlier weeks keep theirs.
     await app.clickButton("Set your weekly target");
     await app.type("input[name=targetHours]", "8");
     await app.clickButton("Save");
     await app.waitForText("of 8 h", "[data-testid=week-total]");
-    assert.equal(await app.text("[data-testid=streak]"), "3", "past weeks were not re-scored");
+    assert.equal(
+      await app.text("[data-testid=weeks-on-target]"),
+      "3",
+      "past weeks were not re-scored",
+    );
 
     const levels = await app.execute(
       "return [...document.querySelectorAll('[data-testid=heatmap] [data-level]')].map(c => c.dataset.level)",
@@ -55,6 +61,30 @@ test("scoreboard: goal, weekly target, streak and heatmap from logged time only"
     await app.screenshot("m3-heatmap");
     await app.execute("document.querySelector('main').scrollTo(0, 0)");
     await app.screenshot("m3-scoreboard");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("scoreboard: after time away, a welcome back and no zero", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.quit();
+
+  // One good week three weeks ago, then nothing.
+  const weekAgo3 = monday(appToday()) - 3 * 7 * DAY;
+  seedSessions(dataDir, new Map([0, 1, 2, 3, 4].map((d) => [weekAgo3 + d * DAY, 150])));
+
+  app = await launch({ dataDir });
+  try {
+    await app.waitForText("Start a deep session", "h1");
+    await app.waitForText("Welcome back", "[data-testid=context-welcome]");
+
+    await app.goTo("scoreboard");
+    await app.waitForText("Longest run 1 week", "[data-testid=run]");
+    assert.equal(await app.text("[data-testid=weeks-on-target]"), "1");
+    assert.equal(await app.text("[data-testid=weeks-on-target-of]"), "of 3");
+    await app.waitForText("Welcome back", "[data-testid=welcome-back]");
   } finally {
     await app.quit();
   }

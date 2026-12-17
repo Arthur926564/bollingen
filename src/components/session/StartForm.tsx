@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { NewSession } from "../../bindings/NewSession";
+import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
@@ -8,12 +9,15 @@ export function StartForm({
   defaultMinutes,
   initial,
   focusSignal,
+  context = [],
   onStart,
 }: {
   defaultMinutes: number;
   initial?: Partial<NewSession>;
   /** Changes when the tray or a shortcut asks to start: focus the intention field. */
   focusSignal: number;
+  /** Quiet facts from your record, shown above the form. */
+  context?: ContextLine[];
   onStart: (session: NewSession) => Promise<unknown>;
 }) {
   const [draft, setDraft] = useState<NewSession>({
@@ -49,6 +53,27 @@ export function StartForm({
         }
       }}
     >
+      {context.length > 0 && (
+        <ul className="text-muted grid gap-1 text-sm" data-testid="focus-context">
+          {context.map((line) => (
+            <li key={line.key} data-testid={`context-${line.key}`}>
+              {line.text}
+              {line.fill && (
+                <button
+                  type="button"
+                  className="text-deep ml-2 cursor-pointer underline-offset-2 hover:underline"
+                  onClick={() => {
+                    set(line.fill ?? {});
+                    intention.current?.focus();
+                  }}
+                >
+                  Continue this
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <label className="grid gap-1.5">
         <span className="font-medium">What will you produce?</span>
         <textarea

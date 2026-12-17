@@ -70,6 +70,8 @@ pub struct ShutdownState {
     pub completed_at: Option<i64>,
     pub tomorrow_date: String,
     pub tomorrow: Vec<TomorrowBlock>,
+    /// Today's sessions that ended with a next step.
+    pub open_loops: Vec<crate::sessions::history::OpenLoop>,
 }
 
 /// The checklist; the defaults are written the first time it is ever read.
@@ -100,8 +102,10 @@ fn checked_ids(row: Option<&Shutdown>) -> Vec<String> {
 }
 
 pub fn state<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ShutdownState> {
-    let (date, tomorrow_date, items, row) = db.transaction(|conn| {
+    let (date, tomorrow_date, items, row, open_loops) = db.transaction(|conn| {
         let today = context(conn, now, tz)?.today;
+        let today_sessions: Vec<crate::sessions::Session> =
+            repo::find(conn, "local_date = ?1", &[&today.to_string()])?;
         let date = today.to_string();
         let tomorrow = (today + chrono::Days::new(1)).to_string();
         Ok((
@@ -109,6 +113,7 @@ pub fn state<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ShutdownSta
             tomorrow,
             items(conn, now)?,
             today_row(conn, &date)?,
+            crate::sessions::history::open_loops(&today_sessions, today),
         ))
     })?;
     let plan = planner::load(db, Some(&tomorrow_date), None, now, tz)?;
@@ -122,6 +127,7 @@ pub fn state<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ShutdownSta
             .as_ref()
             .is_some_and(|r| r.completed_at.is_some() && r.reopened_at.is_none()),
         completed_at: row.as_ref().and_then(|r| r.completed_at),
+        open_loops,
         items,
         date,
         tomorrow: plan

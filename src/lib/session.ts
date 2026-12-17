@@ -1,4 +1,5 @@
 import type { OpenSession } from "../bindings/OpenSession";
+import type { Session } from "../bindings/Session";
 
 /** Focus so far, extrapolated from the backend snapshot without another round trip. */
 export function liveFocusedMs(open: OpenSession, nowMs: number): number {
@@ -47,3 +48,28 @@ export function sessionProgress(open: OpenSession, nowMs: number): number {
 }
 
 export const SESSION_PRESETS = [25, 50, 90, 120] as const;
+
+/** The timer's whole minutes, rounded down as the log form offers them (core: timer_minutes). */
+export function timerMinutes(s: Pick<Session, "focusedMs">): number | null {
+  return s.focusedMs === null ? null : Math.floor(Math.max(0, s.focusedMs) / 60_000);
+}
+
+/** "75 min counted · timer 62" when you changed the timer's minutes, else "1 h 15 min". */
+export function countedLine(s: Pick<Session, "focusedMs" | "loggedMinutes">): string {
+  if (s.loggedMinutes === null) return "Not logged";
+  const counted = s.loggedMinutes;
+  const timer = timerMinutes(s);
+  if (timer === null || timer === counted) return formatMinutes(counted);
+  return `${formatMinutes(counted)} counted · timer ${timer}`;
+}
+
+/** "felt 4/5": the rating is how the session felt, not a measurement. */
+export function feltLabel(quality: number | null): string | null {
+  return quality === null ? null : `felt ${quality}/5`;
+}
+
+/** Whether two intentions name the same work: trimmed, ignoring case. Mirrors core's
+ * `history::same_work`, which decides what Shutdown lists as left open. */
+export function sameWork(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}

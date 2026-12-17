@@ -21,6 +21,11 @@ export function LogForm({
     accomplished: "",
     distractionNotes: "",
   });
+  // Untouched, the next step follows the pause note, which can arrive a moment after the end.
+  const [nextStep, setNextStep] = useState<string | null>(null);
+  const shownNextStep = nextStep ?? ended.pauseNote ?? "";
+  const [opened, setOpened] = useState(false);
+  const askNextStep = opened || ended.asksNextStep;
   const [error, setError] = useState<string>();
   const set = (patch: Partial<SessionLog>) => setEntry((e) => ({ ...e, ...patch }));
 
@@ -30,11 +35,13 @@ export function LogForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        onLog(entry).catch((err: unknown) => setError(String((err as Error).message ?? err)));
+        onLog({ ...entry, nextStep: shownNextStep }).catch((err: unknown) =>
+          setError(String((err as Error).message ?? err)),
+        );
       }}
     >
       <div>
-        <h2>{session.status === "abandoned" ? "Abandoned session" : "Session ended"}</h2>
+        <h2>{session.status === "abandoned" ? "Session ended early" : "Session ended"}</h2>
         <p className="words mt-1 text-xl">{session.intention}</p>
         <p className="text-muted mt-1">
           The timer measured {formatMinutes(measured)} of focus
@@ -54,9 +61,14 @@ export function LogForm({
           value={entry.minutes}
           onChange={(e) => set({ minutes: Number(e.target.value) })}
         />
+        {entry.minutes !== measured && (
+          <span className="text-muted text-sm" data-testid="counted-hint">
+            Timer: {formatMinutes(measured)}. You're counting {formatMinutes(entry.minutes)}.
+          </span>
+        )}
       </label>
       <fieldset>
-        <legend className="mb-1.5">Quality of focus</legend>
+        <legend className="mb-1.5">How focused did it feel?</legend>
         <div className="flex flex-wrap gap-2">
           {QUALITY.map((label, i) => (
             <button
@@ -82,7 +94,9 @@ export function LogForm({
         />
       </label>
       <label className="grid gap-1.5">
-        Distractions you noticed
+        {session.status === "abandoned"
+          ? "What got in the way? (optional)"
+          : "Distractions you noticed"}
         <textarea
           name="distractionNotes"
           rows={2}
@@ -92,6 +106,28 @@ export function LogForm({
           onChange={(e) => set({ distractionNotes: e.target.value })}
         />
       </label>
+      {askNextStep ? (
+        <label className="grid gap-1.5">
+          Where you stopped, what's next (optional)
+          <textarea
+            name="nextStep"
+            rows={2}
+            maxLength={280}
+            className="field"
+            placeholder="Halfway through the proof of lemma 4; next, the base case."
+            value={shownNextStep}
+            onChange={(e) => setNextStep(e.target.value)}
+          />
+        </label>
+      ) : (
+        <button
+          type="button"
+          className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
+          onClick={() => setOpened(true)}
+        >
+          Add a next step
+        </button>
+      )}
       <ErrorNote message={error} />
       <div>
         <button type="submit" className="btn btn-primary">

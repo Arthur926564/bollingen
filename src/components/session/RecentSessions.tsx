@@ -1,10 +1,5 @@
 import type { Session } from "../../bindings/Session";
-import { formatMinutes } from "../../lib/session";
-
-function counted(s: Session): string {
-  if (s.loggedMinutes === null) return "Not logged";
-  return formatMinutes(Number(s.loggedMinutes));
-}
+import { countedLine, feltLabel } from "../../lib/session";
 
 export function RecentSessions({ sessions }: { sessions: Session[] }) {
   if (sessions.length === 0) {
@@ -17,11 +12,11 @@ export function RecentSessions({ sessions }: { sessions: Session[] }) {
           <span className="text-muted">{s.localDate}</span>
           <span className="truncate">
             {s.intention}
-            {s.status === "abandoned" && <span className="text-muted"> (abandoned)</span>}
+            {s.status === "abandoned" && <span className="text-muted"> (ended early)</span>}
           </span>
           <span className={s.loggedMinutes === null ? "text-muted" : ""}>
-            {counted(s)}
-            {s.quality !== null && <span className="text-muted"> · quality {s.quality}</span>}
+            {countedLine(s)}
+            {s.quality !== null && <span className="text-muted"> · {feltLabel(s.quality)}</span>}
           </span>
         </li>
       ))}

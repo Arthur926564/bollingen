@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
 import { freshDataDir, launch, notificationHost, waitFor } from "./harness.mjs";
-import { appToday, monday, seedDistractions, seedSessions } from "./seed.mjs";
+import { appToday, monday, seedDistractions, seedPlan, seedSessions } from "./seed.mjs";
 
 const DAY = 86_400_000;
 /** Local time on the app's day `offset` days from today. */
@@ -25,6 +25,11 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
       "shutdown reminder",
     );
 
+    // A session of today's that ended with a next step is listed as left open (shown once
+    // the checklist's save reloads the state).
+    seedSessions(dataDir, [
+      { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
+    ]);
     await app.goTo("shutdown");
     await app.waitForText("Check email and messages one last time");
     await app.clickButton("Edit checklist");
@@ -51,6 +56,7 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.press("Enter");
     await app.goTo("shutdown");
     await app.waitForText("Thesis: results section", "[data-testid=tomorrow]");
+    await app.waitForText("Thesis: methods: the sampling", "[data-testid=open-loops]");
     await app.screenshot("m5-shutdown");
 
     await app.execute("document.querySelector('input[type=checkbox]').focus()");
@@ -105,10 +111,14 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
       day: week + DAY,
       minutes: 45,
       quality: 2,
+      timer: 60,
       intention: "Literature notes",
       notes: "Kept checking chat",
     },
     { day: week + 2 * DAY, minutes: 90, quality: 4, intention: "Refactor parser" },
+  ]);
+  seedPlan(dataDir, new Date(week).toISOString().slice(0, 10), [
+    { blocks: [{ kind: "deep", title: "Proof of lemma 4", start: 540, end: 660 }] },
   ]);
   seedDistractions(dataDir, [
     { day: week + DAY, hour: 14 },
@@ -121,11 +131,17 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await waitFor(() => notes.read().some((n) => n.summary === "Weekly review"), "review reminder");
     await app.goTo("review");
     await app.waitForText("4 h 15 min");
-    await app.waitForText("5 h 45 min short of the target");
+    await app.waitForText("5 h 45 min under the target");
+    await app.waitForText(
+      "Planned 2 h · logged 4 h 15 min",
+      "[data-testid=planned-vs-logged-total]",
+    );
 
     await app.clickButton("Next");
     await app.waitForText("Proof of lemma 4", "[data-testid=best-worst]");
     await app.waitForText("Literature notes", "[data-testid=best-worst]");
+    await app.waitForText("45 min counted · timer 60", "[data-testid=best-worst]");
+    await app.waitForText("1 with minutes adjusted from the timer");
 
     await app.clickButton("Next");
     await app.waitForText("3 urges resisted, 0.7 per deep hour.", "[data-testid=urges]");
@@ -135,7 +151,11 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
 
     await app.clickButton("Next");
     await app.type("textarea[name=wentWell]", "Starting at 8 before email");
-    await app.type("textarea[name=toChange]", "Chat closed during afternoon blocks");
+    await app.clickButton("Write it freely instead");
+    await app.waitForText("", "textarea[name=toChange]");
+    await app.clickButton("Write it as an if-then plan");
+    await app.type("input[name=planIf]", "it's 14:00 and chat pulls me in");
+    await app.type("input[name=planThen]", "close it and press D");
     await app.clickButton("Next");
     await app.type("input[name=nextTarget]", "12");
     await app.clickButton("Next");
@@ -168,10 +188,29 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.quit();
   }
 
+  const plan = "If it's 14:00 and chat pulls me in, then I'll close it and press D.";
   app = await launch({ dataDir, env: fake(at(friday + 3, 10)) });
   try {
+    await app.waitForText(`This week's plan: ${plan}`, "[data-testid=context-plan]");
     await app.goTo("scoreboard");
     await app.waitForText("of 12 h", "[data-testid=week-total]");
+  } finally {
+    await app.quit();
+  }
+
+  // The next review asks whether the plan happened.
+  app = await launch({ dataDir, env: fake(at(friday + 7, 16)) });
+  try {
+    await app.goTo("review");
+    await app.clickButton("Reflect");
+    await app.waitForText(plan, "[data-testid=previous-plan]");
+    await app.clickButton("Partly");
+    await app.clickButton("Plan deep blocks");
+    await app.clickButton("Complete review");
+    await app.waitForText("Reviewed. You can still change it.");
+    await app.click("details summary");
+    await app.waitForText(`Plan: ${plan}`);
+    await app.waitForText("The plan before it: partly happened");
   } finally {
     await app.quit();
   }

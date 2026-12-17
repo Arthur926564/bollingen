@@ -3,6 +3,7 @@
 //! Ending a session and logging it are separate steps. Only logged minutes ever count.
 
 pub mod clock;
+pub mod history;
 
 use chrono::TimeZone;
 use rusqlite::Connection;
@@ -47,6 +48,8 @@ entity! {
         pub distraction_notes: String,
         /// The planner block this session was started from.
         pub plan_block_key: Option<String>,
+        /// Where you stopped and what comes next, written when logging.
+        pub next_step: String,
     }
 }
 
@@ -56,6 +59,8 @@ entity! {
         pub session_id: String,
         pub paused_at: i64,
         pub resumed_at: Option<i64>,
+        /// Where you stopped, written while paused.
+        pub next_step: String,
     }
 }
 
@@ -90,6 +95,23 @@ pub struct SessionLog {
     pub quality: i64,
     pub accomplished: String,
     pub distraction_notes: String,
+    /// Where you stopped and what comes next.
+    #[serde(default)]
+    #[ts(optional)]
+    pub next_step: Option<String>,
+}
+
+/// Longest a pause note or next step may be.
+pub const NEXT_STEP_MAX_CHARS: usize = 280;
+
+fn next_step_text(text: &str) -> Result<String> {
+    let text = text.trim();
+    if text.chars().count() > NEXT_STEP_MAX_CHARS {
+        return Err(Error::invalid(
+            "Keep where you stopped to a sentence or two.",
+        ));
+    }
+    Ok(text.to_owned())
 }
 
 /// The open session as of a given instant.
@@ -101,6 +123,12 @@ pub struct OpenSession {
     pub focused_ms: i64,
     pub as_of: i64,
     pub distraction_count: i64,
+    /// The latest note on a pause of this session: where you stopped.
+    pub pause_note: Option<String>,
+    /// The open pause's own note, while paused: what the paused screen edits.
+    pub open_pause_note: Option<String>,
+    /// When the open pause began: tells one pause from the next.
+    pub paused_at: Option<i64>,
 }
 
 /// An ended session with what the UI needs to log or review it.
@@ -111,6 +139,11 @@ pub struct EndedSession {
     pub session: Session,
     pub distraction_count: i64,
     pub max_minutes: i64,
+    /// The note on the pause that was open when the session ended, if any.
+    pub pause_note: Option<String>,
+    /// Whether the log opens with the next-step field: ended early, or the timer stayed under
+    /// the plan, or a note on where you stopped is waiting.
+    pub asks_next_step: bool,
 }
 
 fn open_row(conn: &Connection) -> Result<Option<Session>> {
@@ -138,7 +171,13 @@ fn distraction_count(conn: &Connection, session_id: &str) -> Result<i64> {
 }
 
 fn view(conn: &Connection, session: Session, now: i64) -> Result<OpenSession> {
+    let pauses = pauses(conn, &session.meta.id)?;
+    let note = |n: &String| (!n.is_empty()).then(|| n.clone());
+    let open_pause = pauses.iter().rev().find(|p| p.resumed_at.is_none());
     Ok(OpenSession {
+        pause_note: pauses.iter().rev().find_map(|p| note(&p.next_step)),
+        open_pause_note: open_pause.and_then(|p| note(&p.next_step)),
+        paused_at: open_pause.map(|p| p.paused_at),
         focused_ms: measure(conn, &session, now)?,
         distraction_count: distraction_count(conn, &session.meta.id)?,
         as_of: now,
@@ -161,6 +200,7 @@ fn pause_at(conn: &Connection, session: &mut Session, at: i64, now: i64) -> Resu
             session_id: session.meta.id.clone(),
             paused_at: at,
             resumed_at: None,
+            next_step: String::new(),
         },
     )?;
     session.status = SessionStatus::Paused;
@@ -223,6 +263,7 @@ pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> R
             accomplished: String::new(),
             distraction_notes: String::new(),
             plan_block_key: new.plan_block_key,
+            next_step: String::new(),
         };
         repo::insert(conn, &session)?;
         view(conn, session, now)
@@ -253,6 +294,48 @@ pub fn resume(db: &mut Db, now: i64) -> Result<OpenSession> {
             repo::update(conn, &mut session, now)?;
         }
         view(conn, session, now)
+    })
+}
+
+/// Note where you stopped on the session's latest pause: the open one, or the one just
+/// resumed (a resume from the tray or a shortcut can land before the paused screen saves).
+/// An empty note clears it.
+pub fn set_pause_note(db: &mut Db, text: &str, now: i64) -> Result<OpenSession> {
+    let text = next_step_text(text)?;
+    with_open(db, now, |conn, session| {
+        let mut open = pauses(conn, &session.meta.id)?
+            .pop()
+            .ok_or_else(|| Error::conflict("Pause the session to note where you stopped."))?;
+        if open.next_step != text {
+            open.next_step = text;
+            repo::update(conn, &mut open, now)?;
+        }
+        view(conn, session, now)
+    })
+}
+
+/// Note where you stopped on session `id`, wherever it is now: open (see `set_pause_note`), or
+/// ended and not yet logged, when the note goes on the pause that was open at the end. The
+/// paused screen saves as it goes away, which can land after an end from the tray or a shortcut.
+pub fn note_where_stopped(db: &mut Db, id: &str, text: &str, now: i64) -> Result<()> {
+    let session: Session = repo::get(db.conn(), id)?;
+    let Some(ended_at) = session.ended_at else {
+        return set_pause_note(db, text, now).map(|_| ());
+    };
+    if session.logged_at.is_some() {
+        return Err(Error::conflict("This session is already logged."));
+    }
+    let text = next_step_text(text)?;
+    db.transaction(|conn| {
+        let mut last = pauses(conn, id)?
+            .into_iter()
+            .find(|p| p.resumed_at == Some(ended_at))
+            .ok_or_else(|| Error::conflict("The session ended while running."))?;
+        if last.next_step != text {
+            last.next_step = text;
+            repo::update(conn, &mut last, now)?;
+        }
+        Ok(())
     })
 }
 
@@ -292,7 +375,21 @@ pub fn end(db: &mut Db, abandoned: bool, now: i64) -> Result<EndedSession> {
 }
 
 fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
+    // `end` closes the open pause at the end time; an earlier pause's note is stale.
+    let pause_note = match session.ended_at {
+        Some(ended_at) => pauses(conn, &session.meta.id)?
+            .into_iter()
+            .find(|p| p.resumed_at == Some(ended_at) && !p.next_step.is_empty())
+            .map(|p| p.next_step),
+        None => None,
+    };
+    let timer_under_plan =
+        history::timer_minutes(&session).is_some_and(|timer| timer < session.planned_minutes);
     Ok(EndedSession {
+        asks_next_step: session.status == SessionStatus::Abandoned
+            || timer_under_plan
+            || pause_note.is_some(),
+        pause_note,
         distraction_count: distraction_count(conn, &session.meta.id)?,
         max_minutes: clock::loggable_minutes(
             session.started_at,
@@ -322,6 +419,7 @@ pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session
         session.quality = Some(entry.quality);
         session.accomplished = entry.accomplished.trim().to_owned();
         session.distraction_notes = entry.distraction_notes.trim().to_owned();
+        session.next_step = next_step_text(entry.next_step.as_deref().unwrap_or_default())?;
         session.logged_at = Some(now);
         repo::update(conn, &mut session, now)?;
         Ok(session)

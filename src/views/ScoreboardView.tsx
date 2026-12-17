@@ -4,6 +4,7 @@ import { Heatmap } from "../components/scoreboard/Heatmap";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
+import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
@@ -28,14 +29,31 @@ export function ScoreboardView() {
             <WeekChart week={s.thisWeek} today={s.today} />
           </section>
 
-          <dl className="border-rule grid grid-cols-3 border-y py-5">
-            <Stat label="Today" value={formatMinutes(s.todayMinutes)} />
-            <Stat label="Weeks on target in a row" value={String(s.streakWeeks)} testId="streak" />
-            <Stat
-              label="Last week"
-              value={`${formatMinutes(s.lastWeek.totalMinutes)} of ${formatMinutes(s.lastWeek.targetMinutes)}`}
-            />
-          </dl>
+          <div>
+            <dl className="border-rule grid grid-cols-3 border-y py-5">
+              <Stat label="Today" value={formatMinutes(s.todayMinutes)} />
+              <Stat
+                label="Weeks on target, last 12"
+                value={String(s.weeks.met)}
+                sub={s.weeks.of > 0 ? `of ${s.weeks.of}` : undefined}
+                testId="weeks-on-target"
+              />
+              <Stat
+                label="Last week"
+                value={`${formatMinutes(s.lastWeek.totalMinutes)} of ${formatMinutes(s.lastWeek.targetMinutes)}`}
+              />
+            </dl>
+            {runLine(s.weeks) && (
+              <p className="text-muted mt-3 text-sm" data-testid="run">
+                {runLine(s.weeks)}
+              </p>
+            )}
+            {s.welcomeBack && (
+              <p className="text-muted mt-1 text-sm" data-testid="welcome-back">
+                {WELCOME_BACK}
+              </p>
+            )}
+          </div>
 
           <section aria-labelledby="heatmap-heading">
             <h2 id="heatmap-heading" className="mb-4">
@@ -49,13 +67,28 @@ export function ScoreboardView() {
   );
 }
 
-function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
+function Stat({
+  label,
+  value,
+  sub,
+  testId,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  testId?: string;
+}) {
   return (
     <div>
       <dt className="text-muted text-sm">{label}</dt>
       <dd className="mt-1 text-xl" data-testid={testId}>
         {value}
       </dd>
+      {sub && (
+        <dd className="text-muted text-sm" data-testid={testId && `${testId}-of`}>
+          {sub}
+        </dd>
+      )}
     </div>
   );
 }
