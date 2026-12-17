@@ -32,16 +32,16 @@ The numbers in brackets are the keys that open each screen.
    from them, or import your timetable from an .ics file (Settings → Timetable). A
    commitment may overlap other blocks (they are drawn side by side): you choose which one
    you attend. Drawing on a lone commitment selects it: to overlap one, drag a block onto it
-   or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put your deep blocks
-   where your energy is.
+   or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put
+   your deep blocks where your energy is.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`
    instead. If you must pause (`Space`), press `N` and write where you stopped in a line:
    it shows when you resume, and in the mini window while paused.
 3. **End of a session: log it.** Press `E`. The timer's minutes are filled in; change them if
-   some didn't count (both stay visible). Say how focused it felt, what got done and what pulled you away. A crash or a sleeping laptop never adds
-   time you didn't work. If the session stopped before its plan, write the next step: the
+   some didn't count (both stay visible). Say how focused it felt, what got done and what
+   pulled you away. A crash or a sleeping laptop never adds time you didn't work. If the session stopped before its plan, write the next step: the
    start form offers it next time ("Continue this").
 4. **The day changes: re-plan.** A meeting overruns? Press `R` in Plan. The past stays as it
    was, you redraw the rest, and the earlier version is kept. Re-planning is the method

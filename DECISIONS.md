@@ -579,7 +579,11 @@ work from distractions; a debrief works when it ends in a change that is checked
   (O12), when the previous completed review within 13 days had a plan. The answer is stored on
   the new review, so completed reviews are never edited after the fact. Skipping is fine.
 - **Start form lines:** at most three, in this order: this week's plan, planned vs timer, welcome
-  back. (The next-step line of D39 goes first.)
+  back. (The next-step line of D39 goes first.) They refresh every minute, so they move on
+  overnight.
+- **Free text or plan:** the review saves only the mode on screen; switching drops the other.
+- **Planned vs logged (D37) in a review before the week ends:** the totals cover the days so
+  far; the days ahead show their plan apart.
 
 ## D39 — Where you stopped (2026-12-17)
 
@@ -589,18 +593,23 @@ rests on the same idea: nothing left open without a next step.
 
 - **Pause note** (`session_pauses.next_step`, migration 0010): while paused, an optional field,
   never focused for you; `N` focuses it. Saved after a short pause in typing, on Enter, on blur
-  and when the pause ends; a save that lands just after a resume from the tray or a shortcut goes
-  to the pause just resumed. Trimmed, at most 280 characters. While running again: "You stopped
+  and when the pause ends. A save can land after a resume or an end from the tray or a
+  shortcut: it goes to the pause just resumed, or to the pause open at the end until the session
+  is logged (`note_where_stopped`, by session id). Trimmed, at most 280 characters. While running again: "You stopped
   at …" (the latest non-empty note). The mini window shows it in place of the intention while
   paused (plan O16).
 - **Next step in the log** (`sessions.next_step`): the field opens when the session was ended
-  early or its timer stayed under the plan, otherwise "Add a next step". It is prefilled only
-  from the note of the pause open when the session ended; an earlier pause's note is stale.
+  early, its timer stayed under the plan or a pause note is waiting (core decides:
+  `asks_next_step`), otherwise "Add a next step". It is prefilled only from the note of the
+  pause open when the session ended (an earlier pause's note is stale), and follows that note
+  if it arrives late, until you type.
 - **Start form:** "Last time (date), intention: next step" with "Continue this", which fills the
   intention. Only the latest ended session counts (a later session without a next step means
   you moved on), for 7 days. It is the first of the at most three context lines (D38).
-- **Shutdown:** "Left open today" lists today's sessions with a next step, in order. Nothing to
-  tick: it is there so the day closes with each loop written down.
+- **Shutdown:** "Left open today" lists today's work left with a next step, in order. Only the
+  latest ended session of each piece of work counts (same intention, trimmed, ignoring case),
+  so work continued and finished later in the day drops off, and continued work shows its newest
+  step once. Nothing to tick: it is there so the day closes with each loop written down.
 - Not done: carrying next steps into tomorrow's plan blocks (too much machinery for now).
 
 ## Open questions for me

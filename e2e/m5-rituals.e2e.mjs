@@ -210,7 +210,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.waitForText("Reviewed. You can still change it.");
     await app.click("details summary");
     await app.waitForText(`Plan: ${plan}`);
-    await app.waitForText("The plan before it happened: partly");
+    await app.waitForText("The plan before it: partly happened");
   } finally {
     await app.quit();
   }

@@ -139,10 +139,17 @@ test("a session interrupted by a crash comes back paused, without the lost time"
     await app.waitForText("the computer slept");
     await app.waitForText("0 min focused");
     await app.screenshot("m2-interrupted");
-    await app.press("e");
-    await app.press("a");
+    // A note typed just before an end from outside the window (the tray) still reaches the log.
+    await app.type("input[name=pauseNote]", "Lemma 3: retry from the second case");
+    await app.invoke("session_end", { abandoned: true });
     await app.waitForText("Session ended early");
     await app.waitForText("Log your session", "h1");
+    await waitFor(
+      async () =>
+        (await app.execute("return document.querySelector('textarea[name=nextStep]')?.value")) ===
+        "Lemma 3: retry from the second case",
+      "the late note in the log",
+    );
   } finally {
     await app.quit();
   }
