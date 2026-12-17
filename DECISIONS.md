@@ -559,6 +559,28 @@ seeing your own past durations (Roy et al. 2008).
   planner show "–" even if a rule would have planned them. Shown only when some day was planned.
   No colours for over or under.
 
+## D38 — The weekly review's if-then plan (2026-12-17)
+
+Item 4 of the evidence review. If-then plans ("implementation intentions") are among the
+best-supported techniques in behaviour change (d ≈ 0.65 over 94 tests), including for shielding
+work from distractions; a debrief works when it ends in a change that is checked.
+
+- **Reflect step:** "What will you change next week?" becomes "Your plan for next week": _If_
+  ___ _then I'll_ ___, each part optional, trimmed, at most 280 characters. The cue's
+  placeholder comes from the week's busiest urge hour ("it's around 14:00 and I want to check
+  something"); it is never filled in for you. "Write it freely instead" brings back the old
+  text box (`to_change`); old reviews that used it keep showing it.
+- **Storage (plan O10):** migration 0009 adds `plan_if`, `plan_then` and
+  `previous_plan_outcome` to `weekly_reviews`. No parsing of old free text.
+- **During the week:** a completed review's plan shows above the start form, and on the paused
+  screen (sessions started from a block skip the form, Q7), for the 7 days after its week, the
+  week it was written for. Drafts never show.
+- **The next review** asks "Did it happen?" (yes, partly, no, plan O11), at the top of Reflect
+  (O12), when the previous completed review within 13 days had a plan. The answer is stored on
+  the new review, so completed reviews are never edited after the fact. Skipping is fine.
+- **Start form lines:** at most three, in this order: this week's plan, planned vs timer, welcome
+  back. (The next-step line of D39 goes first.)
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

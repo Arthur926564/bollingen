@@ -8,6 +8,10 @@ before 1.0, a minor version may change things in ways you notice.
 - **A Scoreboard that forgives a bad week.** It counts your weeks on target in the last 12
   ("3 of 11") instead of a run that resets to zero; the current and longest runs sit in a quiet
   line below. After a week or more away, the start form and the Scoreboard say welcome back.
+- **An if-then plan from your weekly review.** The review asks for one plan for next week:
+  "If it's around 14:00 and I want to check chat, then I'll close it and press D." It shows
+  above the start form all week, and the next review asks whether it happened. You can still
+  write freely instead.
 - **Planned vs actual.** After five sessions, the start form shows how long your sessions
   planned there really ran (medians). The weekly review lists the deep time each day's first
   plan held next to what you logged.

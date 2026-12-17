@@ -21,7 +21,7 @@ there for real interruptions, not as a rhythm.
 | **Don't take breaks from distraction, take breaks from focus**                  | _Internet windows_: you decide in advance when distraction is allowed; outside them, your blocklist applies                                                                                              | Blocking (6)   |
 | **Embrace boredom**: notice the urge, don't act on it                           | _Urge resisted_ (`D` during a session, or from the tray) counts each time you wanted to switch and didn't. The weekly review shows when urges cluster                                                    | Focus (1)      |
 | **Quit social media** during deep work, **drain the shallows**                  | Sites and apps on your blocklist are blocked during every deep session                                                                                                                                   | Blocking (6)   |
-| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, distractions, a reflection, next week's target, next week's deep blocks                                                                      | Review (5)     |
+| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, distractions, a reflection and an if-then plan, next week's target, next week's deep blocks                                                  | Review (5)     |
 
 The numbers in brackets are the keys that open each screen.
 
@@ -57,8 +57,11 @@ The numbers in brackets are the keys that open each screen.
 - **During the week**: sessions and their logs add up on the scoreboard. Only logged minutes
   count.
 - **Friday** (or your chosen day): a reminder points you to the weekly review (`5`). Look at the
-  hours, your best and hardest sessions and when urges came; write a few lines; set next
-  week's target and place next week's deep blocks in the planner.
+  hours (planned and logged), your best and hardest sessions and when urges came; write a few
+  lines and one if-then plan for the moment that cost you most ("If it's 14:00 and chat pulls
+  me in, then I'll close it and press D"); set next week's target and place next week's deep
+  blocks in the planner. The plan shows above the start form all next week, and the next
+  review asks whether it happened.
 
 ## Words the app uses
 

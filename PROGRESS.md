@@ -104,6 +104,8 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 - **Planned vs actual, timer vs counted** (D37): the start form's median planned and timer
   lengths, the review's first-plan table, "counted · timer" wherever minutes were changed,
   and the rating as "felt n/5". e2e: m2, m5.
+- **The review's if-then plan** (D38, migration 0009): written in Reflect, shown above the start
+  form and on the paused screen the next week, and asked about at the next review. e2e: m5.
 
 ## You need to do
 
