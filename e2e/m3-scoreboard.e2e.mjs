@@ -65,3 +65,27 @@ test("scoreboard: goal, weekly target, weeks on target and heatmap from logged t
     await app.quit();
   }
 });
+
+test("scoreboard: after time away, a welcome back and no zero", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.quit();
+
+  // One good week three weeks ago, then nothing.
+  const weekAgo3 = monday(appToday()) - 3 * 7 * DAY;
+  seedSessions(dataDir, new Map([0, 1, 2, 3, 4].map((d) => [weekAgo3 + d * DAY, 150])));
+
+  app = await launch({ dataDir });
+  try {
+    await app.waitForText("Start a deep session", "h1");
+    await app.waitForText("Welcome back", "[data-testid=context-welcome]");
+
+    await app.goTo("scoreboard");
+    await app.waitForText("Longest run 1 week", "[data-testid=run]");
+    assert.equal(await app.text("[data-testid=weeks-on-target]"), "1");
+    assert.equal(await app.text("[data-testid=weeks-on-target-of]"), "of 3");
+    await app.waitForText("Welcome back", "[data-testid=welcome-back]");
+  } finally {
+    await app.quit();
+  }
+});
