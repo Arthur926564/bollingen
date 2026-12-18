@@ -35,3 +35,31 @@ export function viewForKey(event: KeyLike): ViewId | undefined {
   if (!digit) return undefined;
   return VIEWS[Number(digit) - 1]?.id;
 }
+
+/** A control that keeps keyboard focus (a button, link, checkbox…). */
+function isControl(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("button, a[href], summary, [role=button], [role=checkbox], [role=tab]") !== null
+  );
+}
+
+/** Enter or Space on a focused control: it belongs to that control (the browser activates
+ * it), not to the page's shortcuts. A mouse click leaves no focus on a button
+ * (`keepFocusOffClickedButtons`), so a focused control was reached with the keyboard (plan 2.6). */
+export function forFocusedControl(event: Pick<KeyLike, "key" | "target">): boolean {
+  return (event.key === "Enter" || event.key === " ") && isControl(event.target);
+}
+
+/** A mouse press on a button clicks it without taking the focus, so Space and Enter keep
+ * going to the page's shortcuts afterwards (click "Urge resisted", then Space still pauses).
+ * Keyboard focus (Tab) is untouched. Returns the uninstaller. */
+export function keepFocusOffClickedButtons(doc: Document): () => void {
+  const onDown = (e: MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest("button:not(:disabled)")) {
+      e.preventDefault();
+    }
+  };
+  doc.addEventListener("mousedown", onDown, true);
+  return () => doc.removeEventListener("mousedown", onDown, true);
+}
