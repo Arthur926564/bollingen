@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -124,6 +125,37 @@ test("with a test socket, the system's own helper unit is never looked at", asyn
       "return document.querySelector('[data-testid=turn-on-helper]') !== null",
     );
     assert.equal(button, false, "no Turn on button in tests");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("a helper that never answers never freezes the window (plan 2.1)", async (t) => {
+  // Accepts every connection and says nothing: each question waits for the 3 s timeout.
+  const socket = join(tmp, "stalled.sock");
+  const held = [];
+  const server = createServer((c) => held.push(c));
+  await new Promise((ok) => server.listen(socket, ok));
+  t.after(() => {
+    held.forEach((c) => c.destroy());
+    server.close();
+  });
+  const app = await launch({ env: { BOLLINGEN_BLOCKD_SOCKET: socket } });
+  try {
+    // The Blocking page asks for the status every 1.5 s.
+    await app.goTo("blocking");
+    await app.waitForText("Blocking", "h1");
+    const slowest = await app.execute(`return (async () => {
+      let slowest = 0;
+      for (let i = 0; i < 12; i++) {
+        const t = performance.now();
+        await window.__TAURI_INTERNALS__.invoke("session_current");
+        slowest = Math.max(slowest, performance.now() - t);
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      return slowest;
+    })()`);
+    assert.ok(slowest < 1000, `a quick command took ${Math.round(slowest)} ms`);
   } finally {
     await app.quit();
   }
