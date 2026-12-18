@@ -9,6 +9,7 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+mod running;
 
 use std::collections::VecDeque;
 use std::fs::OpenOptions;
@@ -240,9 +241,9 @@ impl Engine {
 
         if !plan.apps.is_empty() && self.next_scan.is_none_or(|t| now >= t) {
             self.next_scan = Some(now + Duration::from_secs(2));
-            if let Some(uid) = procs::own_uid() {
+            if let Some(uid) = running::own_uid() {
                 let me = std::process::id() as i32;
-                for (pid, app) in procs::select(&procs::list(uid), &plan.apps, uid, me) {
+                for (pid, app) in procs::select(&running::list(uid), &plan.apps, uid, me) {
                     if self.apps.stop(pid, &app).is_ok() {
                         self.stopped.push_front(StoppedApp { app, at: now_ms });
                         self.stopped.truncate(20);
