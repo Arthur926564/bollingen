@@ -177,8 +177,8 @@ pub fn list(db: &Db) -> Result<Vec<Recurring>> {
 
 /// Plan an unplanned day (today or later) from the imported timetable and the rules, in one
 /// step. Commitments may overlap anything; when two other rules collide, the older one wins.
-/// Does nothing when no event or rule applies.
-pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<()> {
+/// Does nothing when no event or rule applies. Whether it wrote.
+pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<bool> {
     let mut drafts: Vec<Draft> = super::events::drafts_on(conn, day, c.window)?;
     let mut applying: Vec<Recurring> = rules(conn, "1 ORDER BY created_at, id")?
         .into_iter()
@@ -192,9 +192,9 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
         }
     }
     if drafts.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
-    // `load` only borrows the database, and may run inside a caller's transaction.
+    // All or nothing, inside whatever transaction the caller holds.
     conn.execute_batch("SAVEPOINT fill_day")?;
     let result = (|| {
         let rev = new_revision(conn, &day.to_string(), 1, None, now)?;
@@ -207,7 +207,7 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
         Ok(()) => conn.execute_batch("RELEASE fill_day")?,
         Err(_) => conn.execute_batch("ROLLBACK TO fill_day; RELEASE fill_day")?,
     }
-    result
+    result.map(|()| true)
 }
 
 /// The earliest minute a rule may still change on `day`: nothing before now today, nothing

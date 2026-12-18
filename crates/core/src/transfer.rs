@@ -273,7 +273,7 @@ mod tests {
             DTSTART:20261207T091500\r\nDTEND:20261207T110000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n\
             SUMMARY:Algorithms\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         crate::calendar::import(&mut db, timetable, "autumn.ics", None, T, &Utc).unwrap();
-        planner::load(&db, Some("2026-12-07"), None, T, &Utc).unwrap();
+        planner::prepare(&mut db, Some("2026-12-07"), T, &Utc).unwrap();
         let id = sessions::start(
             &mut db,
             NewSession {
@@ -308,7 +308,8 @@ mod tests {
         .unwrap();
         scoreboard::set_goal(&mut db, "Ship it", T, &Utc).unwrap();
         scoreboard::set_target(&mut db, 720, None, T, &Utc).unwrap();
-        let st = shutdown::state(&mut db, T, &Utc).unwrap();
+        shutdown::prepare(&mut db, T, &Utc).unwrap();
+        let st = shutdown::state(&db, T, &Utc).unwrap();
         shutdown::set_checked(&mut db, &st.items[0].meta.id, true, T, &Utc).unwrap();
         shutdown::complete(&mut db, T + 1, &Utc).unwrap();
         review::save(
@@ -352,7 +353,7 @@ mod tests {
         let text = serde_json::to_string_pretty(&first).unwrap();
         let mut fresh = Db::open_in_memory().unwrap();
         // The fresh database already has rows of its own (defaults) that must disappear.
-        shutdown::state(&mut fresh, T, &Utc).unwrap();
+        shutdown::prepare(&mut fresh, T, &Utc).unwrap();
         let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap(), T).unwrap();
         assert!(n.rows > 15 && n.notes.is_empty());
         assert_eq!(export_json(&fresh, 1).unwrap(), first);

@@ -20,3 +20,5 @@ pub use error::{Error, ErrorKind, Result};
 
 #[cfg(test)]
 mod load_tests;
+#[cfg(test)]
+mod read_only_tests;

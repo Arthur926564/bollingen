@@ -8,7 +8,7 @@ use ts_rs::TS;
 use crate::db::Db;
 use crate::planner::{self, BlockKind};
 use crate::repo::{self, entity, sql_enum, Meta};
-use crate::scoreboard::{self, context, score};
+use crate::scoreboard::{self, score};
 use crate::sessions::{history, Distraction, Session, SessionStatus};
 use crate::time::week_start;
 use crate::{Error, Result};
@@ -206,12 +206,33 @@ fn review_for(db: &Db, start: &str) -> Result<Option<WeeklyReview>> {
     repo::find_one(db.conn(), "week_start = ?1", &[&start])
 }
 
-pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> {
-    let conn = db.conn();
-    let ctx = context(conn, now, tz)?;
-    let s = crate::settings::load(conn)?;
+/// The week under review, from the settings' review day.
+fn week_under_review(
+    s: &crate::settings::Settings,
+    today: NaiveDate,
+    first_day: Weekday,
+) -> NaiveDate {
     let review_day = crate::time::weekday_from_number(s.review_weekday).unwrap_or(Weekday::Fri);
-    let start = review_week(ctx.today, review_day, ctx.first_day);
+    review_week(today, review_day, first_day)
+}
+
+/// Plans next week's days from their rules, as `load` shows them. Commands call it before
+/// `load`, which only reads (plan 3.3). Whether it wrote.
+pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
+    db.transaction(|conn| {
+        let s = crate::settings::load(conn)?;
+        let c = planner::clock_from(&s, now, tz);
+        let next = week_under_review(&s, c.today, c.first_day) + Days::new(7);
+        planner::fill_days(conn, &c, &score::days_of_week(next), now)
+    })
+}
+
+/// The review of the week under review. Only reads: see `prepare`.
+pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
+    let conn = db.conn();
+    let s = crate::settings::load(conn)?;
+    let ctx = scoreboard::context_from(&s, now, tz);
+    let start = week_under_review(&s, ctx.today, ctx.first_day);
     let next = start + Days::new(7);
     let daily = scoreboard::daily_minutes(conn)?;
     let targets = scoreboard::targets(conn)?;
@@ -505,7 +526,7 @@ mod tests {
         sessions::record_distraction(&mut db, "", T0 + 120_000, &Utc).unwrap();
         sessions::end(&mut db, true, T0 + 600_000).unwrap();
 
-        let r = load(&mut db, T0 + 3_600_000, &Utc).unwrap();
+        let r = load(&db, T0 + 3_600_000, &Utc).unwrap();
         assert_eq!(r.week.start, "2026-11-30");
         assert_eq!(r.week.total_minutes, 180);
         assert_eq!(r.best.unwrap().meta.id, a);
@@ -565,7 +586,7 @@ mod tests {
         )
         .unwrap();
 
-        let r = load(&mut db, T0 + 3_600_000, &Utc).unwrap();
+        let r = load(&db, T0 + 3_600_000, &Utc).unwrap();
         assert_eq!(r.adjusted, 1);
         assert_eq!(
             r.planned_by_day,
@@ -596,7 +617,7 @@ mod tests {
             score::target_for(d("2026-11-30"), &targets),
             score::DEFAULT_TARGET_MINUTES
         );
-        let r = load(&mut db, T0, &Utc).unwrap();
+        let r = load(&db, T0, &Utc).unwrap();
         assert_eq!(r.history.len(), 1);
         assert_eq!(r.review.unwrap().to_change, "Phone out of the room");
     }

@@ -206,7 +206,38 @@ fn parse_date(date: &str) -> Result<NaiveDate> {
     date.parse().map_err(|_| Error::invalid("Invalid date."))
 }
 
-/// The plan for `date` (default today), showing `revision` (default latest).
+/// Plans `date` (default today) from the weekly rules and the imported timetable if it has no
+/// plan yet and is today or later: what opening a day used to do inside `load`. Commands call
+/// it before `load`, which only reads (plan 3.3). Whether it wrote.
+pub fn prepare<Tz: TimeZone>(db: &mut Db, date: Option<&str>, now: i64, tz: &Tz) -> Result<bool> {
+    db.transaction(|conn| {
+        let c = clock(conn, now, tz)?;
+        let day = match date {
+            Some(d) => parse_date(d)?,
+            None => c.today,
+        };
+        fill_days(conn, &c, &[day], now)
+    })
+}
+
+/// `prepare` for several days, inside the caller's transaction.
+pub(crate) fn fill_days(
+    conn: &Connection,
+    c: &Clock,
+    days: &[NaiveDate],
+    now: i64,
+) -> Result<bool> {
+    let mut wrote = false;
+    for &day in days {
+        if day >= c.today && revisions(conn, &day.to_string())?.is_empty() {
+            wrote |= recurring::fill(conn, day, c, now)?;
+        }
+    }
+    Ok(wrote)
+}
+
+/// The plan for `date` (default today), showing `revision` (default latest). Only reads: a day
+/// not yet planned from its rules shows empty until `prepare` runs.
 pub fn load<Tz: TimeZone>(
     db: &Db,
     date: Option<&str>,
@@ -221,12 +252,7 @@ pub fn load<Tz: TimeZone>(
         None => c.today,
     };
     let date = day.to_string();
-    let mut revs = revisions(conn, &date)?;
-    if revs.is_empty() && day >= c.today {
-        // Opening a day plans it from your weekly rules, once.
-        recurring::fill(conn, day, &c, now)?;
-        revs = revisions(conn, &date)?;
-    }
+    let revs = revisions(conn, &date)?;
     let latest = revs.last().map_or(0, |r| r.number);
     let shown = revision.unwrap_or(latest).clamp(0, latest);
     let rev = revs.iter().find(|r| r.number == shown);
@@ -376,6 +402,8 @@ pub fn add_block<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<()> {
+    // Keep what the day's rules give it: unplanned, it would load empty.
+    prepare(db, Some(date), now, tz)?;
     let plan = load(db, Some(date), None, now, tz)?;
     let mut blocks: Vec<Draft> = plan
         .blocks
@@ -409,6 +437,7 @@ pub fn remove_block<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<()> {
+    prepare(db, Some(date), now, tz)?;
     let plan = load(db, Some(date), None, now, tz)?;
     let blocks: Vec<Draft> = plan
         .blocks
