@@ -48,15 +48,19 @@ impl AppState {
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
         let mut db = Db::open(&path)?;
-        // Only a new database: settings store what differs from the defaults, so a changed
-        // default would silently change every existing install (D30).
-        if fresh && !desktop.mini_on_by_default() {
-            let s = Settings {
-                mini_window: false,
-                ..settings::load(db.conn())?
-            };
-            settings::save(&mut db, &s, now_ms())?;
-        }
+        // Every setting gets a row with the value it starts at (plan 3.9): a default changed in
+        // a later version then reaches new installs only. A new database starts with the mini
+        // window as this desktop wants it (D30); an existing one keeps what it showed.
+        let defaults = Settings {
+            mini_window: if fresh {
+                desktop.mini_on_by_default()
+            } else {
+                Settings::default().mini_window
+            },
+            ..Settings::default()
+        };
+        let now = now_ms();
+        db.transaction(|conn| settings::fill_missing(conn, &defaults, now))?;
         // `load` (every second) leaves out rows it can't use without a word: say so once.
         for row in settings::ignored_rows(db.conn()).unwrap_or_default() {
             crate::log::error(&format!("setting ignored: {row}"));
