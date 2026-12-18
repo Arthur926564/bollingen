@@ -117,6 +117,11 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   thread, 27 → 8 statements per tick with indexes and a year-of-data test, settings saved
   by patch, keys and focus fixed, error boundaries and every failure shown, number fields
   that keep your text. e2e: m2, m6.
+- **Architecture pass** (D42, phase 3 of the plan): the IPC contract generated from the Rust
+  commands and checked by `tsc`, writes that emit their topics by type, loads that never
+  write, settings defaults stored, shared rules in core with cases both sides run, soft
+  delete and core's platform I/O checked by tests and lints, `commands.rs` split, pedantic
+  clippy on core, environment variables listed once.
 
 ## You need to do
 

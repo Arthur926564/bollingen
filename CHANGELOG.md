@@ -52,6 +52,8 @@ before 1.0, a minor version may change things in ways you notice.
   again button; failed loads and actions say so, in the mini window too.
 - **Number fields** no longer jump to 0 when you clear them, and say what's wrong with a
   value when you leave them. A start or end time the planner can't use says why.
+- Your settings keep the values you started with when a later version changes a default.
+  Saving a setting the app had set aside now replaces it.
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over
