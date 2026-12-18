@@ -60,9 +60,8 @@ export function useTheme() {
     applyTheme(next);
     setError(undefined);
     try {
-      // Save on top of what is stored, so a half-edited settings form is left alone.
-      const current = await api.getSettings();
-      await api.saveSettings({ ...current, theme: next });
+      // Only the theme: a half-edited settings form is left alone.
+      await api.updateSettings({ theme: next });
     } catch (e) {
       setError(errorMessage(e));
     }

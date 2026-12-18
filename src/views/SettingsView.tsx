@@ -7,7 +7,9 @@ import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
 import { COMMANDS, desktopHelp, type DesktopHelp } from "../lib/desktop";
 import { errorMessage } from "../lib/errors";
+import { changedFields, sameValue } from "../lib/settings";
 import { THEMES, useTheme } from "../lib/theme";
+import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import type { Theme } from "../bindings/Theme";
 import { PLATFORM } from "../lib/platform";
@@ -21,6 +23,8 @@ export function SettingsView({
   onSectionShown?: () => void;
 } = {}) {
   const settings = useQuery(api.getSettings);
+  // The theme picker, the Blocking page and imports change settings too.
+  useChanged(["settings"], settings.reload);
   const info = useQuery(api.appInfo);
   // Once the form above has loaded, so the section doesn't move after the scroll.
   const loaded = settings.data !== undefined;
@@ -36,7 +40,7 @@ export function SettingsView({
       {/* Linux's autostart entry; macOS and Windows get theirs in a later stage (D32). */}
       {PLATFORM === "linux" && <StartAtLogin help={desktopHelp(info.data?.desktop)} />}
       {settings.data && (
-        <SettingsForm initial={settings.data} help={desktopHelp(info.data?.desktop)} />
+        <SettingsForm stored={settings.data} help={desktopHelp(info.data?.desktop)} />
       )}
       <div id="timetable" className="border-rule mt-12 scroll-mt-8 border-t pt-8">
         <TimetableSection />
@@ -66,9 +70,16 @@ const HOTKEYS = [
   ["hotkeyOpen", "Open Bollingen", "--show"],
 ] as const;
 
-function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp }) {
-  const [draft, setDraft] = useState(initial);
+function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }) {
+  const [draft, setDraft] = useState(stored);
   const [status, setStatus] = useState<{ ok: boolean; text: string }>();
+  // What the form started from. When the stored settings change elsewhere (the theme picker,
+  // the Blocking page, an import), untouched fields follow them; fields you edited stay.
+  const [base, setBase] = useState(stored);
+  if (!sameValue(stored, base)) {
+    setDraft({ ...stored, ...changedFields(base, draft) });
+    setBase(stored);
+  }
   const set = (patch: Partial<Settings>) => {
     setDraft({ ...draft, ...patch });
     setStatus(undefined);
@@ -79,24 +90,22 @@ function SettingsForm({ initial, help }: { initial: Settings; help?: DesktopHelp
       className="grid max-w-md gap-8"
       onSubmit={(e) => {
         e.preventDefault();
-        // The theme saves on its own as soon as you pick it; keep whatever is stored.
-        api
-          .getSettings()
-          .then((stored) => api.saveSettings({ ...draft, theme: stored.theme }))
-          .then(
-            ({ settings, hotkeyErrors }) => {
-              setDraft(settings);
-              setStatus(
-                hotkeyErrors.length
-                  ? {
-                      ok: false,
-                      text: `Saved, but some shortcuts failed: ${hotkeyErrors.join("; ")}`,
-                    }
-                  : { ok: true, text: "Settings saved" },
-              );
-            },
-            (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
-          );
+        // Only what you changed here: other screens' changes stay.
+        api.updateSettings(changedFields(base, draft)).then(
+          ({ settings, hotkeyErrors }) => {
+            setDraft(settings);
+            setBase(settings);
+            setStatus(
+              hotkeyErrors.length
+                ? {
+                    ok: false,
+                    text: `Saved, but some shortcuts failed: ${hotkeyErrors.join("; ")}`,
+                  }
+                : { ok: true, text: "Settings saved" },
+            );
+          },
+          (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
+        );
       }}
     >
       <fieldset className="grid gap-5">

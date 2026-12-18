@@ -12,6 +12,7 @@ import {
   turnOnNext,
 } from "../lib/blocking";
 import { errorKind, errorMessage } from "../lib/errors";
+import { sameValue } from "../lib/settings";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { PLATFORM } from "../lib/platform";
@@ -82,11 +83,8 @@ export function BlockingView() {
       </div>
       {settings.data && (
         <ScheduleEditor
-          key={JSON.stringify(settings.data.internetBlocks)}
-          initial={settings.data.internetBlocks}
-          onSave={(internetBlocks) =>
-            api.saveSettings({ ...settings.data!, internetBlocks }).then((r) => r.settings)
-          }
+          stored={settings.data.internetBlocks}
+          onSave={(internetBlocks) => api.updateSettings({ internetBlocks })}
         />
       )}
     </Page>
@@ -310,14 +308,20 @@ function EntryList({
 }
 
 function ScheduleEditor({
-  initial,
+  stored,
   onSave,
 }: {
-  initial: InternetSchedule;
+  stored: InternetSchedule;
   onSave: (s: InternetSchedule) => Promise<unknown>;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState(stored);
   const [status, setStatus] = useState<{ ok: boolean; text: string }>();
+  // Follow the stored schedule when it changes elsewhere (an import), unless you are editing.
+  const [base, setBase] = useState(stored);
+  if (!sameValue(stored, base)) {
+    if (sameValue(draft, base)) setDraft(stored);
+    setBase(stored);
+  }
   const set = (patch: Partial<InternetSchedule>) => {
     setDraft({ ...draft, ...patch });
     setStatus(undefined);

@@ -66,7 +66,8 @@ export type ChangeTopic =
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   getSettings: () => invoke<Settings>("get_settings"),
-  saveSettings: (settings: Settings) => invoke<SavedSettings>("save_settings", { settings }),
+  /** Change only these fields; the rest stay as stored. */
+  updateSettings: (patch: Partial<Settings>) => invoke<SavedSettings>("settings_update", { patch }),
 
   currentSession: () => invoke<OpenSession | null>("session_current"),
   startSession: (session: NewSession) => invoke<OpenSession>("session_start", { session }),
