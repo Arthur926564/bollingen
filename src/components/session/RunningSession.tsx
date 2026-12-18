@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { OpenSession } from "../../bindings/OpenSession";
 import type { PickUp } from "../../bindings/PickUp";
 import { pickUpLine } from "../../lib/focus";
-import { isTyping } from "../../lib/nav";
+import { forFocusedControl, isTyping } from "../../lib/nav";
 import { formatClock, liveFocusedMs, remainingMs, sameWork } from "../../lib/session";
 import { useNow } from "../../lib/useNow";
 import { ErrorNote } from "../Page";
@@ -50,9 +50,11 @@ export function RunningSession({
       (e: unknown) => setError(String((e as Error).message ?? e)),
     );
 
+  // Bound once (plan 2.7); it reads the latest state through `onKeyRef`.
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    onKeyRef.current = (e: KeyboardEvent) => {
+      if (isTyping(e.target) || forFocusedControl(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (ending) {
         if (key === "escape") setEnding(false);
@@ -67,9 +69,12 @@ export function RunningSession({
       else return;
       e.preventDefault();
     };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => onKeyRef.current(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const focusedMin = Math.floor(liveFocusedMs(open, now) / 60_000);
 
@@ -152,7 +157,14 @@ export function RunningSession({
 
       <div className="flex flex-wrap items-center justify-between gap-6">
         {ending ? (
-          <div className="flex flex-wrap items-center gap-3" role="group" aria-label="End session">
+          // Distinct keys: the rows never share button elements, so keyboard focus on
+          // Keep going never carries over to another button.
+          <div
+            key="ending"
+            className="flex flex-wrap items-center gap-3"
+            role="group"
+            aria-label="End session"
+          >
             <button
               type="button"
               className="btn btn-primary"
@@ -168,7 +180,7 @@ export function RunningSession({
             </button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-3">
+          <div key="controls" className="flex flex-wrap items-center gap-3">
             <button type="button" className="btn" onClick={() => run(controls.toggle())}>
               {paused ? "Resume" : "Pause"} <kbd>Space</kbd>
             </button>

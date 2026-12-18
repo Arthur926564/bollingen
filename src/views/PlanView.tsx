@@ -5,7 +5,7 @@ import { BlockPanel, DaySummary } from "../components/plan/BlockPanel";
 import { Timeline } from "../components/plan/Timeline";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { isTyping } from "../lib/nav";
+import { forFocusedControl, isTyping } from "../lib/nav";
 import { parseDate } from "../lib/scoreboard";
 import {
   STEP,
@@ -125,7 +125,8 @@ export function PlanView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!plan || !bounds || isTyping(e.target) || e.ctrlKey || e.metaKey) return;
+      if (!plan || !bounds || isTyping(e.target) || forFocusedControl(e) || e.ctrlKey || e.metaKey)
+        return;
       const sorted = [...drafts].sort((a, b) => a.startMin - b.startMin);
       const index = sorted.findIndex((d) => blockRef(d) === selected);
       const editable = plan.editable && sel && !(info?.locked ?? false);
