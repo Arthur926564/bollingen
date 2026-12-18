@@ -92,29 +92,97 @@ pub fn expand(domains: &[String]) -> Vec<String> {
 
 /// `hosts` without our section, current or legacy (and without the blank line we add
 /// before it).
+///
+/// A crash while the helper writes (power loss, SIGKILL) can leave a section without its END
+/// line, a partial last line, or trailing NUL bytes on some filesystems. Then only what is
+/// ours goes: block lines, a partial block line or marker, blank lines. Every other line, such
+/// as one another tool appended after an unfinished section, is kept.
 pub fn strip_section(hosts: &str) -> String {
     let markers = || std::iter::once((BEGIN, END)).chain(LEGACY);
+    let hosts = hosts.trim_end_matches('\0');
+    let complete = hosts.ends_with('\n');
+    let lines: Vec<&str> = hosts.lines().collect();
+    let is_partial = |i: usize| i + 1 == lines.len() && !complete;
     let mut out = String::with_capacity(hosts.len());
     let mut inside: Option<&str> = None;
-    for line in hosts.lines() {
-        let line_t = line.trim();
+    let mut held: Vec<(usize, &str)> = Vec::new();
+
+    for (i, line) in lines.iter().enumerate() {
+        let t = line.trim();
         if let Some(end) = inside {
-            if line_t == end {
+            if t == end {
                 inside = None;
+                held.clear();
+            } else {
+                held.push((i, line));
             }
             continue;
         }
-        if let Some((_, end)) = markers().find(|(begin, _)| line_t == *begin) {
+        if let Some((_, end)) = markers().find(|(begin, _)| t == *begin) {
+            // The blank line `render` puts before BEGIN is ours too.
+            trim_blank_tail(&mut out);
             inside = Some(end);
             continue;
         }
-        out.push_str(line);
-        out.push('\n');
+        // A BEGIN line cut short: `render` always writes a blank line before BEGIN, so a scrap
+        // after a blank line is ours; one after the user's text stays (a harmless comment).
+        let after_blank = i > 0 && lines[i - 1].trim().is_empty();
+        if is_partial(i)
+            && after_blank
+            && !t.is_empty()
+            && markers().any(|(begin, _)| begin.starts_with(t))
+        {
+            continue;
+        }
+        push_line(&mut out, line);
     }
+    if inside.is_some() {
+        for (i, line) in held {
+            let t = line.trim();
+            let ours = t.is_empty()
+                || is_block_line(t)
+                || (is_partial(i)
+                    && ("0.0.0.0 ".starts_with(t)
+                        || ":: ".starts_with(t)
+                        || markers().any(|(_, end)| end.starts_with(t))));
+            if !ours {
+                push_line(&mut out, line);
+            }
+        }
+    }
+    trim_blank_tail(&mut out);
+    out
+}
+
+fn push_line(out: &mut String, line: &str) {
+    out.push_str(line);
+    out.push('\n');
+}
+
+fn trim_blank_tail(out: &mut String) {
     while out.ends_with("\n\n") {
         out.pop();
     }
-    out
+}
+
+/// A line `render` writes for a blocked name, or the start of one.
+fn is_block_line(t: &str) -> bool {
+    t.strip_prefix("0.0.0.0 ")
+        .or_else(|| t.strip_prefix(":: "))
+        .is_some_and(|name| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        })
+}
+
+/// Bytes `old` and `new` share at the start, cut at a character boundary.
+pub fn common_prefix(old: &str, new: &str) -> usize {
+    old.char_indices()
+        .zip(new.chars())
+        .find(|((_, a), b)| a != b)
+        .map_or(old.len().min(new.len()), |((i, _), _)| i)
 }
 
 /// `hosts` with our section replaced by one blocking `domains` (already validated).
@@ -215,6 +283,51 @@ mod tests {
             assert!(!both.contains(old) && both.contains("0.0.0.0 b.com"));
             assert_eq!(render(&both, &[]), original);
         }
+    }
+
+    #[test]
+    fn a_section_without_its_end_loses_only_our_lines() {
+        let user = "127.0.0.1 localhost\n";
+        // END deleted, and another tool appended a line after the section.
+        let hosts = format!("{user}\n{BEGIN}\n0.0.0.0 a.com\n:: a.com\n192.168.1.5 nas.lan\n");
+        assert_eq!(
+            strip_section(&hosts),
+            format!("{user}192.168.1.5 nas.lan\n")
+        );
+    }
+
+    #[test]
+    fn a_write_cut_short_anywhere_leaves_only_the_users_lines() {
+        let user = "127.0.0.1 localhost\n::1 localhost\n";
+        let full = render(user, &["a.com".into(), "reddit.com".into()]);
+        // Every prefix the helper could leave (it only appends after the user's part), with and
+        // without the NUL bytes some filesystems leave after a power cut.
+        for k in user.len()..=full.len() {
+            let cut = &full[..k];
+            assert_eq!(strip_section(cut), user, "cut at {k}: {cut:?}");
+            assert_eq!(strip_section(&format!("{cut}\0\0")), user, "NULs at {k}");
+        }
+    }
+
+    #[test]
+    fn short_scraps_and_user_comments_are_kept() {
+        assert_eq!(
+            strip_section("127.0.0.1 localhost\n#"),
+            "127.0.0.1 localhost\n#\n"
+        );
+        assert_eq!(
+            strip_section("# my hosts\n0.0.0.0 ads.example\n"),
+            "# my hosts\n0.0.0.0 ads.example\n",
+            "a user's own block lines outside our section stay"
+        );
+    }
+
+    #[test]
+    fn common_prefix_stops_where_the_texts_differ() {
+        assert_eq!(common_prefix("abcd", "abxy"), 2);
+        assert_eq!(common_prefix("ab", "abcd"), 2);
+        assert_eq!(common_prefix("abcd", "ab"), 2);
+        assert_eq!(common_prefix("é1", "é2"), 2, "a character boundary");
     }
 
     #[test]
