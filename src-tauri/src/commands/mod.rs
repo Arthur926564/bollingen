@@ -1,9 +1,6 @@
 //! IPC surface. Commands translate arguments and call into `bollingen-core`; no logic here.
 
 use serde::Serialize;
-use tauri::AppHandle;
-
-use crate::{events, tray};
 
 mod blocking;
 mod data;
@@ -35,13 +32,6 @@ impl From<bollingen_core::Error> for CommandError {
 }
 
 pub type CommandResult<T> = Result<T, CommandError>;
-
-/// After a write: the tray and other views must catch up.
-fn touched(app: &AppHandle, topic: &str) {
-    events::changed(app, topic);
-    tray::refresh(app);
-    crate::mini::sync(app);
-}
 
 fn io_err(e: impl std::fmt::Display) -> CommandError {
     bollingen_core::Error::invalid(e.to_string()).into()

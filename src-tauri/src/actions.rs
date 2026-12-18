@@ -3,8 +3,9 @@
 use bollingen_core::sessions;
 use tauri::{AppHandle, Manager};
 
+use crate::events::{self, Topic, WindowRequest};
 use crate::state::{now_ms, tz, AppState};
-use crate::{events, tray};
+use crate::tray;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -51,26 +52,31 @@ pub fn run(app: &AppHandle, action: Action) {
         Action::Toggle => {
             let has_open = matches!(sessions::current(&state.db(), now), Ok(Some(_)));
             if has_open {
-                if let Err(e) = sessions::toggle_pause(&mut state.db(), now) {
+                let paused = state.write(app, &[Topic::Sessions], |db| {
+                    sessions::toggle_pause(db, now)
+                });
+                if let Err(e) = paused {
                     crate::log::error(&format!("toggle failed: {e}"));
                 }
             } else {
                 show_window(app);
-                events::changed(app, "focus-start");
+                events::request(app, WindowRequest::FocusStart);
             }
         }
         Action::Mini => {
             crate::mini::toggle(app);
+            // Its row reads Show or Hide mini window.
+            tray::refresh(app);
         }
         Action::Distraction => {
-            if let Err(e) = sessions::record_distraction(&mut state.db(), "", now, &tz()) {
+            let recorded = state.write(app, &[Topic::Sessions], |db| {
+                sessions::record_distraction(db, "", now, &tz())
+            });
+            if let Err(e) = recorded {
                 crate::log::error(&format!("distraction failed: {e}"));
             }
         }
     }
-    events::changed(app, "sessions");
-    tray::refresh(app);
-    crate::mini::sync(app);
 }
 
 #[cfg(test)]

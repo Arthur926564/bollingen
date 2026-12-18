@@ -1,6 +1,7 @@
 //! Blocking: its status, the site helper, the blocklist.
 
-use super::{touched, CommandError, CommandResult};
+use super::{CommandError, CommandResult};
+use crate::events::Topic;
 use crate::state::{now_ms, AppState};
 use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -85,9 +86,9 @@ pub fn blocklist_add(
     kind: EntryKind,
     value: String,
 ) -> CommandResult<BlockEntry> {
-    let entry = blocking::add(&mut state.db(), kind, &value, now_ms())?;
-    touched(&app, "blocking");
-    Ok(entry)
+    Ok(state.write(&app, &[Topic::Blocking], |db| {
+        blocking::add(db, kind, &value, now_ms())
+    })?)
 }
 
 #[tauri::command]
@@ -97,8 +98,9 @@ pub fn blocklist_set_enabled(
     id: String,
     enabled: bool,
 ) -> CommandResult<()> {
-    blocking::set_enabled(&mut state.db(), &id, enabled, now_ms())?;
-    touched(&app, "blocking");
+    state.write(&app, &[Topic::Blocking], |db| {
+        blocking::set_enabled(db, &id, enabled, now_ms())
+    })?;
     Ok(())
 }
 
@@ -108,7 +110,8 @@ pub fn blocklist_remove(
     state: State<'_, AppState>,
     id: String,
 ) -> CommandResult<()> {
-    blocking::remove(&mut state.db(), &id, now_ms())?;
-    touched(&app, "blocking");
+    state.write(&app, &[Topic::Blocking], |db| {
+        blocking::remove(db, &id, now_ms())
+    })?;
     Ok(())
 }

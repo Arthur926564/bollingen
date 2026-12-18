@@ -325,6 +325,7 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
+ "ts-rs",
  "zbus 5.19.0",
 ]
 

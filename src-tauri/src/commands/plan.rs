@@ -1,6 +1,7 @@
 //! The planner, imported timetables and weekly repeats.
 
-use super::{touched, CommandResult};
+use super::CommandResult;
+use crate::events::Topic;
 use crate::state::{now_ms, tz, AppState};
 use bollingen_core::calendar;
 use bollingen_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
@@ -31,16 +32,17 @@ pub fn plan_save(
     date: String,
     blocks: Vec<Draft>,
 ) -> CommandResult<()> {
-    planner::save(&mut state.db(), &date, blocks, now_ms(), &tz())?;
-    touched(&app, "plan");
+    state.write(&app, &[Topic::Plan], |db| {
+        planner::save(db, &date, blocks, now_ms(), &tz())
+    })?;
     Ok(())
 }
 
 #[tauri::command]
 pub fn plan_replan(app: AppHandle, state: State<'_, AppState>) -> CommandResult<i64> {
-    let number = planner::replan(&mut state.db(), now_ms(), &tz())?;
-    touched(&app, "plan");
-    Ok(number)
+    Ok(state.write(&app, &[Topic::Plan], |db| {
+        planner::replan(db, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
@@ -49,9 +51,9 @@ pub fn plan_start_block(
     state: State<'_, AppState>,
     block_id: String,
 ) -> CommandResult<OpenSession> {
-    let open = planner::start_block(&mut state.db(), &block_id, now_ms(), &tz())?;
-    touched(&app, "sessions");
-    Ok(open)
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        planner::start_block(db, &block_id, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
@@ -61,8 +63,9 @@ pub fn plan_add_block(
     date: String,
     block: Draft,
 ) -> CommandResult<()> {
-    planner::add_block(&mut state.db(), &date, block, now_ms(), &tz())?;
-    touched(&app, "plan");
+    state.write(&app, &[Topic::Plan], |db| {
+        planner::add_block(db, &date, block, now_ms(), &tz())
+    })?;
     Ok(())
 }
 
@@ -73,8 +76,9 @@ pub fn plan_remove_block(
     date: String,
     block_id: String,
 ) -> CommandResult<()> {
-    planner::remove_block(&mut state.db(), &date, &block_id, now_ms(), &tz())?;
-    touched(&app, "plan");
+    state.write(&app, &[Topic::Plan], |db| {
+        planner::remove_block(db, &date, &block_id, now_ms(), &tz())
+    })?;
     Ok(())
 }
 
@@ -115,15 +119,9 @@ pub fn calendar_import(
 ) -> CommandResult<calendar::ImportResult> {
     let settings = settings::load(state.db().conn())?;
     let file = calendar::parse_file(&settings, &content, now_ms(), &tz())?;
-    let result = calendar::import_parsed(
-        &mut state.db(),
-        file,
-        &file_name,
-        calendar_id.as_deref(),
-        now_ms(),
-    )?;
-    touched(&app, "plan");
-    Ok(result)
+    Ok(state.write(&app, &[Topic::Plan], |db| {
+        calendar::import_parsed(db, file, &file_name, calendar_id.as_deref(), now_ms())
+    })?)
 }
 
 #[tauri::command]
@@ -132,8 +130,9 @@ pub fn calendar_remove(
     state: State<'_, AppState>,
     id: String,
 ) -> CommandResult<()> {
-    calendar::remove(&mut state.db(), &id, now_ms(), &tz())?;
-    touched(&app, "plan");
+    state.write(&app, &[Topic::Plan], |db| {
+        calendar::remove(db, &id, now_ms(), &tz())
+    })?;
     Ok(())
 }
 
@@ -150,9 +149,9 @@ pub fn recurring_create(
     block_id: String,
     repeat: Repeat,
 ) -> CommandResult<RecurringChange> {
-    let change = recurring::create(&mut state.db(), &date, &block_id, repeat, now_ms(), &tz())?;
-    touched(&app, "plan");
-    Ok(change)
+    Ok(state.write(&app, &[Topic::Plan], |db| {
+        recurring::create(db, &date, &block_id, repeat, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
@@ -164,17 +163,9 @@ pub fn recurring_update(
     block_id: String,
     repeat: Repeat,
 ) -> CommandResult<RecurringChange> {
-    let change = recurring::update(
-        &mut state.db(),
-        &id,
-        &date,
-        &block_id,
-        repeat,
-        now_ms(),
-        &tz(),
-    )?;
-    touched(&app, "plan");
-    Ok(change)
+    Ok(state.write(&app, &[Topic::Plan], |db| {
+        recurring::update(db, &id, &date, &block_id, repeat, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
@@ -184,7 +175,7 @@ pub fn recurring_stop(
     id: String,
     from: String,
 ) -> CommandResult<RecurringChange> {
-    let change = recurring::stop(&mut state.db(), &id, &from, now_ms(), &tz())?;
-    touched(&app, "plan");
-    Ok(change)
+    Ok(state.write(&app, &[Topic::Plan], |db| {
+        recurring::stop(db, &id, &from, now_ms(), &tz())
+    })?)
 }

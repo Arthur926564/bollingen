@@ -7,7 +7,7 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
 use crate::actions::{self, Action};
-use crate::events;
+use crate::events::{self, WindowRequest};
 use crate::state::{now_ms, AppState};
 
 const ID: &str = "main";
@@ -137,7 +137,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "end" => {
                 // Ending needs the log form, so it happens in the window.
                 actions::show_window(app);
-                events::changed(app, "focus-end");
+                events::request(app, WindowRequest::FocusEnd);
             }
             "quit" => app.exit(0),
             _ => {}

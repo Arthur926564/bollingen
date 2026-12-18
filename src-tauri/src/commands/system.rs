@@ -1,8 +1,9 @@
 //! The app itself: its info, settings, windows, start at login, new versions.
 
 use super::{io_err, CommandResult};
+use crate::events::Topic;
 use crate::state::{now_ms, AppState};
-use crate::{events, hotkeys, releases};
+use crate::{hotkeys, releases};
 use bollingen_core::settings::{self, Settings};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -48,9 +49,10 @@ pub fn settings_update(
     state: State<'_, AppState>,
     patch: serde_json::Map<String, serde_json::Value>,
 ) -> CommandResult<SavedSettings> {
-    let saved = settings::update(&mut state.db(), &patch, now_ms())?;
+    let saved = state.write(&app, &[Topic::Settings], |db| {
+        settings::update(db, &patch, now_ms())
+    })?;
     let hotkey_errors = hotkeys::apply(&app, &saved);
-    events::changed(&app, "settings");
     Ok(SavedSettings {
         settings: saved,
         hotkey_errors,
@@ -59,9 +61,7 @@ pub fn settings_update(
 
 #[tauri::command]
 pub fn mini_toggle(app: AppHandle) -> bool {
-    let shown = crate::mini::toggle(&app);
-    events::changed(&app, "mini");
-    shown
+    crate::mini::toggle(&app)
 }
 
 #[tauri::command]

@@ -9,8 +9,9 @@ use bollingen_core::settings::{self, Settings};
 use bollingen_core::shutdown;
 use tauri::{AppHandle, Manager};
 
+use crate::events::{self, Topic};
 use crate::state::{now_ms, tz, AppState};
-use crate::{events, tray};
+use crate::tray;
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -61,7 +62,7 @@ pub fn step(app: &AppHandle) {
 /// Session heartbeat, interruption, and the notice when the planned time is up.
 fn upkeep(app: &AppHandle) -> Option<Tick> {
     let state = app.state::<AppState>();
-    let tick = match sessions::tick(&mut state.db(), now_ms()) {
+    let tick = match state.upkeep(|db| sessions::tick(db, now_ms())) {
         Ok(t) => t,
         Err(e) => {
             crate::log::error(&format!("tick failed: {e}"));
@@ -134,7 +135,7 @@ fn show(app: &AppHandle, tick: Option<&Tick>, s: Option<&Settings>) {
         return;
     };
     if tick.interrupted || tick.target_reached {
-        events::changed(app, "sessions");
+        events::changed(app, &[Topic::Sessions]);
     }
     // Also when the tray still shows a session that has ended: a refresh from a command can
     // be overtaken by one of ours with the session read before the end (plan review).

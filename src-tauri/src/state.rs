@@ -9,6 +9,7 @@ use bollingen_core::settings::{self, Settings};
 
 use crate::blocker::Engine;
 use crate::desktop::Desktop;
+use crate::events::{self, Topic};
 use crate::mini::Mini;
 use tauri::{AppHandle, Manager};
 
@@ -100,11 +101,49 @@ impl AppState {
         self.blocker.lock().unwrap_or_else(|p| p.into_inner())
     }
 
-    pub fn db(&self) -> MutexGuard<'_, Db> {
+    /// The database, to read. Writing needs `&mut Db`, which only `write` and `upkeep` give.
+    pub fn db(&self) -> Reader<'_> {
+        Reader(self.lock())
+    }
+
+    /// Runs `f` on the database, then, if it succeeded, tells the pages what changed and
+    /// brings the tray and the mini window up to date (plan 3.2).
+    pub fn write<T, E>(
+        &self,
+        app: &AppHandle,
+        topics: &[Topic],
+        f: impl FnOnce(&mut Db) -> Result<T, E>,
+    ) -> Result<T, E> {
+        // The lock is released before the tray and the mini window read.
+        let out = f(&mut self.lock())?;
+        events::changed(app, topics);
+        crate::tray::refresh(app);
+        crate::mini::sync(app);
+        Ok(out)
+    }
+
+    /// A write that tells nobody: the ticker's heartbeat, which emits what the tick decides
+    /// and refreshes the tray from what it read (D41), and the first-run setup, before any
+    /// page exists.
+    pub fn upkeep<T>(&self, f: impl FnOnce(&mut Db) -> T) -> T {
+        f(&mut self.lock())
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Db> {
         // Writes are transactional, so a panic elsewhere cannot leave the DB half-written.
         self.db
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+/// The database behind `AppState::db`: derefs to `&Db` only.
+pub struct Reader<'a>(MutexGuard<'a, Db>);
+
+impl std::ops::Deref for Reader<'_> {
+    type Target = Db;
+    fn deref(&self) -> &Db {
+        &self.0
     }
 }
 

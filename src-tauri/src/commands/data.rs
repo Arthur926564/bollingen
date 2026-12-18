@@ -1,9 +1,9 @@
 //! Export and import.
 
 use super::{io_err, CommandResult};
+use crate::events::Topic;
 use crate::export::{export_dirs, first_permitted, private, stamp};
 use crate::state::{now_ms, AppState};
-use crate::{events, tray};
 use bollingen_core::transfer;
 use serde::Serialize;
 use std::path::Path;
@@ -74,27 +74,15 @@ pub fn data_import_json(
             "before-import-{}.db",
             chrono::Local::now().format("%Y-%m-%d-%H%M%S-%3f")
         ));
-    let done = {
-        let mut db = state.db();
-        transfer::backup(&db, &backup)?;
-        transfer::import_json(&mut db, &doc, now_ms())?
-    };
+    // Everything may have changed.
+    let done = state.write(&app, Topic::ALL, |db| {
+        transfer::backup(db, &backup)?;
+        transfer::import_json(db, &doc, now_ms())
+    })?;
     if let Some(dir) = backup.parent() {
         // Housekeeping: never fail an import that worked.
         let _ = bollingen_core::db::prune_backups(dir, "before-import-", &backup);
     }
-    for topic in [
-        "sessions",
-        "settings",
-        "scoreboard",
-        "plan",
-        "shutdown",
-        "review",
-        "blocking",
-    ] {
-        events::changed(&app, topic);
-    }
-    tray::refresh(&app);
     Ok(Imported {
         rows: done.rows,
         backup: backup.display().to_string(),

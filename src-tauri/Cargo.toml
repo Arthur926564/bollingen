@@ -22,6 +22,7 @@ tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
+ts-rs = "12.0.1"
 
 # The blocking helper, SIGTERM and the StatusNotifier check exist on Linux only (D32).
 [target.'cfg(target_os = "linux")'.dependencies]

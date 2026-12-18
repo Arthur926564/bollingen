@@ -1,6 +1,7 @@
 //! Sessions, distractions, the start form's context, the scoreboard, goals and targets.
 
-use super::{touched, CommandResult};
+use super::CommandResult;
+use crate::events::Topic;
 use crate::state::{now_ms, tz, AppState};
 use bollingen_core::focus::{self, FocusContext};
 use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
@@ -18,23 +19,21 @@ pub fn session_start(
     state: State<'_, AppState>,
     session: NewSession,
 ) -> CommandResult<OpenSession> {
-    let open = sessions::start(&mut state.db(), session, now_ms(), &tz())?;
-    touched(&app, "sessions");
-    Ok(open)
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        sessions::start(db, session, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
 pub fn session_pause(app: AppHandle, state: State<'_, AppState>) -> CommandResult<OpenSession> {
-    let open = sessions::pause(&mut state.db(), now_ms())?;
-    touched(&app, "sessions");
-    Ok(open)
+    Ok(state.write(&app, &[Topic::Sessions], |db| sessions::pause(db, now_ms()))?)
 }
 
 #[tauri::command]
 pub fn session_resume(app: AppHandle, state: State<'_, AppState>) -> CommandResult<OpenSession> {
-    let open = sessions::resume(&mut state.db(), now_ms())?;
-    touched(&app, "sessions");
-    Ok(open)
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        sessions::resume(db, now_ms())
+    })?)
 }
 
 #[tauri::command]
@@ -43,9 +42,9 @@ pub fn session_end(
     state: State<'_, AppState>,
     abandoned: bool,
 ) -> CommandResult<EndedSession> {
-    let ended = sessions::end(&mut state.db(), abandoned, now_ms())?;
-    touched(&app, "sessions");
-    Ok(ended)
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        sessions::end(db, abandoned, now_ms())
+    })?)
 }
 
 #[tauri::command]
@@ -55,9 +54,9 @@ pub fn session_log(
     id: String,
     entry: SessionLog,
 ) -> CommandResult<Session> {
-    let session = sessions::log(&mut state.db(), &id, entry, now_ms())?;
-    touched(&app, "sessions");
-    Ok(session)
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        sessions::log(db, &id, entry, now_ms())
+    })?)
 }
 
 #[tauri::command]
@@ -72,8 +71,9 @@ pub fn session_recent(state: State<'_, AppState>, limit: i64) -> CommandResult<V
 
 #[tauri::command]
 pub fn session_delete(app: AppHandle, state: State<'_, AppState>, id: String) -> CommandResult<()> {
-    sessions::delete(&mut state.db(), &id, now_ms())?;
-    touched(&app, "sessions");
+    state.write(&app, &[Topic::Sessions], |db| {
+        sessions::delete(db, &id, now_ms())
+    })?;
     Ok(())
 }
 
@@ -83,8 +83,9 @@ pub fn distraction_record(
     state: State<'_, AppState>,
     note: String,
 ) -> CommandResult<()> {
-    sessions::record_distraction(&mut state.db(), &note, now_ms(), &tz())?;
-    touched(&app, "sessions");
+    state.write(&app, &[Topic::Sessions], |db| {
+        sessions::record_distraction(db, &note, now_ms(), &tz())
+    })?;
     Ok(())
 }
 
@@ -95,8 +96,9 @@ pub fn session_pause_note(
     session_id: String,
     text: String,
 ) -> CommandResult<()> {
-    sessions::note_where_stopped(&mut state.db(), &session_id, &text, now_ms())?;
-    touched(&app, "sessions");
+    state.write(&app, &[Topic::Sessions], |db| {
+        sessions::note_where_stopped(db, &session_id, &text, now_ms())
+    })?;
     Ok(())
 }
 
@@ -116,9 +118,9 @@ pub fn goal_set(
     state: State<'_, AppState>,
     statement: String,
 ) -> CommandResult<Goal> {
-    let goal = scoreboard::set_goal(&mut state.db(), &statement, now_ms(), &tz())?;
-    touched(&app, "scoreboard");
-    Ok(goal)
+    Ok(state.write(&app, &[Topic::Scoreboard], |db| {
+        scoreboard::set_goal(db, &statement, now_ms(), &tz())
+    })?)
 }
 
 #[tauri::command]
@@ -140,7 +142,7 @@ pub fn target_set(
                 .map_err(|_| bollingen_core::Error::invalid("Invalid date."))
         })
         .transpose()?;
-    let target = scoreboard::set_target(&mut state.db(), minutes, week_of, now_ms(), &tz())?;
-    touched(&app, "scoreboard");
-    Ok(target)
+    Ok(state.write(&app, &[Topic::Scoreboard], |db| {
+        scoreboard::set_target(db, minutes, week_of, now_ms(), &tz())
+    })?)
 }

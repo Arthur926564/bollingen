@@ -29,6 +29,8 @@ import type { Settings } from "../bindings/Settings";
 import type { Recurring } from "../bindings/Recurring";
 import type { Desktop } from "./desktop";
 import type { RecurringChange } from "../bindings/RecurringChange";
+import type { Topic } from "../bindings/Topic";
+import type { WindowRequest } from "../bindings/WindowRequest";
 import type { Repeat } from "../bindings/Repeat";
 
 export interface AppInfo {
@@ -49,19 +51,6 @@ export interface SavedSettings {
   settings: Settings;
   hotkeyErrors: string[];
 }
-
-/** Topics the backend emits after writes, plus UI requests coming from the tray or CLI. */
-export type ChangeTopic =
-  | "sessions"
-  | "settings"
-  | "scoreboard"
-  | "plan"
-  | "shutdown"
-  | "review"
-  | "blocking"
-  | "mini"
-  | "focus-start"
-  | "focus-end";
 
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
@@ -151,9 +140,14 @@ export const api = {
   autostart: () => invoke<Autostart>("autostart_get"),
   setAutostart: (enabled: boolean) => invoke<Autostart>("autostart_set", { enabled }),
 
-  /** Subscribe to backend changes; returns an unsubscribe function. */
-  onChanged(handler: (topic: ChangeTopic) => void): () => void {
-    const pending = listen<ChangeTopic>("changed", (e) => handler(e.payload));
+  /** Subscribe to what the backend changed; returns an unsubscribe function. */
+  onChanged(handler: (topic: Topic) => void): () => void {
+    const pending = listen<Topic>("changed", (e) => handler(e.payload));
+    return () => void pending.then((stop) => stop());
+  },
+  /** Subscribe to what the tray, a hotkey or the command line asks the window to do. */
+  onRequest(handler: (request: WindowRequest) => void): () => void {
+    const pending = listen<WindowRequest>("request", (e) => handler(e.payload));
     return () => void pending.then((stop) => stop());
   },
 };
