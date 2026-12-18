@@ -734,13 +734,15 @@ Phase 3 of `docs/review/a-plus-plan.md`; the working plan, reviewed before start
   the `generate_handler!` list and a ts-rs `Commands` type: each command's arguments and
   result. `src/lib/ipc.ts`'s `call` takes a command name and checks its arguments and result
   against that type, so renaming an argument in Rust fails `tsc`; a type test pins it. The
-  generator refuses what it can't describe (a private, generic or cfg-gated command, or
-  `rename_all`). Errors carry an `ErrorKind` (ten kinds, exported), so the page tells "refused"
+  generator refuses what it can't describe (a private, generic or cfg-gated command,
+  `rename_all`, or a command outside the top level of a module file). Errors carry an `ErrorKind` (ten kinds, exported), so the page tells "refused"
   from "the database failed" without reading the message.
-- **A write says what it changed.** The shell's database handle is a `Reader` (reads only);
-  writing goes through `AppState::write(app, &[Topic], f)`, which then emits those topics and
-  refreshes the tray and the mini window. Topics are an exported enum, so a page subscribes to
-  `Topic.Plan`, not a string. Requests to a window (`WindowRequest`) have their own event.
+- **A write says what it changed.** The shell's database handle is a `Reader`: it gives no
+  `&mut Db`, so no transaction, and every core function that writes takes one. (Raw SQL on
+  its `&Connection` could still write; none does.) Writing goes through
+  `AppState::write(app, &[Topic], f)`, which then emits those topics and refreshes the tray
+  and the mini window. Topics are an exported type, so `tsc` refuses a page that subscribes to
+  a topic that doesn't exist. Requests to a window (`WindowRequest`) have their own event.
 - **Reads are reads.** Loading the plan, the shutdown checklist or the review no longer fills
   in today's copies of repeating blocks or the default checklist: each has a `prepare` the
   command calls first, through the same write path. A test opens the database with
@@ -755,12 +757,14 @@ Phase 3 of `docs/review/a-plus-plan.md`; the working plan, reviewed before start
   the tray and the page show) are checked against one file of cases,
   `testdata/shared-rules.json`, by Rust and by Vitest.
 - **Soft delete checked.** A test parses core's sources with `syn` and fails on a statement
-  that reads a table without `deleted_at IS NULL`; the repository's own and the export's are
-  allowed by name.
-- **Core does no platform I/O.** Listing processes moved to the shell
+  that reads a table without `deleted_at IS NULL` for it (qualified by its alias when the
+  statement names more than one table); the repository's own and the export's are allowed
+  by name.
+- **Core reads no clock, environment or process list.** Listing processes moved to the shell
   (`blocker/running.rs`); `Db::open` takes `now` (backup names keep their seconds format, so
   pruning still sorts them). `crates/core/clippy.toml` forbids the clock, the environment
-  and listing folders; pruning backups says why it may.
+  and listing folders; pruning backups says why it may. Core still writes its own files:
+  the database, its backups and exports.
 - **Smaller files.** `commands.rs` (817 lines) is a folder of six modules; the export helpers
   and the releases opener have their own files; the mini window's and the enabling flag's
   statics live in `AppState` (the log file and the fake clock stay global, each with a
