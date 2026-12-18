@@ -11,6 +11,9 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# The IPC contract (build.rs): already built for Tauri's own macros.
+quote = "1"
+syn = { version = "2", features = ["full"] }
 
 [dependencies]
 chrono = "0.4.45"

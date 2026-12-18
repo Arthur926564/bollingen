@@ -76,3 +76,5 @@ pub fn review_save(
         review::save(db, input, complete, now_ms(), &tz())
     })?)
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_review.rs"));

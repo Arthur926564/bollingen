@@ -36,3 +36,5 @@ pub type CommandResult<T> = Result<T, CommandError>;
 fn io_err(e: impl std::fmt::Display) -> CommandError {
     bollingen_core::Error::invalid(e.to_string()).into()
 }
+
+include!(concat!(env!("OUT_DIR"), "/commands.rs"));

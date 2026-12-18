@@ -179,3 +179,5 @@ pub fn recurring_stop(
         recurring::stop(db, &id, &from, now_ms(), &tz())
     })?)
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_plan.rs"));

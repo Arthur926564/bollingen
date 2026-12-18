@@ -115,3 +115,5 @@ pub fn blocklist_remove(
     })?;
     Ok(())
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_blocking.rs"));

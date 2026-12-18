@@ -5,12 +5,14 @@ use crate::events::Topic;
 use crate::state::{now_ms, AppState};
 use crate::{hotkeys, releases};
 use bollingen_core::settings::{self, Settings};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, State};
+use ts_rs::TS;
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct AppInfo {
     version: &'static str,
     data_dir: String,
@@ -33,12 +35,40 @@ pub fn get_settings(state: State<'_, AppState>) -> CommandResult<Settings> {
     Ok(settings::load(state.db().conn())?)
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct SavedSettings {
     settings: Settings,
     /// Shortcuts the system refused, e.g. because another app holds them.
     hotkey_errors: Vec<String>,
+}
+
+/// Some of the settings, by their camelCase names: what `settings_update` changes.
+#[derive(Deserialize)]
+pub struct SettingsPatch(serde_json::Map<String, serde_json::Value>);
+
+/// `Partial<Settings>` in TypeScript. Written by hand: ts-rs's `#[ts(type)]` would name it but
+/// not import `Settings`, which `visit_generics` does here (it is how fields' types are
+/// imported).
+impl TS for SettingsPatch {
+    type WithoutGenerics = Self;
+    type OptionInnerType = Self;
+
+    fn name(cfg: &ts_rs::Config) -> String {
+        format!("Partial<{}>", Settings::name(cfg))
+    }
+
+    fn inline(cfg: &ts_rs::Config) -> String {
+        Self::name(cfg)
+    }
+
+    fn visit_generics(v: &mut impl ts_rs::TypeVisitor)
+    where
+        Self: 'static,
+    {
+        v.visit::<Settings>();
+    }
 }
 
 /// Change only the fields in `patch` (plan 2.10): screens never write back a copy of the
@@ -47,10 +77,10 @@ pub struct SavedSettings {
 pub fn settings_update(
     app: AppHandle,
     state: State<'_, AppState>,
-    patch: serde_json::Map<String, serde_json::Value>,
+    patch: SettingsPatch,
 ) -> CommandResult<SavedSettings> {
     let saved = state.write(&app, &[Topic::Settings], |db| {
-        settings::update(db, &patch, now_ms())
+        settings::update(db, &patch.0, now_ms())
     })?;
     let hotkey_errors = hotkeys::apply(&app, &saved);
     Ok(SavedSettings {
@@ -76,8 +106,9 @@ pub fn show_main(app: AppHandle) {
     crate::mini::set_main_focused(&app, true);
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct Autostart {
     enabled: bool,
     path: String,
@@ -127,3 +158,5 @@ pub fn open_releases() -> CommandResult<()> {
     };
     releases::open(program).map_err(io_err)
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_system.rs"));

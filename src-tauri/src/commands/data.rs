@@ -8,6 +8,7 @@ use bollingen_core::transfer;
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, State};
+use ts_rs::TS;
 
 // Off the main thread: it reads or writes files, or every row (plan 2.1).
 #[tauri::command(async)]
@@ -46,8 +47,9 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
     Ok(dir.display().to_string())
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct Imported {
     rows: usize,
     backup: String,
@@ -89,3 +91,5 @@ pub fn data_import_json(
         notes: done.notes,
     })
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_data.rs"));

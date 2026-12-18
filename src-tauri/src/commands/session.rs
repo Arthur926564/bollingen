@@ -146,3 +146,5 @@ pub fn target_set(
         scoreboard::set_target(db, minutes, week_of, now_ms(), &tz())
     })?)
 }
+
+include!(concat!(env!("OUT_DIR"), "/contract_session.rs"));
