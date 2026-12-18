@@ -68,13 +68,16 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.quit();
   }
 
-  // Later that night: still calm. The reminder is not repeated after the shutdown.
-  const before = notes.read().length;
+  // Later that night: still calm. The shutdown reminder is not repeated after the shutdown.
+  // (Only that one: on a Friday, the review day, a restart may repeat the review reminder.)
+  const shutdownReminders = () =>
+    notes.read().filter((n) => n.summary === "Time to shut down").length;
+  const before = shutdownReminders();
   app = await launch({ dataDir, env: fake(at(0, 23)) });
   try {
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
     await sleep(1500);
-    assert.equal(notes.read().length, before, "no reminder after shutdown");
+    assert.equal(shutdownReminders(), before, "no reminder after shutdown");
     // The explicit way out.
     await app.clickButton("Reopen the workday");
     await app.clickButton("Reopen workday");

@@ -4,9 +4,14 @@ use std::path::Path;
 
 use serde_json::{json, Map, Value};
 
+use rusqlite::Connection;
+
+use crate::blocking::{self, BlockEntry};
 use crate::db::Db;
-use crate::repo::bulk;
-use crate::{Error, Result};
+use crate::repo::{self, bulk};
+use crate::review::{WeeklyReview, PLAN_MAX_CHARS};
+use crate::sessions::{clock, Pause, Session, NEXT_STEP_MAX_CHARS};
+use crate::{settings, Error, Result};
 
 pub const FORMAT: &str = "bollingen-export";
 /// What exports said under the app's earlier names (Deep Work, D26; Cloister, D33); they
@@ -40,8 +45,16 @@ pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
     }))
 }
 
-/// Replace all data with an export. Returns the number of rows imported.
-pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
+/// What an import did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Imported {
+    pub rows: usize,
+    /// What was changed to fit the app's rules, one line each (blocklist entries switched off).
+    pub notes: Vec<String>,
+}
+
+/// Replace all data with an export.
+pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
     let format = doc.get("format").and_then(Value::as_str);
     if !format.is_some_and(|f| f == FORMAT || LEGACY_FORMATS.contains(&f)) {
         return Err(Error::invalid("This is not a Bollingen export file."));
@@ -61,7 +74,83 @@ pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
         .and_then(Value::as_object)
         .ok_or_else(|| Error::invalid("The export file has no tables."))?;
     // Older exports load into the current schema; columns they lack take their defaults.
-    db.transaction(|conn| bulk::replace_all(conn, tables))
+    db.transaction(|conn| {
+        let rows = bulk::replace_all(conn, tables)?;
+        validate(conn)?;
+        let notes = blocking::settle_imported(conn, now)?;
+        Ok(Imported { rows, notes })
+    })
+}
+
+/// Hold what was just loaded to the rules the app itself keeps, so a crafted or damaged file
+/// can't install a blocklist entry in a form the app never writes, or numbers it would never
+/// write. The tables' own constraints already ran; this is the rest. Only live rows: deleted
+/// ones are inert. An error rolls the whole import back. Entries that are well formed but not
+/// allowed on (a protected program, too many sites) are switched off afterwards instead.
+fn validate(conn: &Connection) -> Result<()> {
+    let refuse =
+        |what: String, why: String| Error::invalid(format!("Import refused: {what}: {why}"));
+    for e in repo::find::<BlockEntry>(conn, "1", &[])? {
+        if e.kind == blocking::EntryKind::App && blocking::protected(&e.value).is_some() {
+            continue;
+        }
+        let ok = blocking::normalize(e.kind, &e.value);
+        if ok.as_deref().ok() != Some(e.value.as_str()) {
+            let why = ok
+                .err()
+                .map_or("not in the form the app writes".into(), |e| e.to_string());
+            return Err(refuse(format!("blocklist entry \"{}\"", e.value), why));
+        }
+    }
+    settings::load(conn)
+        .and_then(|s| s.validate())
+        .map_err(|e| refuse("settings".into(), e.to_string()))?;
+    let long = |s: &str, max: usize| s.chars().count() > max;
+    for s in repo::find::<Session>(conn, "1", &[])? {
+        let name = || format!("session \"{}\" ({})", s.intention, s.local_date);
+        let span = s
+            .ended_at
+            .map(|end| clock::loggable_minutes(s.started_at, end));
+        let why = if !(1..=720).contains(&s.planned_minutes) {
+            Some("its planned length is not 1 to 720 minutes")
+        } else if s.ended_at.is_some_and(|end| end < s.started_at) {
+            Some("it ends before it starts")
+        } else if s
+            .logged_minutes
+            .is_some_and(|m| m < 0 || span.is_some_and(|max| m > max))
+        {
+            Some("it counts more minutes than it lasted")
+        } else if s.quality.is_some_and(|q| !(1..=5).contains(&q)) {
+            Some("its rating is not 1 to 5")
+        } else if s.focused_ms.is_some_and(|f| f < 0) {
+            Some("its timer is negative")
+        } else if long(&s.next_step, NEXT_STEP_MAX_CHARS) {
+            Some("its next step is too long")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            return Err(refuse(name(), why.into()));
+        }
+    }
+    for p in repo::find::<Pause>(conn, "1", &[])? {
+        if p.resumed_at.is_some_and(|r| r < p.paused_at) || long(&p.next_step, NEXT_STEP_MAX_CHARS)
+        {
+            return Err(refuse(
+                format!("pause {}", p.meta.id),
+                "it is malformed".into(),
+            ));
+        }
+    }
+    for r in repo::find::<WeeklyReview>(conn, "1", &[])? {
+        if long(&r.plan_if, PLAN_MAX_CHARS) || long(&r.plan_then, PLAN_MAX_CHARS) {
+            return Err(refuse(
+                format!("the review of {}", r.week_start),
+                "its plan is too long".into(),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// A consistent copy of the whole database at `path` (SQLite `VACUUM INTO`).
@@ -71,6 +160,7 @@ pub fn backup(db: &Db, path: &Path) -> Result<()> {
     }
     db.conn()
         .execute("VACUUM INTO ?1", [path.display().to_string()])?;
+    crate::db::make_private(path).map_err(|e| Error::invalid(e.to_string()))?;
     Ok(())
 }
 
@@ -250,8 +340,8 @@ mod tests {
         let mut fresh = Db::open_in_memory().unwrap();
         // The fresh database already has rows of its own (defaults) that must disappear.
         shutdown::state(&mut fresh, T, &Utc).unwrap();
-        let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap()).unwrap();
-        assert!(n > 15);
+        let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap(), T).unwrap();
+        assert!(n.rows > 15 && n.notes.is_empty());
         assert_eq!(export_json(&fresh, 1).unwrap(), first);
         // And the app still works on the imported data.
         assert_eq!(settings::load(fresh.conn()).unwrap().day_start_hour, 5);
@@ -273,7 +363,7 @@ mod tests {
             old["format"] = json!(format!("{name}-export"));
             old["app"] = json!(format!("{name} 0.1.0"));
             let mut fresh = Db::open_in_memory().unwrap();
-            import_json(&mut fresh, &old).unwrap();
+            import_json(&mut fresh, &old, T).unwrap();
             assert_eq!(
                 export_json(&fresh, 1).unwrap(),
                 export_json(&db, 1).unwrap()
@@ -300,9 +390,107 @@ mod tests {
             unknown,
             broken,
         ] {
-            assert!(import_json(&mut target, &doc).is_err());
+            assert!(import_json(&mut target, &doc, T).is_err());
         }
         assert_eq!(export_json(&target, 1).unwrap(), before, "rolled back");
+    }
+
+    #[test]
+    fn content_the_app_would_never_write_is_refused_and_changes_nothing() {
+        let good = export_json(&populated(), 1).unwrap();
+        let mut target = populated();
+        let before = export_json(&target, 1).unwrap();
+        // The first live row of `table` (validation skips deleted rows).
+        let row = |doc: &mut Value, table: &str, col: &str, v: Value| {
+            let rows = doc["tables"][table].as_array_mut().unwrap();
+            let live = rows.iter_mut().find(|r| r["deleted_at"].is_null()).unwrap();
+            live[col] = v;
+        };
+        let cases: Vec<(&str, &str, &str, Value, &str)> = vec![
+            (
+                "malformed",
+                "blocklist",
+                "value",
+                json!("two words"),
+                "blocklist entry",
+            ),
+            (
+                "planned",
+                "sessions",
+                "planned_minutes",
+                json!(1_000_000_000_000_000_i64),
+                "planned length",
+            ),
+            (
+                "backwards",
+                "sessions",
+                "ended_at",
+                json!(0),
+                "ends before it starts",
+            ),
+            // The table's CHECK catches this one first.
+            ("rating", "sessions", "quality", json!(9), "quality"),
+            (
+                "plan",
+                "weekly_reviews",
+                "plan_if",
+                json!("x".repeat(PLAN_MAX_CHARS + 1)),
+                "too long",
+            ),
+        ];
+        for (what, table, col, value, says) in cases {
+            let mut doc = good.clone();
+            row(&mut doc, table, col, value);
+            let e = import_json(&mut target, &doc, T).expect_err(what);
+            assert!(e.to_string().contains(says), "{what}: {e}");
+        }
+        let mut doc = good.clone();
+        doc["tables"]["settings"] = json!([{
+            "id": "x", "created_at": 1, "updated_at": 1, "deleted_at": null,
+            "key": "dayStartHour", "value": "20"
+        }]);
+        assert!(import_json(&mut target, &doc, T)
+            .unwrap_err()
+            .to_string()
+            .contains("settings"));
+        assert_eq!(export_json(&target, 1).unwrap(), before, "rolled back");
+    }
+
+    #[test]
+    fn an_older_export_naming_protected_programs_or_too_many_sites_imports_them_switched_off() {
+        let mut doc = export_json(&populated(), 1).unwrap();
+        let entry = |kind: &str, value: &str| {
+            json!({"id": value, "created_at": 1, "updated_at": 1, "deleted_at": null,
+                   "kind": kind, "value": value, "enabled": 1})
+        };
+        let list = doc["tables"]["blocklist"].as_array_mut().unwrap();
+        list.push(entry("app", "java"));
+        list.push(entry("app", "gnome-shell"));
+        for i in 0..=blocking::MAX_SITES {
+            list.push(entry("site", &format!("site{i}.com")));
+        }
+        let mut db = Db::open_in_memory().unwrap();
+        let done = import_json(&mut db, &doc, T + 9).unwrap();
+        let says = |what: &str| done.notes.iter().any(|n| n.contains(what));
+        assert_eq!(done.notes.len(), 3, "{:?}", done.notes);
+        assert!(says("java runs many programs"), "{:?}", done.notes);
+        assert!(says("gnome-shell keeps your desktop"), "{:?}", done.notes);
+        assert!(says("Switched off 1 site:"), "{:?}", done.notes);
+        let off: Vec<String> = blocking::list(&db)
+            .unwrap()
+            .into_iter()
+            .filter(|e| !e.enabled)
+            .map(|e| e.value)
+            .collect();
+        assert_eq!(off.len(), 3, "{off:?}");
+        assert!(off.contains(&"java".to_owned()) && off.contains(&"gnome-shell".to_owned()));
+        // Switching java back on is refused, with the reason.
+        let java = blocking::list(&db)
+            .unwrap()
+            .into_iter()
+            .find(|e| e.value == "java")
+            .unwrap();
+        assert!(blocking::set_enabled(&mut db, &java.meta.id, true, T).is_err());
     }
 
     #[test]

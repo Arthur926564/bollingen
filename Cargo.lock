@@ -333,6 +333,7 @@ name = "bollingen-blockd"
 version = "0.1.0"
 dependencies = [
  "bollingen-blockproto",
+ "libc",
  "serde_json",
  "tempfile",
 ]

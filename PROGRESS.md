@@ -109,6 +109,10 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 - **Where you stopped** (D39, migration 0010): a pause note (`N`), the log's next step, "Last
   time … Continue this" on the start form, "Left open today" at shutdown, the note in the mini
   window while paused. e2e: m2, m5, m9.
+- **Safety pass** (D40, phase 1 of `docs/review/a-plus-plan.md`): crash-safe hosts writes with
+  a journal, rename-over detection, peer checks and a hardened unit (exposure 1.1); protected
+  programs; validated imports; a 500-site cap; private data folder and backup pruning; a
+  panic-proof ticker. A CI job drives the installed helper on a throwaway VM. e2e: m6.
 
 ## You need to do
 

@@ -24,6 +24,18 @@ before 1.0, a minor version may change things in ways you notice.
   felt.
 - Sessions you abandon are called "ended early", and their log asks what got in the way. A week
   below its target is "under the target".
+- **Safer blocking.** The blocklist refuses programs that keep your desktop running (your
+  shell, compositor, audio…) and runtimes such as python or node, and says why. The site
+  helper survives a power cut mid-write without leaving sites blocked or losing your own
+  lines in `/etc/hosts`, follows the file if another program replaces it, and runs under
+  tighter limits. It no longer rewrites a hosts file that holds nothing of Bollingen's. Up to
+  500 sites can be switched on at once.
+- **Imports are checked** against the same rules as the app, so a damaged or edited file is
+  refused with the row named, and your data stays as it was. A blocked app that is now
+  protected (say `java`) comes in switched off, and the import tells you.
+- Your data folder, backups and exports are readable by you only. Only the newest 5 backups
+  of each kind are kept.
+- Removing the Arch package turns the site helper off first.
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over

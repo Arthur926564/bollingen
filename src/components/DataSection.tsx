@@ -75,7 +75,9 @@ export function DataSection() {
                 run(
                   api
                     .importJson(content)
-                    .then((r) => `Imported ${r.rows} records. Backup: ${r.backup}`),
+                    .then((r) =>
+                      [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(" "),
+                    ),
                 );
               }}
             >

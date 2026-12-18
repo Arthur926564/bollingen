@@ -344,3 +344,36 @@ fn the_log_asks_for_a_next_step_when_the_session_stopped_short() {
     );
     assert!(asks(&mut db, 30, 40, true, T0 + 300 * MIN), "ended early");
 }
+
+#[test]
+fn a_clock_set_back_records_a_heartbeat_at_once() {
+    let mut db = db();
+    start(&mut db, new(50), T0, &Utc).unwrap();
+    live(&mut db, T0, T0 + 10 * MIN);
+    // NTP moves the clock back an hour.
+    let back = T0 + 10 * MIN - 60 * MIN;
+    let t = tick(&mut db, back).unwrap();
+    assert_eq!(t.open.unwrap().session.last_seen_at, back);
+    // So a crash two minutes later is noticed by the new clock, not an hour later.
+    let later = current(&db, back + 3 * MIN).unwrap().unwrap();
+    assert!(clock::is_stale(later.session.last_seen_at, back + 3 * MIN));
+}
+
+#[test]
+fn absurd_stored_numbers_never_overflow() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    db.conn()
+        .execute(
+            "UPDATE sessions SET planned_minutes = ?1 WHERE id = ?2",
+            rusqlite::params![i64::MAX / 2, id],
+        )
+        .unwrap();
+    let t = tick(&mut db, T0 + MIN).unwrap();
+    assert!(!t.target_reached);
+    assert_eq!(clock::focused_ms(i64::MIN, i64::MAX, &[]), i64::MAX);
+    assert_eq!(
+        clock::loggable_minutes(i64::MIN, i64::MAX),
+        i64::MAX / 60_000
+    );
+}

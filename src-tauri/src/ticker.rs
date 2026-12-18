@@ -1,20 +1,21 @@
 //! Once a second: session upkeep, tray time, end-of-session notification.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use bollingen_core::reminders::{self, Reminder, Sent};
-use bollingen_core::sessions;
+use bollingen_core::sessions::{self, Tick};
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
+use crate::{events, tray};
 
 /// Reminders already sent today. In memory: a restart may repeat one, at most once.
 static SENT: Mutex<Sent> = Mutex::new(Sent {
     shutdown: None,
     review: None,
 });
-use crate::{events, tray};
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -23,14 +24,31 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
+/// Run one stage of a tick so that a panic in it (a bug, or odd data) stops neither the other
+/// stages nor the next tick: heartbeats, reminders and blocking each go on. The panic hook
+/// (`log::log_panics`) records the panic, in a log capped in size; locks it poisoned are
+/// recovered where they are taken, and a database transaction it cut short rolls back.
+fn guarded<T>(stage: impl FnOnce() -> T) -> Option<T> {
+    catch_unwind(AssertUnwindSafe(stage)).ok()
+}
+
 pub fn step(app: &AppHandle) {
+    let tick = guarded(|| upkeep(app)).flatten();
+    guarded(|| remind(app));
+    // Blocking follows the session and the internet schedule, re-evaluated every tick, even
+    // when the session upkeep failed.
+    guarded(|| block(app));
+    guarded(|| show(app, tick.as_ref()));
+}
+
+/// Session heartbeat, interruption, and the notice when the planned time is up.
+fn upkeep(app: &AppHandle) -> Option<Tick> {
     let state = app.state::<AppState>();
-    let result = sessions::tick(&mut state.db(), now_ms());
-    let tick = match result {
+    let tick = match sessions::tick(&mut state.db(), now_ms()) {
         Ok(t) => t,
         Err(e) => {
             crate::log::error(&format!("tick failed: {e}"));
-            return;
+            return None;
         }
     };
     if tick.target_reached {
@@ -45,6 +63,11 @@ pub fn step(app: &AppHandle) {
             );
         }
     }
+    Some(tick)
+}
+
+fn remind(app: &AppHandle) {
+    let state = app.state::<AppState>();
     let due = {
         let mut sent = SENT.lock().unwrap_or_else(|p| p.into_inner());
         reminders::check(&state.db(), now_ms(), &tz(), &mut sent)
@@ -63,17 +86,37 @@ pub fn step(app: &AppHandle) {
             ),
         }
     }
-    // Blocking follows the session and the internet schedule, re-evaluated every tick.
+}
+
+fn block(app: &AppHandle) {
+    let state = app.state::<AppState>();
     let plan = bollingen_core::blocking::evaluate(&state.db(), now_ms(), &tz());
     match plan {
         Ok(plan) => state.blocker().sync(plan, now_ms()),
         Err(e) => crate::log::error(&format!("blocking evaluation failed: {e}")),
     }
-    if tick.interrupted || tick.target_reached {
-        events::changed(app, "sessions");
-    }
-    if tick.open.is_some() || tick.interrupted {
-        tray::refresh(app);
+}
+
+/// The views, tray and mini window, after the upkeep (without it, only the mini window).
+fn show(app: &AppHandle, tick: Option<&Tick>) {
+    if let Some(tick) = tick {
+        if tick.interrupted || tick.target_reached {
+            events::changed(app, "sessions");
+        }
+        if tick.open.is_some() || tick.interrupted {
+            tray::refresh(app);
+        }
     }
     crate::mini::sync(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panicking_stage_is_contained_and_the_next_one_runs() {
+        assert_eq!(guarded(|| -> u8 { panic!("odd data") }), None);
+        assert_eq!(guarded(|| 7), Some(7));
+    }
 }

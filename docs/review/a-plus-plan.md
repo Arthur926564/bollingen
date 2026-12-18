@@ -96,6 +96,9 @@ confirmed). Adopted:
 
 ## Owner decisions
 
+Answered 2026-12-18: the recommendations for Q1, Q2 (option C: generated from the Rust
+signatures, in Phase 3), Q5 (done), Q10, Q11 and Q12. Phase 1 is done (D40).
+
 | ID  | Question                                                                                                                                                                                                                                                                            | Recommendation                                                                                                                                                                                                        | Phase |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | Q1  | Protected processes: refuse to save, or save but never stop them? And the list: desktop-session processes only, or also interpreters and runtimes (python\*, node, electron, java, bwrap, flatpak), since matching is by executable name and "python3" would stop every Python app? | Refuse at save with the reason; also skip at stop time. Include interpreters and runtimes, with a message suggesting the app's own name. Keep the list per platform so the macOS/Windows port (stage 8) adds its own. | 1     |

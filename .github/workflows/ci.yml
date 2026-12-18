@@ -55,6 +55,17 @@ jobs:
           git add --intent-to-add src/bindings
           git diff --exit-code --stat -- src/bindings
 
+  # The site-blocking helper installed and driven for real (root, systemd, /etc/hosts), on the
+  # throwaway VM: lease expiry, Clear, stop, SIGKILL, a renamed-over hosts file, other users
+  # refused, and the unit's hardening score. Nothing else can test that without a spare machine.
+  helper:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/ci-blockd.sh
+
   # The same code compiled for the other systems: cfg mistakes show up here.
   other:
     strategy:
