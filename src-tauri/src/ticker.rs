@@ -117,7 +117,7 @@ fn block(app: &AppHandle, s: &Settings, tick: Option<&Tick>) {
     let plan = bollingen_core::blocking::evaluate(&db, s, open, now_ms(), &tz());
     drop(db);
     match plan {
-        Ok(plan) => state.blocker().sync(plan, now_ms()),
+        Ok(plan) => state.sync_blocking(plan, now_ms()),
         Err(e) => crate::log::error(&format!("blocking evaluation failed: {e}")),
     }
 }

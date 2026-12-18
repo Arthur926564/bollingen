@@ -369,7 +369,8 @@ pub fn calendar_list(state: State<'_, AppState>) -> CommandResult<Vec<calendar::
 }
 
 /// What importing a file would do; `calendar_id` previews an update of that calendar.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn calendar_preview(
     state: State<'_, AppState>,
     content: String,
@@ -386,7 +387,8 @@ pub fn calendar_preview(
     )?)
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn calendar_import(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -473,7 +475,7 @@ use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper}
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
-    Ok(state.blocker().status())
+    Ok(state.blocking_status())
 }
 
 /// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
@@ -623,7 +625,8 @@ fn io_err(e: impl std::fmt::Display) -> CommandError {
     bollingen_core::Error::invalid(e.to_string()).into()
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
     let doc = transfer::export_json(&state.db(), now_ms())?;
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
@@ -639,7 +642,8 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
     Ok(path.display().to_string())
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
     let name = format!("bollingen-csv-{}", stamp());
     // Creating the folder is where a refused one fails; the files follow inside it.
@@ -666,7 +670,8 @@ pub struct Imported {
 }
 
 /// Replace all data with an export. The current database is backed up first.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_import_json(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -743,7 +748,8 @@ fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<PathBuf> {
 }
 
 /// Whether Bollingen starts at login (D31): the autostart entry is the setting.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
     let file = autostart_file(&app, &state)?;
     Ok(Autostart {
@@ -752,7 +758,8 @@ pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResul
     })
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn autostart_set(
     app: AppHandle,
     state: State<'_, AppState>,
