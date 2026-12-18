@@ -17,7 +17,7 @@ use crate::time::week_start;
 use crate::Result;
 
 /// Days without any session after which coming back is worth a word.
-pub const AWAY_DAYS: u64 = 7;
+pub const AWAY_DAYS: i32 = 7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -58,14 +58,14 @@ pub fn welcome_back(
 ) -> Option<WelcomeBack> {
     let last = *session_days.range(..=today).next_back()?;
     let gap = |from: NaiveDate, to: NaiveDate| to.num_days_from_ce() - from.num_days_from_ce() - 1;
-    if gap(last, today) >= AWAY_DAYS as i32 {
+    if gap(last, today) >= AWAY_DAYS {
         return Some(WelcomeBack { returned: false });
     }
     // The first session of this week, and the one before it.
     let week = week_start(today, first_day);
     let first_this_week = *session_days.range(week..=today).next()?;
     let before = session_days.range(..first_this_week).next_back()?;
-    (gap(*before, first_this_week) >= AWAY_DAYS as i32).then_some(WelcomeBack { returned: true })
+    (gap(*before, first_this_week) >= AWAY_DAYS).then_some(WelcomeBack { returned: true })
 }
 
 /// The local days on which any session started.

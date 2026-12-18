@@ -21,3 +21,9 @@ uuid = { version = "1.29.3", features = ["v7"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[lints.clippy]
+# Casts that can wrap or truncate are written as checked conversions (review 2026-12-17).
+cast_possible_wrap = "warn"
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"

@@ -5,7 +5,7 @@ pub mod policy;
 pub mod procs;
 
 use bollingen_blockproto::{expand, normalize_domain};
-use chrono::{Datelike, TimeZone, Timelike};
+use chrono::{TimeZone, Timelike};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -291,7 +291,7 @@ pub fn evaluate<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Plan> {
     let today = crate::time::local_date(now, tz, s.day_start_hour).to_string();
     let decision = policy::decide(
         &Now {
-            weekday: local.weekday().number_from_monday() as u8,
+            weekday: crate::time::weekday_number(&local),
             minute: local.hour() * 60 + local.minute(),
         },
         session,

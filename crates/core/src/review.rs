@@ -126,12 +126,14 @@ pub fn distraction_pattern<Tz: TimeZone>(
         let Ok(date) = d.local_date.parse::<NaiveDate>() else {
             continue;
         };
-        let day = (date - week).num_days();
-        if !(0..7).contains(&day) {
+        let Some(day) = usize::try_from((date - week).num_days())
+            .ok()
+            .filter(|d| *d < 7)
+        else {
             continue;
-        }
+        };
         p.total += 1;
-        p.by_day[day as usize] += 1;
+        p.by_day[day] += 1;
         if let Some(t) = chrono::DateTime::from_timestamp_millis(d.occurred_at) {
             p.by_hour[t.with_timezone(tz).hour() as usize] += 1;
         }
@@ -139,7 +141,7 @@ pub fn distraction_pattern<Tz: TimeZone>(
             sessions.insert(s.clone());
         }
     }
-    p.sessions_with_urges = sessions.len() as i64;
+    p.sessions_with_urges = crate::time::count(sessions.len());
     p.per_deep_hour = (logged_minutes > 0).then(|| p.total as f64 * 60.0 / logged_minutes as f64);
     p
 }
@@ -273,9 +275,11 @@ pub fn load<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<ReviewData> 
         abandoned: sessions
             .iter()
             .filter(|s| s.status == SessionStatus::Abandoned)
-            .count() as i64,
-        unlogged: sessions.iter().filter(|s| s.logged_at.is_none()).count() as i64,
-        adjusted: sessions.iter().filter(|s| history::is_adjusted(s)).count() as i64,
+            .count()
+            .try_into()
+            .unwrap_or(i64::MAX),
+        unlogged: crate::time::count(sessions.iter().filter(|s| s.logged_at.is_none()).count()),
+        adjusted: crate::time::count(sessions.iter().filter(|s| history::is_adjusted(s)).count()),
         planned_by_day: {
             let planned = planner::first_plan_deep_minutes(db.conn(), start, start + Days::new(6))?;
             score::days_of_week(start)

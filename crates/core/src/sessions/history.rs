@@ -68,7 +68,7 @@ pub fn length_history(recent: &[Session], min: usize, last: usize) -> Option<Len
     }
     let (mut planned, mut timer): (Vec<i64>, Vec<i64>) = picked.into_iter().unzip();
     Some(LengthHistory {
-        count: planned.len() as u32,
+        count: u32::try_from(planned.len()).unwrap_or(u32::MAX),
         planned_median: median(&mut planned)?,
         timer_median: median(&mut timer)?,
     })

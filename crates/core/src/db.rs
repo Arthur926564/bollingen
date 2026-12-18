@@ -70,7 +70,7 @@ const KEEP_MIGRATION_BACKUPS: usize = 10;
 
 fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    let latest = MIGRATIONS.len() as i64;
+    let latest = crate::time::count(MIGRATIONS.len());
     let dir = path.parent().unwrap_or(Path::new(".")).join("backups");
     if version > latest {
         return Err(Error::invalid(format!(
@@ -305,7 +305,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
         Db::open(&path).unwrap();
-        let future = MIGRATIONS.len() as i64 + 1;
+        let future = crate::time::count(MIGRATIONS.len()) + 1;
         Connection::open(&path)
             .unwrap()
             .pragma_update(None, "user_version", future)

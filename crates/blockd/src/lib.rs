@@ -151,6 +151,7 @@ fn peer_uid(stream: &UnixStream) -> io::Result<u32> {
         uid: 0,
         gid: 0,
     };
+    #[expect(clippy::cast_possible_truncation, reason = "ucred is 12 bytes")]
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: `cred` and `len` are valid for writes and sized for SO_PEERCRED's `ucred`.
     let rc = unsafe {

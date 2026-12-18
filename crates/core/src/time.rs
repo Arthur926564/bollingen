@@ -23,6 +23,18 @@ pub fn week_start(date: NaiveDate, first_day: Weekday) -> NaiveDate {
 }
 
 /// ISO numbering: 1 = Monday … 7 = Sunday.
+/// The weekday as stored: 1 (Monday) to 7 (Sunday).
+pub fn weekday_number(date: &impl Datelike) -> u8 {
+    #[expect(clippy::cast_possible_truncation, reason = "number_from_monday is 1–7")]
+    let n = date.weekday().number_from_monday() as u8;
+    n
+}
+
+/// A count as stored (SQLite integers are i64); saturates rather than wraps.
+pub fn count(n: usize) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
+}
+
 pub fn weekday_from_number(n: u8) -> Option<Weekday> {
     Weekday::try_from(n.checked_sub(1)?).ok()
 }

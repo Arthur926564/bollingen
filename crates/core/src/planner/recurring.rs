@@ -5,7 +5,7 @@
 //! that day alone. Changing or stopping a rule updates the copies still ahead of you that
 //! you haven't changed yourself; the past, and anything edited by hand, stays as it is.
 
-use chrono::{Datelike, Days, NaiveDate, TimeZone};
+use chrono::{Days, NaiveDate, TimeZone};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -68,7 +68,7 @@ pub struct RecurringChange {
 impl Recurring {
     /// Whether the rule puts its block on `day`.
     pub fn applies(&self, day: NaiveDate) -> bool {
-        let weekday = day.weekday().number_from_monday() as u8;
+        let weekday = crate::time::weekday_number(&day);
         let starts = self.starts_on.parse::<NaiveDate>().ok();
         let ends = self
             .ends_on

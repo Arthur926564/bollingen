@@ -9,7 +9,7 @@ pub mod ics;
 
 use std::collections::{BTreeMap, HashMap};
 
-use chrono::{Datelike, Days, NaiveDate, TimeZone};
+use chrono::{Days, NaiveDate, TimeZone};
 use rusqlite::Connection;
 use serde::Serialize;
 use ts_rs::TS;
@@ -287,7 +287,7 @@ fn groups(events: &[Ev], window: Window) -> Vec<Group> {
     let mut by: BTreeMap<(u8, i64, i64, String), i64> = BTreeMap::new();
     for e in events {
         if let Some((day, start_min, end_min)) = place(e.start, e.end, window) {
-            let weekday = day.weekday().number_from_monday() as u8;
+            let weekday = crate::time::weekday_number(&day);
             *by.entry((weekday, start_min, end_min, e.title.clone()))
                 .or_default() += 1;
         }
@@ -400,7 +400,7 @@ pub fn preview<Tz: TimeZone>(
     };
     Ok(Preview {
         name,
-        total: read.events.len() as i64,
+        total: crate::time::count(read.events.len()),
         groups: groups(&read.events, c.window),
         skipped: read.skipped,
         warnings: read.warnings,

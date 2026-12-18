@@ -83,7 +83,7 @@ fn items(conn: &Connection, now: i64) -> Result<Vec<ShutdownItem>> {
                 conn,
                 &ShutdownItem {
                     meta: Meta::new(now),
-                    position: i as i64,
+                    position: crate::time::count(i),
                     text: (*text).to_owned(),
                 },
             )?;
@@ -237,9 +237,9 @@ pub fn set_items(db: &mut Db, texts: Vec<ItemText>, now: i64) -> Result<Vec<Shut
             {
                 Some(e) => {
                     let mut e = e.clone();
-                    if e.text != text || e.position != i as i64 {
+                    if e.text != text || e.position != crate::time::count(i) {
                         e.text = text;
-                        e.position = i as i64;
+                        e.position = crate::time::count(i);
                         repo::update(conn, &mut e, now)?;
                     }
                     keep.push(e.meta.id);
@@ -247,7 +247,7 @@ pub fn set_items(db: &mut Db, texts: Vec<ItemText>, now: i64) -> Result<Vec<Shut
                 None => {
                     let e = ShutdownItem {
                         meta: Meta::new(now),
-                        position: i as i64,
+                        position: crate::time::count(i),
                         text,
                     };
                     repo::insert(conn, &e)?;

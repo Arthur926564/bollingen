@@ -182,13 +182,13 @@ mod tests {
             &list(),
             &[name],
             own_uid().unwrap(),
-            std::process::id() as i32,
+            i32::try_from(std::process::id()).unwrap(),
         );
         child.kill().unwrap();
         child.wait().unwrap();
         assert_eq!(
             found.iter().map(|f| f.0).collect::<Vec<_>>(),
-            vec![child.id() as i32]
+            vec![i32::try_from(child.id()).unwrap()]
         );
     }
 }
