@@ -686,7 +686,7 @@ mod tests {
             save(&mut db, input(&long), true, T0, &Utc)
                 .unwrap_err()
                 .kind(),
-            "invalid"
+            crate::ErrorKind::Invalid
         );
         let stored: WeeklyReview = repo::find_one(db.conn(), "", &[]).unwrap().unwrap();
         assert_eq!(

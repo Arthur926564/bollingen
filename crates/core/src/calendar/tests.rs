@@ -387,7 +387,7 @@ fn a_timetable_block_doesnt_become_a_weekly_rule() {
 fn files_that_arent_timetables_are_refused() {
     let mut db = Db::open_in_memory().unwrap();
     let err = import(&mut db, "{\"not\": \"ics\"}", "x.json", None, NOW, &Utc).unwrap_err();
-    assert_eq!(err.kind(), "invalid");
+    assert_eq!(err.kind(), crate::ErrorKind::Invalid);
     assert!(list(&db, NOW, &Utc).unwrap().is_empty(), "nothing written");
     let named = preview(
         &db,

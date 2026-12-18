@@ -154,11 +154,11 @@ fn validate(conn: &Connection) -> Result<()> {
 /// A consistent copy of the whole database at `path` (SQLite `VACUUM INTO`).
 pub fn backup(db: &Db, path: &Path) -> Result<()> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+        std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     }
     db.conn()
         .execute("VACUUM INTO ?1", [path.display().to_string()])?;
-    crate::db::make_private(path).map_err(|e| Error::invalid(e.to_string()))?;
+    crate::db::make_private(path).map_err(|e| Error::io(e.to_string()))?;
     Ok(())
 }
 
@@ -200,11 +200,11 @@ pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
 
 /// Write `csv_tables` into `dir`; the paths written.
 pub fn write_csv(dir: &Path, tables: &[(String, String)]) -> Result<Vec<String>> {
-    std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+    std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     let mut written = Vec::new();
     for (name, text) in tables {
         let path = dir.join(name);
-        std::fs::write(&path, text).map_err(|e| Error::invalid(e.to_string()))?;
+        std::fs::write(&path, text).map_err(|e| Error::io(e.to_string()))?;
         written.push(path.display().to_string());
     }
     Ok(written)

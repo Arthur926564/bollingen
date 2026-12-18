@@ -16,7 +16,7 @@ pub mod shutdown;
 pub mod time;
 pub mod transfer;
 
-pub use error::{Error, Result};
+pub use error::{Error, ErrorKind, Result};
 
 #[cfg(test)]
 mod load_tests;

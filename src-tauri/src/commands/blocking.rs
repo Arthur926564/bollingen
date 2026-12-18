@@ -4,6 +4,7 @@ use super::{CommandError, CommandResult};
 use crate::events::Topic;
 use crate::state::{now_ms, AppState};
 use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
+use bollingen_core::ErrorKind;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, State};
 
@@ -35,7 +36,7 @@ impl Drop for Enabling<'_> {
 /// `start` the helper's log, `conflict` and `busy` nothing.
 #[tauri::command]
 pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
-    let refuse = |kind: &'static str, message: &str| CommandError {
+    let refuse = |kind: ErrorKind, message: &str| CommandError {
         kind,
         message: message.into(),
     };
@@ -44,7 +45,7 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
         let mut blocker = state.blocker();
         if state.dev || !blocker.can_enable_helper() {
             return Err(refuse(
-                "conflict",
+                ErrorKind::Conflict,
                 "Only the installed app turns the system's helper on.",
             ));
         }
@@ -53,19 +54,19 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
         // An async command runs on the pool, so only the ticker waits here, not the window.
         if blocker.helper() != Helper::Off {
             return Err(refuse(
-                "conflict",
+                ErrorKind::Conflict,
                 "Site blocking isn't off: there is nothing to turn on.",
             ));
         }
     }
     let state = app.state::<AppState>();
     let Some(_enabling) = Enabling::take(&state.enabling) else {
-        return Err(refuse("busy", "Already waiting for the password."));
+        return Err(refuse(ErrorKind::Busy, "Already waiting for the password."));
     };
     tauri::async_runtime::spawn_blocking(crate::blocker::enable_helper)
         .await
         .map_err(|e| CommandError {
-            kind: "internal",
+            kind: ErrorKind::Internal,
             message: e.to_string(),
         })?
         .map_err(|e| CommandError {

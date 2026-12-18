@@ -516,7 +516,7 @@ mod tests {
             "cosmic-comp",
         ] {
             let e = normalize(EntryKind::App, name).unwrap_err();
-            assert_eq!(e.kind(), "invalid", "{name}");
+            assert_eq!(e.kind(), crate::ErrorKind::Invalid, "{name}");
             assert!(e.to_string().contains("never stops it"), "{name}: {e}");
         }
         for name in [

@@ -472,7 +472,7 @@ mod tests {
         ] {
             assert_eq!(
                 update(&mut db, &patch(bad.clone()), 3).unwrap_err().kind(),
-                "invalid",
+                crate::ErrorKind::Invalid,
                 "{bad}"
             );
         }

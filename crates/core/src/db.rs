@@ -118,7 +118,7 @@ fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
     if version == 0 || version == latest {
         return Ok(());
     }
-    let io = |e: std::io::Error| Error::invalid(format!("Could not back up before updating: {e}"));
+    let io = |e: std::io::Error| Error::io(format!("Could not back up before updating: {e}"));
     std::fs::create_dir_all(&dir).map_err(io)?;
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

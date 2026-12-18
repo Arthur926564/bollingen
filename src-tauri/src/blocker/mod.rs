@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use bollingen_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
+use bollingen_core::ErrorKind;
 
 #[cfg(target_os = "linux")]
 pub use linux::enable_helper;
@@ -27,14 +28,14 @@ pub use linux::enable_helper;
 /// (anything else: the command).
 #[derive(Debug, PartialEq)]
 pub struct EnableError {
-    pub kind: &'static str,
+    pub kind: ErrorKind,
     pub message: String,
 }
 
 #[cfg(not(target_os = "linux"))]
 pub fn enable_helper() -> Result<(), EnableError> {
     Err(EnableError {
-        kind: "conflict",
+        kind: ErrorKind::Conflict,
         message: "Site blocking works on Linux only for now.".into(),
     })
 }

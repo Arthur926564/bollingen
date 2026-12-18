@@ -211,7 +211,7 @@ fn a_pause_can_note_where_you_stopped() {
         set_pause_note(&mut db, &"x".repeat(NEXT_STEP_MAX_CHARS + 1), T0 + 3 * MIN)
             .unwrap_err()
             .kind(),
-        "invalid"
+        crate::ErrorKind::Invalid
     );
 
     assert_eq!(
