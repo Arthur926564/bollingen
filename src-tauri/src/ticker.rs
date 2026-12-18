@@ -132,7 +132,9 @@ fn show(app: &AppHandle, tick: Option<&Tick>, s: Option<&Settings>) {
     if tick.interrupted || tick.target_reached {
         events::changed(app, "sessions");
     }
-    if tick.open.is_some() || tick.interrupted {
+    // Also when the tray still shows a session that has ended: a refresh from a command can
+    // be overtaken by one of ours with the session read before the end (plan review).
+    if tick.open.is_some() || tick.interrupted || tray::shows_session(app) {
         tray::refresh_with(app, tick.open.clone());
     }
     match s {

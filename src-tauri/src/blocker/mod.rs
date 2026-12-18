@@ -187,15 +187,21 @@ impl Engine {
 
     /// Remove anything a previous run may have left behind.
     pub fn startup(&mut self) {
-        if let Err(e) = self.sites.clear() {
+        let cleared = self.sites.clear();
+        // Kept for the first sync, which then needn't ask again: a helper that never answers
+        // costs its timeout once at startup, not twice (plan review).
+        let helper = self.sites.helper();
+        if let Err(e) = cleared {
             // A helper that isn't running, or serves someone else, left nothing of ours.
             if !matches!(
-                self.sites.helper(),
+                helper,
                 Helper::NotInstalled | Helper::Off | Helper::OtherUser
             ) {
                 self.error = Some(format!("Could not clear old blocks: {e}"));
             }
         }
+        self.helper_seen = Some(helper);
+        self.next_helper_check = Some(Instant::now() + HELPER_CHECK);
     }
 
     pub fn sync(&mut self, plan: Plan, now_ms: i64) {

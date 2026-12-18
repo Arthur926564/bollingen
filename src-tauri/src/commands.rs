@@ -519,6 +519,8 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
             ));
         }
         // Checked here, not only in the page: never enable it next to another account's.
+        // Asked afresh, not from the published status (up to 1.5 s old): this is the guard.
+        // An async command runs on the pool, so only the ticker waits here, not the window.
         if blocker.helper() != Helper::Off {
             return Err(refuse(
                 "conflict",
