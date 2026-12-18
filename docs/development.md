@@ -47,6 +47,30 @@ lock, and blocking in dry-run mode, so you can keep using the installed app whil
 developing. Only `make package` and `make bundle` build the real one. An existing database
 is backed up before any migration.
 
+## Environment variables
+
+For tests and development only. The app reads them in `src-tauri/src/env.rs`, which also
+writes this list.
+
+<!-- prettier-ignore-start -->
+<!-- Written by src-tauri/src/env.rs: edit VARS there, then run cargo test. -->
+- `BOLLINGEN_DATA_DIR` (app): the folder for the database, backups and logs, instead of the
+  platform's data folder.
+- `BOLLINGEN_FAKE_NOW` (app): epoch ms the app's clock starts at; it still advances.
+- `BOLLINGEN_FAKE_PLATFORM` (app): `macos` or `windows`: the pages render as on that system (keys,
+  Settings, Blocking); the shell still acts as Linux.
+- `BOLLINGEN_BLOCKER` (app): `dry-run:<file>`: log blocking actions to the file instead of acting
+  (the e2e default).
+- `BOLLINGEN_BLOCKD_SOCKET` (app): the socket of a test `bollingen-blockd`, used even in a dry run.
+- `BOLLINGEN_BLOCK_LEASE_SECS` (app): the lease the app asks that helper for, in seconds (default
+  90).
+- `BOLLINGEN_BLOCKD_UNIT_DIR` (app): a folder where a test pretends the helper's unit is installed,
+  so a silent helper looks off (the Turn on button shows; turning it on is still refused outside the
+  installed app).
+- `BOLLINGEN_EXPORT_DIR` (app): where exports go, instead of Downloads.
+- `BOLLINGEN_BINARY` (e2e): the binary the e2e tests run (default: the release build).
+<!-- prettier-ignore-end -->
+
 ## Site blocking design
 
 The research behind the helper (hosts file vs firewall vs proxy vs browser extension) is in

@@ -14,9 +14,7 @@ pub(crate) fn stamp() -> String {
 /// system refuses access to it (macOS asks the user first; D34).
 pub(crate) fn export_dirs(app: &AppHandle, state: &AppState) -> Vec<PathBuf> {
     let fallback = state.data_dir.join("exports");
-    let first = std::env::var_os("BOLLINGEN_EXPORT_DIR")
-        .map(Into::into)
-        .or_else(|| app.path().download_dir().ok());
+    let first = crate::env::export_dir().or_else(|| app.path().download_dir().ok());
     match first {
         Some(dir) if cfg!(any(target_os = "macos", windows)) => vec![dir, fallback],
         Some(dir) => vec![dir],

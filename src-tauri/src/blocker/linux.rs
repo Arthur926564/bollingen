@@ -142,15 +142,12 @@ pub(super) fn blockers(
     dry_run: Option<PathBuf>,
     dev: bool,
 ) -> (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) {
-    let blocker_env = std::env::var_os("BOLLINGEN_BLOCKER");
-    let socket_env = std::env::var_os("BOLLINGEN_BLOCKD_SOCKET");
+    let blocker_env = crate::env::blocker();
+    let socket_env = crate::env::blockd_socket();
     let real_helper = is_real_helper(blocker_env.as_deref(), socket_env.as_deref(), dev);
     // SAFETY: getuid(2) cannot fail and has no side effects.
     let uid = unsafe { libc::getuid() };
-    let (unit_dirs, wants_dirs) = helper_dirs(
-        real_helper,
-        std::env::var_os("BOLLINGEN_BLOCKD_UNIT_DIR").map(PathBuf::from),
-    );
+    let (unit_dirs, wants_dirs) = helper_dirs(real_helper, crate::env::blockd_unit_dir());
     match dry_run {
         Some(log) => {
             let d = DryRun { log };

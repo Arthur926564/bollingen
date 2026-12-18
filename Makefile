@@ -25,10 +25,11 @@ cross:
 	scripts/check-cross.sh aarch64-apple-darwin
 	@echo "cross: all green"
 
-# Fails if the generated TypeScript bindings are not what is committed/staged.
+# Fails if the generated TypeScript bindings, or the variables in docs/development.md (env.rs),
+# are not what is committed/staged.
 bindings:
 	git add --intent-to-add src/bindings
-	git diff --exit-code --stat -- src/bindings
+	git diff --exit-code --stat -- src/bindings docs/development.md
 	cmp packaging/arch/bollingen.install packaging/aur/bollingen-bin/bollingen-bin.install
 
 fmt:

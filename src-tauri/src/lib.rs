@@ -3,6 +3,7 @@ mod autostart;
 mod blocker;
 mod commands;
 mod desktop;
+mod env;
 mod events;
 mod export;
 mod hotkeys;
@@ -24,7 +25,7 @@ use actions::Action;
 /// `BOLLINGEN_FAKE_PLATFORM` (macos, windows) lets e2e tests show those screens on Linux;
 /// only the page changes, not what the shell does.
 fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    let fake = std::env::var("BOLLINGEN_FAKE_PLATFORM").ok();
+    let fake = env::fake_platform();
     let platform = match fake.as_deref() {
         Some(p @ ("linux" | "macos" | "windows")) => p,
         _ => std::env::consts::OS,

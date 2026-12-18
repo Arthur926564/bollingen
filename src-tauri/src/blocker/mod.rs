@@ -156,14 +156,8 @@ impl Engine {
     /// `dev_log`: a dev build defaults to a dry run so it never touches the real helper (whose
     /// block belongs to the installed app) or closes your apps.
     pub fn from_env(dev_log: Option<PathBuf>) -> Self {
-        let lease_secs = std::env::var("BOLLINGEN_BLOCK_LEASE_SECS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(90);
-        let dry_run = std::env::var("BOLLINGEN_BLOCKER")
-            .ok()
-            .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
-            .or(dev_log.clone());
+        let lease_secs = crate::env::block_lease_secs().unwrap_or(90);
+        let dry_run = crate::env::dry_run_log().or(dev_log.clone());
         // Off Linux only a dry run (tests, dev builds) acts on sites, by logging them.
         let sites_supported = cfg!(target_os = "linux") || dry_run.is_some();
         #[cfg(target_os = "linux")]

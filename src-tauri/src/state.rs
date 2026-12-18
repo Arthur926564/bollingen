@@ -36,8 +36,8 @@ impl AppState {
     /// that is Local AppData, not the roaming profile: a SQLite file shouldn't follow the user
     /// between machines (D34).
     pub fn open(app: &AppHandle, desktop: Desktop) -> Result<Self, Box<dyn std::error::Error>> {
-        let data_dir = match std::env::var_os("BOLLINGEN_DATA_DIR") {
-            Some(dir) => PathBuf::from(dir),
+        let data_dir = match crate::env::data_dir() {
+            Some(dir) => dir,
             None if cfg!(windows) => app.path().app_local_data_dir()?,
             None => app.path().app_data_dir()?,
         };
@@ -176,12 +176,7 @@ pub fn now_ms() -> i64 {
     // Global, not in `AppState`: `AppState::open` reads the clock before the state exists,
     // and the offset is fixed for the whole run (read once from the environment).
     static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
-    real + OFFSET.get_or_init(|| {
-        std::env::var("BOLLINGEN_FAKE_NOW")
-            .ok()
-            .and_then(|v| v.parse::<i64>().ok())
-            .map_or(0, |fake| fake - real)
-    })
+    real + OFFSET.get_or_init(|| crate::env::fake_now().map_or(0, |fake| fake - real))
 }
 
 /// The user's time zone. Core functions take it explicitly so they stay testable.
