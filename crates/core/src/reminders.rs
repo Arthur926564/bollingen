@@ -148,10 +148,10 @@ mod tests {
         let input = review::ReviewInput {
             week_start: week.to_string(),
             went_well: String::new(),
-            to_change: String::new(),
+            change: review::ReviewChange::FreeText {
+                text: String::new(),
+            },
             next_target_minutes: None,
-            plan_if: None,
-            plan_then: None,
             previous_plan_outcome: None,
         };
         review::save(&mut db, input, true, now, &Utc).unwrap();

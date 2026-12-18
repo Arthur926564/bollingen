@@ -43,6 +43,101 @@ sql_enum! {
 /// Longest an if-then plan may be, per part.
 pub const PLAN_MAX_CHARS: usize = 280;
 
+/// Whether a part of a plan says nothing: only spaces and full stops, as the page reads it
+/// (`planSentence` drops them).
+pub fn is_blank(part: &str) -> bool {
+    part.chars().all(|c| c == '.' || c.is_whitespace())
+}
+
+/// What the review says to change next week: free text, or an if-then plan, never both
+/// (plan 3.4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[ts(export)]
+pub enum ReviewChange {
+    FreeText {
+        text: String,
+    },
+    #[serde(rename_all = "camelCase")]
+    Plan {
+        plan_if: String,
+        plan_then: String,
+    },
+}
+
+impl ReviewChange {
+    /// How a stored review wrote it. Reviews from before the plans wrote free text only: one
+    /// with text and no plan is free text; anything else, a plan (empty for a new review).
+    pub fn of(r: &WeeklyReview) -> Self {
+        if !r.to_change.is_empty() && !r.has_plan() {
+            ReviewChange::FreeText {
+                text: r.to_change.clone(),
+            }
+        } else {
+            ReviewChange::Plan {
+                plan_if: r.plan_if.clone(),
+                plan_then: r.plan_then.clone(),
+            }
+        }
+    }
+}
+
+/// One day of the review's planned-against-logged table.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlannedRow {
+    pub date: String,
+    /// Deep minutes in the day's first plan; None: the day was never planned.
+    pub planned: Option<i64>,
+    /// Zero for the days ahead.
+    pub logged: i64,
+    pub is_future: bool,
+}
+
+/// Deep time planned in the planner next to logged time, per day, with totals.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PlannedVsLogged {
+    pub rows: Vec<PlannedRow>,
+    /// Planned for the days so far.
+    pub planned: i64,
+    pub logged: i64,
+    /// Planned for the days ahead: kept out of `planned`, so a review before the week ends
+    /// shows no gap the week hasn't had the chance to close.
+    pub ahead: i64,
+    /// Whether any day was planned in the planner at all.
+    pub any_plan: bool,
+}
+
+/// `days` with each one's first-plan deep minutes, `planned` (aligned with `days`).
+pub fn planned_vs_logged(days: &[scoreboard::Day], planned: &[Option<i64>]) -> PlannedVsLogged {
+    let rows: Vec<PlannedRow> = days
+        .iter()
+        .enumerate()
+        .map(|(i, d)| PlannedRow {
+            date: d.date.clone(),
+            planned: planned.get(i).copied().flatten(),
+            logged: if d.is_future { 0 } else { d.minutes },
+            is_future: d.is_future,
+        })
+        .collect();
+    let sum = |future: bool| -> i64 {
+        rows.iter()
+            .filter(|r| r.is_future == future)
+            .filter_map(|r| r.planned)
+            .sum()
+    };
+    PlannedVsLogged {
+        planned: sum(false),
+        ahead: sum(true),
+        logged: rows.iter().map(|r| r.logged).sum(),
+        any_plan: rows.iter().any(|r| r.planned.is_some()),
+        rows,
+    }
+}
+
 impl WeeklyReview {
     pub fn has_plan(&self) -> bool {
         !self.plan_if.is_empty() || !self.plan_then.is_empty()
@@ -178,8 +273,10 @@ pub struct ReviewData {
     pub unlogged: i64,
     /// Logged sessions whose counted minutes differ from the timer's.
     pub adjusted: i64,
-    /// Deep minutes in each day's first plan, aligned with `week.days`; None: never planned.
-    pub planned_by_day: Vec<Option<i64>>,
+    /// Deep time planned in the planner next to logged time.
+    pub planned: PlannedVsLogged,
+    /// What the stored review says to change, and how; None before it is first saved.
+    pub change: Option<ReviewChange>,
     pub distractions: DistractionPattern,
     /// Distraction notes written in session logs.
     pub distraction_notes: Vec<String>,
@@ -286,6 +383,7 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
             commitments: of_kind(BlockKind::Commitment),
         });
     }
+    let review = review_for(db, &start.to_string())?;
     Ok(ReviewData {
         distractions: distraction_pattern(&distractions, start, week.total_minutes, tz),
         distraction_notes: sessions
@@ -301,16 +399,18 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
             .unwrap_or(i64::MAX),
         unlogged: crate::time::count(sessions.iter().filter(|s| s.logged_at.is_none()).count()),
         adjusted: crate::time::count(sessions.iter().filter(|s| history::is_adjusted(s)).count()),
-        planned_by_day: {
+        planned: {
             let planned = planner::first_plan_deep_minutes(db.conn(), start, start + Days::new(6))?;
-            score::days_of_week(start)
+            let by_day: Vec<Option<i64>> = score::days_of_week(start)
                 .iter()
                 .map(|d| planned.get(d).copied())
-                .collect()
+                .collect();
+            planned_vs_logged(&week.days, &by_day)
         },
         next_week_start: next.to_string(),
         next_week_target: score::target_for(next, &targets),
-        review: review_for(db, &start.to_string())?,
+        change: review.as_ref().map(ReviewChange::of),
+        review,
         history: history.clone(),
         previous_plan: previous_plan(&history, start).cloned(),
         review_weekday: s.review_weekday,
@@ -328,14 +428,8 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
 pub struct ReviewInput {
     pub week_start: String,
     pub went_well: String,
-    pub to_change: String,
+    pub change: ReviewChange,
     pub next_target_minutes: Option<i64>,
-    #[serde(default)]
-    #[ts(optional)]
-    pub plan_if: Option<String>,
-    #[serde(default)]
-    #[ts(optional)]
-    pub plan_then: Option<String>,
     #[serde(default)]
     #[ts(optional)]
     pub previous_plan_outcome: Option<PlanOutcome>,
@@ -360,8 +454,8 @@ pub fn save<Tz: TimeZone>(
             ));
         }
     }
-    let part = |s: &Option<String>| -> Result<String> {
-        let s = s.as_deref().unwrap_or_default().trim();
+    let part = |s: &str| -> Result<String> {
+        let s = s.trim();
         if s.chars().count() > PLAN_MAX_CHARS {
             return Err(Error::invalid(
                 "Keep each part of the plan to one sentence.",
@@ -369,7 +463,13 @@ pub fn save<Tz: TimeZone>(
         }
         Ok(s.to_owned())
     };
-    let (plan_if, plan_then) = (part(&input.plan_if)?, part(&input.plan_then)?);
+    // Only the mode given is kept: a plan given up for free text doesn't quietly stay.
+    let (to_change, plan_if, plan_then) = match &input.change {
+        ReviewChange::FreeText { text } => (text.trim().to_owned(), String::new(), String::new()),
+        ReviewChange::Plan { plan_if, plan_then } => {
+            (String::new(), part(plan_if)?, part(plan_then)?)
+        }
+    };
     let review = db.transaction(|conn| {
         let daily = scoreboard::daily_minutes(conn)?;
         let target = score::target_for(start, &scoreboard::targets(conn)?);
@@ -393,7 +493,7 @@ pub fn save<Tz: TimeZone>(
         r.logged_minutes = score::week_total(&daily, start);
         r.target_minutes = target;
         r.went_well = input.went_well.trim().to_owned();
-        r.to_change = input.to_change.trim().to_owned();
+        r.to_change = to_change;
         r.next_target_minutes = input.next_target_minutes;
         r.plan_if = plan_if;
         r.plan_then = plan_then;
@@ -426,6 +526,69 @@ mod tests {
 
     use super::*;
     use crate::sessions::{self, NewSession, SessionLog};
+
+    fn day(date: &str, minutes: i64, is_future: bool) -> scoreboard::Day {
+        scoreboard::Day {
+            date: date.into(),
+            minutes,
+            level: 0,
+            is_future,
+        }
+    }
+
+    #[test]
+    fn planned_pairs_each_day_with_what_was_logged_and_totals_the_days_so_far() {
+        let days = [
+            day("2026-12-07", 90, false),
+            day("2026-12-08", 0, false),
+            day("2026-12-09", 30, true),
+        ];
+        let t = planned_vs_logged(&days, &[Some(120), None, Some(60)]);
+        let rows: Vec<_> = t.rows.iter().map(|r| (r.planned, r.logged)).collect();
+        assert_eq!(
+            rows,
+            [(Some(120), 90), (None, 0), (Some(60), 0)],
+            "the future logs nothing"
+        );
+        assert_eq!(
+            (t.planned, t.logged, t.ahead, t.any_plan),
+            (120, 90, 60, true)
+        );
+        let none = planned_vs_logged(&[day("2026-12-07", 45, false)], &[None]);
+        assert_eq!((none.planned, none.logged, none.any_plan), (0, 45, false));
+    }
+
+    #[test]
+    fn a_review_keeps_only_the_change_it_was_given() {
+        let mut db = Db::open_in_memory().unwrap();
+        let input = |change: ReviewChange| ReviewInput {
+            week_start: "2026-11-30".into(),
+            went_well: String::new(),
+            change,
+            next_target_minutes: None,
+            previous_plan_outcome: None,
+        };
+        let plan = ReviewChange::Plan {
+            plan_if: "it's 14:00".into(),
+            plan_then: "I close chat".into(),
+        };
+        let r = save(&mut db, input(plan.clone()), false, T0, &Utc).unwrap();
+        assert_eq!(ReviewChange::of(&r), plan);
+        // Given up for free text: the plan doesn't quietly stay.
+        let text = ReviewChange::FreeText {
+            text: "Phone away".into(),
+        };
+        let r = save(&mut db, input(text.clone()), false, T0, &Utc).unwrap();
+        assert_eq!((r.plan_if.as_str(), r.plan_then.as_str()), ("", ""));
+        assert_eq!(ReviewChange::of(&r), text);
+        assert_eq!(load(&db, T0, &Utc).unwrap().change, Some(text));
+    }
+
+    #[test]
+    fn a_part_of_a_plan_with_only_spaces_and_full_stops_is_blank() {
+        assert!(is_blank("") && is_blank("  . ") && is_blank("..."));
+        assert!(!is_blank(" note it. "));
+    }
 
     fn d(s: &str) -> NaiveDate {
         s.parse().unwrap()
@@ -589,7 +752,7 @@ mod tests {
         let r = load(&db, T0 + 3_600_000, &Utc).unwrap();
         assert_eq!(r.adjusted, 1);
         assert_eq!(
-            r.planned_by_day,
+            r.planned.rows.iter().map(|d| d.planned).collect::<Vec<_>>(),
             vec![None, None, None, None, None, Some(150), None],
             "Saturday's first plan; days never planned are None"
         );
@@ -601,10 +764,10 @@ mod tests {
         let input = ReviewInput {
             week_start: "2026-11-30".into(),
             went_well: "Mornings".into(),
-            to_change: "Phone out of the room".into(),
+            change: ReviewChange::FreeText {
+                text: "Phone out of the room".into(),
+            },
             next_target_minutes: Some(720),
-            plan_if: None,
-            plan_then: None,
             previous_plan_outcome: None,
         };
         save(&mut db, input.clone(), false, T0, &Utc).unwrap();
@@ -690,10 +853,11 @@ mod tests {
         let input = |plan_if: &str| ReviewInput {
             week_start: "2026-11-30".into(),
             went_well: String::new(),
-            to_change: String::new(),
+            change: ReviewChange::Plan {
+                plan_if: plan_if.into(),
+                plan_then: " I note the urge ".into(),
+            },
             next_target_minutes: None,
-            plan_if: Some(plan_if.into()),
-            plan_then: Some(" I note the urge ".into()),
             previous_plan_outcome: Some(PlanOutcome::No),
         };
         let r = save(&mut db, input(" it's 14:00 "), true, T0, &Utc).unwrap();

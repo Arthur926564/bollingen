@@ -323,10 +323,11 @@ mod tests {
             review::ReviewInput {
                 week_start: "2026-11-30".into(),
                 went_well: "x".into(),
-                to_change: "y".into(),
+                change: review::ReviewChange::Plan {
+                    plan_if: "it's 14:00 and I want chat".into(),
+                    plan_then: "I note the urge".into(),
+                },
                 next_target_minutes: Some(600),
-                plan_if: Some("it's 14:00 and I want chat".into()),
-                plan_then: Some("I note the urge".into()),
                 previous_plan_outcome: Some(review::PlanOutcome::Partly),
             },
             true,

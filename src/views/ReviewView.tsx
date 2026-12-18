@@ -14,8 +14,6 @@ import {
   busiestHours,
   cuePlaceholder,
   planSentence,
-  plannedVsLogged,
-  changeFields,
   outcomeLine,
   targetHours,
 } from "../lib/review";
@@ -37,16 +35,15 @@ export function ReviewView() {
 function Review({ data }: { data: ReviewData }) {
   const [step, setStep] = useState(0);
   const [wentWell, setWentWell] = useState(data.review?.wentWell ?? "");
-  const [toChange, setToChange] = useState(data.review?.toChange ?? "");
-  const [planIf, setPlanIf] = useState(data.review?.planIf ?? "");
-  const [planThen, setPlanThen] = useState(data.review?.planThen ?? "");
+  // How the stored review wrote its change: free text (older reviews) or an if-then plan.
+  const stored = data.change;
+  const [toChange, setToChange] = useState(stored?.kind === "freeText" ? stored.text : "");
+  const [planIf, setPlanIf] = useState(stored?.kind === "plan" ? stored.planIf : "");
+  const [planThen, setPlanThen] = useState(stored?.kind === "plan" ? stored.planThen : "");
   const [outcome, setOutcome] = useState<PlanOutcome | null>(
     data.review?.previousPlanOutcome ?? null,
   );
-  // Old reviews wrote their change as free text: keep showing it that way.
-  const [freeText, setFreeText] = useState(
-    Boolean(data.review?.toChange) && !data.review?.planIf && !data.review?.planThen,
-  );
+  const [freeText, setFreeText] = useState(stored?.kind === "freeText");
   const [hours, setHours] = useState(
     targetHours(data.review?.nextTargetMinutes ?? data.nextWeekTarget),
   );
@@ -56,7 +53,10 @@ function Review({ data }: { data: ReviewData }) {
     weekStart: data.week.start,
     wentWell,
     nextTargetMinutes: Math.round(hours * 60),
-    ...changeFields(freeText, { toChange, planIf, planThen }),
+    // Only the mode on screen: the core keeps that one and clears the other.
+    change: freeText
+      ? { kind: "freeText" as const, text: toChange }
+      : { kind: "plan" as const, planIf, planThen },
     previousPlanOutcome: outcome ?? undefined,
   });
   const save = (complete: boolean) =>
@@ -297,7 +297,7 @@ function PreviousPlan({
 }
 
 function PlannedTable({ data }: { data: ReviewData }) {
-  const t = plannedVsLogged(data.week.days, data.plannedByDay);
+  const t = data.planned;
   if (!t.anyPlan) return null;
   return (
     <section aria-labelledby="planned-heading" className="max-w-md">

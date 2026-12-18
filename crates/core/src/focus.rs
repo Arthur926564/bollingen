@@ -39,6 +39,36 @@ pub struct FocusContext {
     pub plan: Option<ActivePlan>,
     /// Where the last session stopped.
     pub pick_up: Option<PickUp>,
+    /// Which of the above the start form shows, in this order (plan 3.4).
+    pub lines: Vec<ContextLine>,
+}
+
+/// One quiet line above the start form. The page words it; which ones show is decided here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ContextLine {
+    PickUp,
+    Plan,
+    Lengths,
+    WelcomeBack,
+}
+
+/// At most this many lines above the start form, so it stays a form.
+pub const MAX_CONTEXT_LINES: usize = 3;
+
+/// The lines to show, most useful first.
+fn lines(ctx: &FocusContext) -> Vec<ContextLine> {
+    [
+        (ctx.pick_up.is_some(), ContextLine::PickUp),
+        (ctx.plan.is_some(), ContextLine::Plan),
+        (ctx.length_history.is_some(), ContextLine::Lengths),
+        (ctx.welcome_back.is_some(), ContextLine::WelcomeBack),
+    ]
+    .into_iter()
+    .filter_map(|(shown, line)| shown.then_some(line))
+    .take(MAX_CONTEXT_LINES)
+    .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -116,7 +146,7 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
     let conn = db.conn();
     let scoreboard::Context { today, first_day } = scoreboard::context(conn, now, tz)?;
     let days = session_days_near(conn, today, first_day)?;
-    Ok(FocusContext {
+    let mut ctx = FocusContext {
         welcome_back: welcome_back(&days, today, first_day).filter(|w| !w.returned),
         length_history: history::length_history(
             &repo::find::<Session>(
@@ -139,11 +169,16 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
             &repo::find::<WeeklyReview>(conn, "completed_at IS NOT NULL", &[])?,
             today,
         )
+        // A plan with nothing to say (both parts blank) is no plan.
+        .filter(|r| !review::is_blank(&r.plan_if) || !review::is_blank(&r.plan_then))
         .map(|r| ActivePlan {
             plan_if: r.plan_if.clone(),
             plan_then: r.plan_then.clone(),
         }),
-    })
+        lines: vec![],
+    };
+    ctx.lines = lines(&ctx);
+    Ok(ctx)
 }
 
 #[cfg(test)]
@@ -157,6 +192,55 @@ mod tests {
 
     fn days(list: &[&str]) -> BTreeSet<NaiveDate> {
         list.iter().map(|s| d(s)).collect()
+    }
+
+    fn shown(ctx: FocusContext) -> Vec<ContextLine> {
+        lines(&ctx)
+    }
+
+    fn empty() -> FocusContext {
+        FocusContext {
+            welcome_back: None,
+            length_history: None,
+            plan: None,
+            pick_up: None,
+            lines: vec![],
+        }
+    }
+
+    #[test]
+    fn the_start_form_shows_the_most_useful_lines_first_and_at_most_three() {
+        use ContextLine::{Lengths, PickUp as Pick, Plan, WelcomeBack as Welcome};
+        assert!(shown(empty()).is_empty());
+        let all = FocusContext {
+            welcome_back: Some(WelcomeBack { returned: false }),
+            length_history: Some(LengthHistory {
+                count: 5,
+                planned_median: 50,
+                timer_median: 50,
+            }),
+            plan: Some(ActivePlan {
+                plan_if: "it's 14:00".into(),
+                plan_then: "note the urge".into(),
+            }),
+            pick_up: Some(PickUp {
+                local_date: "2026-12-01".into(),
+                intention: "Thesis".into(),
+                next_step: "the base case".into(),
+            }),
+            lines: vec![],
+        };
+        assert_eq!(shown(all.clone()), [Pick, Plan, Lengths]);
+        let no_pick_up = FocusContext {
+            pick_up: None,
+            ..all.clone()
+        };
+        assert_eq!(shown(no_pick_up), [Plan, Lengths, Welcome]);
+        let welcome = FocusContext {
+            welcome_back: all.welcome_back,
+            ..empty()
+        };
+        assert_eq!(shown(welcome), [Welcome]);
     }
 
     const AWAY: Option<WelcomeBack> = Some(WelcomeBack { returned: false });

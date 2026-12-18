@@ -12,25 +12,31 @@ export interface ContextLine {
   fill?: { intention: string };
 }
 
-/** At most this many lines above the start form, so it stays a form. */
-export const MAX_CONTEXT_LINES = 3;
-
-/** The quiet lines shown above the start form, most useful first. */
+/** The lines the core chose to show above the start form (`ctx.lines`), worded. */
 export function contextLines(ctx: FocusContext | undefined): ContextLine[] {
   if (!ctx) return [];
-  const lines: ContextLine[] = [];
-  if (ctx.pickUp) {
-    lines.push({
-      key: "pick-up",
-      text: pickUpLine(ctx.pickUp),
-      fill: { intention: ctx.pickUp.intention },
-    });
-  }
-  const plan = ctx.plan && planSentence(ctx.plan.planIf, ctx.plan.planThen);
-  if (plan) lines.push({ key: "plan", text: `This week's plan: ${plan}` });
-  if (ctx.lengthHistory) lines.push({ key: "lengths", text: lengthsLine(ctx.lengthHistory) });
-  if (ctx.welcomeBack) lines.push({ key: "welcome", text: WELCOME_BACK });
-  return lines.slice(0, MAX_CONTEXT_LINES);
+  return ctx.lines.flatMap((line): ContextLine[] => {
+    switch (line) {
+      case "pickUp":
+        return ctx.pickUp
+          ? [
+              {
+                key: "pick-up",
+                text: pickUpLine(ctx.pickUp),
+                fill: { intention: ctx.pickUp.intention },
+              },
+            ]
+          : [];
+      case "plan": {
+        const plan = ctx.plan && planSentence(ctx.plan.planIf, ctx.plan.planThen);
+        return plan ? [{ key: "plan", text: `This week's plan: ${plan}` }] : [];
+      }
+      case "lengths":
+        return ctx.lengthHistory ? [{ key: "lengths", text: lengthsLine(ctx.lengthHistory) }] : [];
+      case "welcomeBack":
+        return [{ key: "welcome", text: WELCOME_BACK }];
+    }
+  });
 }
 
 /** Planned against measured, as a fact: no advice, no verdict. */
