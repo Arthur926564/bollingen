@@ -13,7 +13,7 @@ use crate::state::{now_ms, AppState};
 const ID: &str = "main";
 
 pub fn clock(ms: i64) -> String {
-    let secs = ms.abs() / 1000;
+    let secs = ms.unsigned_abs() / 1000;
     let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
     let sign = if ms < 0 { "+" } else { "" };
     if h > 0 {
@@ -25,14 +25,15 @@ pub fn clock(ms: i64) -> String {
 
 /// Title text: remaining time, or overtime prefixed with "+".
 pub fn label(open: &OpenSession) -> String {
-    let remaining = open.session.planned_minutes * 60_000 - open.focused_ms;
+    let remaining = bollingen_core::sessions::clock::minutes_ms(open.session.planned_minutes)
+        .saturating_sub(open.focused_ms);
     // Round up so the display reaches 00:00 exactly when time is up.
     let shown = if remaining > 0 {
-        remaining + 999
+        remaining.saturating_add(999)
     } else {
         remaining
     };
-    let time = clock(if remaining > 0 { shown } else { -(-remaining) });
+    let time = clock(shown);
     match open.session.status {
         SessionStatus::Paused => format!("Paused {time}"),
         _ => time,

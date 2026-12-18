@@ -8,17 +8,28 @@ pub const HEARTBEAT_MS: i64 = 15_000;
 
 /// Wall time between `start` and `until` minus the paused intervals.
 /// An open pause (`None`) extends to `until`. Pauses are assumed not to overlap.
+/// Saturating throughout: stored or imported timestamps are not trusted to be sane.
 pub fn focused_ms(start: i64, until: i64, pauses: &[(i64, Option<i64>)]) -> i64 {
-    let total = (until - start).max(0);
+    let total = until.saturating_sub(start).max(0);
     let paused: i64 = pauses
         .iter()
-        .map(|&(from, to)| (to.unwrap_or(until).min(until) - from.max(start)).max(0))
-        .sum();
-    (total - paused).max(0)
+        .map(|&(from, to)| {
+            to.unwrap_or(until)
+                .min(until)
+                .saturating_sub(from.max(start))
+                .max(0)
+        })
+        .fold(0, i64::saturating_add);
+    total.saturating_sub(paused).max(0)
 }
 
 pub fn is_stale(last_seen: i64, now: i64) -> bool {
-    now - last_seen > STALE_AFTER_MS
+    now.saturating_sub(last_seen) > STALE_AFTER_MS
+}
+
+/// Minutes as milliseconds, saturating (a planned length comes from stored data).
+pub fn minutes_ms(minutes: i64) -> i64 {
+    minutes.saturating_mul(60_000)
 }
 
 /// Whole minutes, rounded down: never credit time that was not worked.
@@ -28,7 +39,7 @@ pub fn whole_minutes(ms: i64) -> i64 {
 
 /// The most minutes a log may claim: the full span of the session, rounded up.
 pub fn loggable_minutes(start: i64, end: i64) -> i64 {
-    ((end - start).max(0) + 59_999) / 60_000
+    end.saturating_sub(start).max(0).saturating_add(59_999) / 60_000
 }
 
 #[cfg(test)]

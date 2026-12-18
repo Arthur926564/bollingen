@@ -495,13 +495,17 @@ pub fn tick(db: &mut Db, now: i64) -> Result<Tick> {
         };
         tick.interrupted = reconcile(conn, &mut session, now)?;
         if session.status == SessionStatus::Running {
-            let planned = session.planned_minutes * 60_000;
+            let planned = clock::minutes_ms(session.planned_minutes);
             tick.target_reached =
                 session.end_notified_at.is_none() && measure(conn, &session, now)? >= planned;
             if tick.target_reached {
                 session.end_notified_at = Some(now);
             }
-            if tick.target_reached || now - session.last_seen_at >= clock::HEARTBEAT_MS {
+            // A clock set back (NTP fixing a wrong hardware clock) puts `now` before the last
+            // heartbeat: record one at once, or no crash would be noticed until it catches up.
+            let heartbeat_due = now.saturating_sub(session.last_seen_at) >= clock::HEARTBEAT_MS
+                || now < session.last_seen_at;
+            if tick.target_reached || heartbeat_due {
                 session.last_seen_at = now;
                 repo::update(conn, &mut session, now)?;
             }
