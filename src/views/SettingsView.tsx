@@ -35,7 +35,7 @@ export function SettingsView({
   }, [section, loaded, onSectionShown]);
   return (
     <Page title="Settings">
-      <ErrorNote message={settings.error} />
+      <ErrorNote message={settings.error ?? info.error} />
       <ThemePicker />
       {/* Linux's autostart entry; macOS and Windows get theirs in a later stage (D32). */}
       {PLATFORM === "linux" && <StartAtLogin help={desktopHelp(info.data?.desktop)} />}

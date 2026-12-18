@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { changeSentence, groupLabel, skippedSentence } from "../lib/calendar";
 import { errorMessage } from "../lib/errors";
 import { useQuery } from "../lib/useQuery";
+import { ErrorNote } from "./Page";
 
 type Status = { ok: boolean; text: string } | undefined;
 
@@ -155,6 +156,7 @@ export function TimetableSection() {
           onCancel={() => setPending(undefined)}
         />
       )}
+      <ErrorNote message={calendars.error} />
       {status && (
         <p
           role="status"

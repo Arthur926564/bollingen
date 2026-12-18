@@ -50,7 +50,11 @@ export function DataSection() {
               e.target.value = "";
               if (!file) return;
               setStatus(undefined);
-              file.text().then((content) => setPending({ name: file.name, content }));
+              file.text().then(
+                (content) => setPending({ name: file.name, content }),
+                (e: unknown) =>
+                  setStatus({ ok: false, text: `Couldn't read ${file.name}: ${errorMessage(e)}` }),
+              );
             }}
           />
         </label>

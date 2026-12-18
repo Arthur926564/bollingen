@@ -56,7 +56,7 @@ export function BlockingView() {
           )}
         </section>
       )}
-      <ErrorNote message={list.error} />
+      <ErrorNote message={status.error ?? list.error ?? settings.error} />
       <div className="grid grid-cols-2 gap-10">
         <EntryList
           kind="site"

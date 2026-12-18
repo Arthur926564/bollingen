@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "./lib/api";
 import { errorMessage } from "./lib/errors";
 import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
@@ -13,13 +13,31 @@ const UNIT = { left: "min", up: "min left", over: "min over" } as const;
  * controls appear when you reach for them, so at rest the intention gets the room.
  */
 export function Mini() {
-  const { open } = useSessionState();
+  const { open, error: loadError } = useSessionState();
   // Minutes only, so a refresh every 15 s is plenty.
   const now = useNow(open?.session.status === "running", 15_000);
-  if (!open) return <div data-depth="deep" className="bg-paper h-full" />;
+  // A failed button shows in place of the intention for a few seconds (plan 2.8).
+  const [failed, setFailed] = useState<string>();
+  useEffect(() => {
+    if (failed === undefined) return;
+    const id = setTimeout(() => setFailed(undefined), 6000);
+    return () => clearTimeout(id);
+  }, [failed]);
+  const problem = failed ?? loadError;
+  if (!open) {
+    return (
+      <div data-depth="deep" className="bg-paper h-full">
+        {problem && <MiniProblem text={problem} />}
+      </div>
+    );
+  }
 
   const paused = open.session.status === "paused";
-  const run = (p: Promise<unknown>) => p.catch((e: unknown) => console.error(errorMessage(e)));
+  const run = (p: Promise<unknown>) =>
+    p.then(
+      () => setFailed(undefined),
+      (e: unknown) => setFailed(errorMessage(e)),
+    );
   const left = minutesLeft(remainingMs(open, now));
   const progress = sessionProgress(open, now);
 
@@ -54,13 +72,17 @@ export function Mini() {
           <span className="text-muted text-[0.7rem]">{UNIT[left.state]}</span>
         </p>
         <span aria-hidden className="bg-rule h-5 w-px shrink-0" />
-        <p
-          className="words min-w-0 flex-1 truncate text-[0.9rem]"
-          title={paused && open.pauseNote ? open.pauseNote : open.session.intention}
-          data-testid="mini-intention"
-        >
-          {paused && open.pauseNote ? open.pauseNote : open.session.intention}
-        </p>
+        {problem ? (
+          <MiniProblem text={problem} />
+        ) : (
+          <p
+            className="words min-w-0 flex-1 truncate text-[0.9rem]"
+            title={paused && open.pauseNote ? open.pauseNote : open.session.intention}
+            data-testid="mini-intention"
+          >
+            {paused && open.pauseNote ? open.pauseNote : open.session.intention}
+          </p>
+        )}
         {paused && (
           <span
             className="text-muted shrink-0 text-xs group-hover:hidden"
@@ -90,6 +112,19 @@ export function Mini() {
         </div>
       </div>
     </div>
+  );
+}
+
+function MiniProblem({ text }: { text: string }) {
+  return (
+    <p
+      role="alert"
+      className="text-alert min-w-0 flex-1 truncate px-3.5 text-[0.85rem] leading-[48px]"
+      title={text}
+      data-testid="mini-error"
+    >
+      {text}
+    </p>
   );
 }
 

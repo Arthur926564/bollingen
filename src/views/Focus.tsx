@@ -31,7 +31,9 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   }, [context.reload]);
 
   const { open, awaitingLog } = sessions;
-  if (!sessions.loaded || !settings.data) return <ErrorNote message={sessions.error} />;
+  // Settings give the start form its default length: without them, say why nothing shows.
+  if (!sessions.loaded || !settings.data)
+    return <ErrorNote message={sessions.error ?? settings.error} />;
 
   if (open) {
     return (
@@ -61,7 +63,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   const toLog = awaitingLog[0];
   return (
     <Page title={toLog ? "Log your session" : "Start a deep session"}>
-      <ErrorNote message={sessions.error} />
+      <ErrorNote message={sessions.error ?? recent.error ?? context.error} />
       {toLog ? (
         <LogForm
           key={toLog.session.id}

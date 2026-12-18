@@ -230,7 +230,8 @@ export function PlanView({
               </button>
             )}
           </div>
-          <ErrorNote message={error} />
+          {/* The repeat rules only label blocks: failing to read them never hides the plan. */}
+          <ErrorNote message={error ?? rules.error} />
         </header>
         {drafts.length === 0 && plan.editable && (
           <p className="text-muted mb-4">
