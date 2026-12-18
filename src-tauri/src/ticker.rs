@@ -1,5 +1,7 @@
 //! Once a second: session upkeep, tray time, end-of-session notification.
 
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -18,9 +20,34 @@ use crate::{events, tray};
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || loop {
-        step(&app);
+        guarded(|| step(&app));
         std::thread::sleep(Duration::from_secs(1));
     });
+}
+
+/// Panics caught in the ticker so far.
+static PANICS: AtomicU64 = AtomicU64::new(0);
+
+/// Run one tick so that a panic (a bug, or odd data) is logged and the next tick still runs:
+/// heartbeats, reminders and blocking renewals must never stop for good. Logged at the 1st,
+/// 2nd, 4th, 8th… panic, so a bug that fires every second can't fill the log. Locks poisoned
+/// by the panic are recovered where they are taken. Returns whether the tick completed.
+fn guarded(tick: impl FnOnce()) -> bool {
+    match catch_unwind(AssertUnwindSafe(tick)) {
+        Ok(()) => true,
+        Err(payload) => {
+            let n = PANICS.fetch_add(1, Ordering::Relaxed) + 1;
+            if n.is_power_of_two() {
+                let what = payload
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_owned())
+                    .or_else(|| payload.downcast_ref::<String>().cloned())
+                    .unwrap_or_default();
+                crate::log::error(&format!("tick panicked ({n} so far): {what}"));
+            }
+            false
+        }
+    }
 }
 
 pub fn step(app: &AppHandle) {
@@ -76,4 +103,18 @@ pub fn step(app: &AppHandle) {
         tray::refresh(app);
     }
     crate::mini::sync(app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_panicking_tick_is_contained_and_the_next_one_runs() {
+        let mut ran = 0;
+        assert!(!guarded(|| panic!("odd data")));
+        assert!(guarded(|| ran += 1));
+        assert_eq!(ran, 1);
+        assert!(PANICS.load(Ordering::Relaxed) >= 1);
+    }
 }
