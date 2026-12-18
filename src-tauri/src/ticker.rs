@@ -7,6 +7,7 @@ use std::time::Duration;
 use bollingen_core::reminders::{self, Reminder, Sent};
 use bollingen_core::sessions::{self, OpenSession, Tick};
 use bollingen_core::settings::{self, Settings};
+use bollingen_core::shutdown;
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
@@ -33,8 +34,8 @@ fn guarded<T>(stage: impl FnOnce() -> T) -> Option<T> {
     catch_unwind(AssertUnwindSafe(stage)).ok()
 }
 
-/// One second: the open session and the settings are read once and shared by every stage
-/// (plan 2.3: 10 statements a tick on a year of data, from 27).
+/// One second: the open session, the settings and today's shutdown are read once and shared
+/// by every stage (plan 2.3: 8 statements a tick on a year of data, from 27).
 pub fn step(app: &AppHandle) {
     let tick = guarded(|| upkeep(app)).flatten();
     let settings = guarded(|| {
@@ -45,11 +46,21 @@ pub fn step(app: &AppHandle) {
             .ok()
     })
     .flatten();
-    if let Some(s) = &settings {
-        guarded(|| remind(app, s));
+    // Both reminders and blocking need it; neither can go on without it.
+    let shutdown_done = settings.as_ref().and_then(|s| {
+        guarded(|| {
+            let state = app.state::<AppState>();
+            let done = shutdown::done_now(state.db().conn(), s, now_ms(), &tz());
+            done.map_err(|e| crate::log::error(&format!("shutdown unreadable: {e}")))
+                .ok()
+        })
+        .flatten()
+    });
+    if let (Some(s), Some(done)) = (&settings, shutdown_done) {
+        guarded(|| remind(app, s, done));
         // Blocking follows the session and the internet schedule, re-evaluated every tick,
         // even when the session upkeep failed.
-        guarded(|| block(app, s, tick.as_ref()));
+        guarded(|| block(app, s, done, tick.as_ref()));
     }
     guarded(|| show(app, tick.as_ref(), settings.as_ref()));
 }
@@ -79,11 +90,11 @@ fn upkeep(app: &AppHandle) -> Option<Tick> {
     Some(tick)
 }
 
-fn remind(app: &AppHandle, s: &Settings) {
+fn remind(app: &AppHandle, s: &Settings, shutdown_done: bool) {
     let state = app.state::<AppState>();
     let due = {
         let mut sent = SENT.lock().unwrap_or_else(|p| p.into_inner());
-        reminders::check(&state.db(), s, now_ms(), &tz(), &mut sent)
+        reminders::check(&state.db(), s, shutdown_done, now_ms(), &tz(), &mut sent)
     };
     for reminder in due.unwrap_or_default() {
         match reminder {
@@ -101,7 +112,7 @@ fn remind(app: &AppHandle, s: &Settings) {
     }
 }
 
-fn block(app: &AppHandle, s: &Settings, tick: Option<&Tick>) {
+fn block(app: &AppHandle, s: &Settings, shutdown_done: bool, tick: Option<&Tick>) {
     let state = app.state::<AppState>();
     let db = state.db();
     // Without the upkeep's answer, read the session here: blocking must not take a running
@@ -114,7 +125,7 @@ fn block(app: &AppHandle, s: &Settings, tick: Option<&Tick>) {
             read.as_ref()
         }
     };
-    let plan = bollingen_core::blocking::evaluate(&db, s, open, now_ms(), &tz());
+    let plan = bollingen_core::blocking::evaluate(&db, s, open, shutdown_done, now_ms(), &tz());
     drop(db);
     match plan {
         Ok(plan) => state.sync_blocking(plan, now_ms()),

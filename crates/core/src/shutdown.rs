@@ -268,6 +268,20 @@ pub fn done_today(conn: &Connection, date: &str) -> Result<bool> {
     Ok(today_row(conn, date)?.is_some_and(|r| r.completed_at.is_some()))
 }
 
+/// Whether today's shutdown is done, today as `s` (the settings) places it. Read once a tick
+/// and handed to reminders and blocking, which both need it.
+pub fn done_now<Tz: chrono::TimeZone>(
+    conn: &Connection,
+    s: &crate::settings::Settings,
+    now: i64,
+    tz: &Tz,
+) -> Result<bool> {
+    done_today(
+        conn,
+        &crate::time::local_date(now, tz, s.day_start_hour).to_string(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::Utc;

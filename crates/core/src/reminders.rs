@@ -3,7 +3,7 @@
 use chrono::{Datelike, NaiveDate, TimeZone};
 
 use crate::db::Db;
-use crate::{planner, review, settings, shutdown, Result};
+use crate::{planner, review, settings, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reminder {
@@ -45,32 +45,36 @@ pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
     out
 }
 
-/// Reminders due now; records them in `sent` so each fires once a day. `s`: the settings,
-/// loaded once a tick by the caller.
+/// Reminders due now; records them in `sent` so each fires once a day. `s` and
+/// `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
 pub fn check<Tz: TimeZone>(
     db: &Db,
     s: &settings::Settings,
+    shutdown_done: bool,
     now: i64,
     tz: &Tz,
     sent: &mut Sent,
 ) -> Result<Vec<Reminder>> {
-    let conn = db.conn();
     let c = planner::clock_from(s, now, tz);
     let review_day =
         crate::time::weekday_from_number(s.review_weekday).unwrap_or(chrono::Weekday::Fri);
-    let facts = Facts {
+    let mut facts = Facts {
         today: c.today,
         now_min: c.now_min,
         shutdown_min: settings::parse_hhmm(&s.shutdown_time),
-        shutdown_done: shutdown::done_today(conn, &c.today.to_string())?,
+        shutdown_done,
         review_weekday: s.review_weekday,
         review_min: settings::parse_hhmm(&s.review_time),
-        review_done: review::done_for_week(
-            db,
-            review::review_week(c.today, review_day, c.first_day),
-        )?,
+        review_done: false,
     };
-    let out = due(&facts, sent);
+    let mut out = due(&facts, sent);
+    // Whether the review is done matters only once its reminder would go: read it then, not
+    // every second of the week.
+    if out.contains(&Reminder::WeeklyReview) {
+        facts.review_done =
+            review::done_for_week(db, review::review_week(c.today, review_day, c.first_day))?;
+        out = due(&facts, sent);
+    }
     for r in &out {
         match r {
             Reminder::Shutdown => sent.shutdown = Some(c.today),
@@ -83,6 +87,7 @@ pub fn check<Tz: TimeZone>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::shutdown;
 
     fn facts(now_min: i64) -> Facts {
         Facts {
@@ -118,38 +123,39 @@ mod tests {
         let mut db = Db::open_in_memory().unwrap();
         // Friday 2026-12-04 18:00 UTC: after both default times (17:30, Fri 15:00).
         let now = 1_796_407_200_000;
+        // As a tick calls it: the settings and today's shutdown read first.
+        let run = |db: &Db, now: i64, sent: &mut Sent| {
+            let s = settings::load(db.conn()).unwrap();
+            let done = shutdown::done_now(db.conn(), &s, now, &Utc).unwrap();
+            check(db, &s, done, now, &Utc, sent).unwrap()
+        };
         let mut sent = Sent::default();
         assert_eq!(
-            check(
-                &db,
-                &settings::load(db.conn()).unwrap(),
-                now,
-                &Utc,
-                &mut sent
-            )
-            .unwrap(),
+            run(&db, now, &mut sent),
             vec![Reminder::Shutdown, Reminder::WeeklyReview]
         );
-        assert!(check(
-            &db,
-            &settings::load(db.conn()).unwrap(),
-            now + 60_000,
-            &Utc,
-            &mut sent
-        )
-        .unwrap()
-        .is_empty());
+        assert!(run(&db, now + 60_000, &mut sent).is_empty());
         shutdown::complete(&mut db, now, &Utc).unwrap();
-        assert!(check(
-            &db,
-            &settings::load(db.conn()).unwrap(),
-            now,
-            &Utc,
-            &mut Sent::default()
-        )
-        .unwrap()
-        .iter()
-        .all(|r| *r != Reminder::Shutdown));
+        assert!(run(&db, now, &mut Sent::default())
+            .iter()
+            .all(|r| *r != Reminder::Shutdown));
+        // A completed review silences its reminder (read only when the reminder would go).
+        let week = review::review_week(
+            chrono::NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
+            chrono::Weekday::Fri,
+            chrono::Weekday::Mon,
+        );
+        let input = review::ReviewInput {
+            week_start: week.to_string(),
+            went_well: String::new(),
+            to_change: String::new(),
+            next_target_minutes: None,
+            plan_if: None,
+            plan_then: None,
+            previous_plan_outcome: None,
+        };
+        review::save(&mut db, input, true, now, &Utc).unwrap();
+        assert!(run(&db, now, &mut Sent::default()).is_empty());
     }
 
     #[test]

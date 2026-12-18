@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::db::Db;
 use crate::repo::{self, entity, sql_enum, Meta};
 use crate::sessions::{self, SessionStatus};
-use crate::{settings, shutdown, Error, Result};
+use crate::{settings, Error, Result};
 use policy::{Decision, Now, SessionState};
 
 sql_enum! {
@@ -359,15 +359,15 @@ pub struct Plan {
     pub app_entries: usize,
 }
 
-/// `s` and `open`: the settings and the open session, read once a tick by the caller.
+/// `s`, `open` and `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
 pub fn evaluate<Tz: TimeZone>(
     db: &Db,
     s: &settings::Settings,
     open: Option<&sessions::OpenSession>,
+    shutdown_done: bool,
     now: i64,
     tz: &Tz,
 ) -> Result<Plan> {
-    let conn = db.conn();
     let session = match open {
         None => SessionState::None,
         Some(o) => match o.session.status {
@@ -379,7 +379,6 @@ pub fn evaluate<Tz: TimeZone>(
     let local = chrono::DateTime::from_timestamp_millis(now)
         .unwrap_or_default()
         .with_timezone(tz);
-    let today = crate::time::local_date(now, tz, s.day_start_hour).to_string();
     let decision = policy::decide(
         &Now {
             weekday: crate::time::weekday_number(&local),
@@ -387,7 +386,7 @@ pub fn evaluate<Tz: TimeZone>(
         },
         session,
         &s.internet_blocks,
-        shutdown::done_today(conn, &today)?,
+        shutdown_done,
     );
     let entries: Vec<BlockEntry> = list(db)?.into_iter().filter(|e| e.enabled).collect();
     let values = |k: EntryKind| -> Vec<String> {
@@ -423,12 +422,14 @@ mod tests {
     use chrono::Utc;
 
     use super::*;
+    use crate::shutdown;
 
     /// `evaluate` as a tick calls it: with the settings and the open session read first.
     fn eval(db: &Db, now: i64) -> Result<Plan> {
         let s = settings::load(db.conn())?;
         let open = sessions::current(db, now)?;
-        evaluate(db, &s, open.as_ref(), now, &Utc)
+        let done = shutdown::done_now(db.conn(), &s, now, &Utc)?;
+        evaluate(db, &s, open.as_ref(), done, now, &Utc)
     }
     use crate::sessions::NewSession;
 

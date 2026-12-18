@@ -78,8 +78,9 @@ fn a_year() -> Db {
 fn one_tick(db: &mut Db, now: i64) {
     let tick = sessions::tick(db, now).unwrap();
     let s = settings::load(db.conn()).unwrap();
-    reminders::check(db, &s, now, &Utc, &mut Sent::default()).unwrap();
-    blocking::evaluate(db, &s, tick.open.as_ref(), now, &Utc).unwrap();
+    let done = crate::shutdown::done_now(db.conn(), &s, now, &Utc).unwrap();
+    reminders::check(db, &s, done, now, &Utc, &mut Sent::default()).unwrap();
+    blocking::evaluate(db, &s, tick.open.as_ref(), done, now, &Utc).unwrap();
     // The tray and the mini window use `tick.open` and `s`: no reads of their own.
 }
 
@@ -159,11 +160,12 @@ fn a_tick_on_a_year_of_data() {
     let statements = traced_tick(&mut db);
     let scans = scans(&db, &statements);
     assert!(scans.is_empty(), "{scans:#?}");
-    // 27 before plan 2.3. Now: the upkeep's transaction (BEGIN, the open session, its pauses,
-    // its urge count, COMMIT), the settings, today's shutdown and this week's review
-    // (reminders), today's shutdown again and the blocklist (blocking).
+    // 27 before plan 2.3. Now 6 reads: the upkeep's (the open session, its pauses, its urge
+    // count, in a transaction: BEGIN and COMMIT), the settings, today's shutdown (shared by
+    // reminders and blocking) and the blocklist. This week's review is read only when its
+    // reminder would go.
     assert!(
-        statements.len() <= 10,
+        statements.len() <= 8,
         "{}: {statements:#?}",
         statements.len()
     );
