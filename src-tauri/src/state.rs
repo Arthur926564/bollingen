@@ -47,6 +47,10 @@ impl AppState {
             };
             settings::save(&mut db, &s, now_ms())?;
         }
+        // `load` (every second) leaves out rows it can't use without a word: say so once.
+        for row in settings::ignored_rows(db.conn()).unwrap_or_default() {
+            crate::log::error(&format!("setting ignored: {row}"));
+        }
         let dev = app.config().identifier.ends_with(".dev");
         let mut blocker = Engine::from_env(dev.then(|| data_dir.join("blocker-dry-run.jsonl")));
         blocker.startup();

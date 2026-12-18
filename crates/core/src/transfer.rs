@@ -102,9 +102,7 @@ fn validate(conn: &Connection) -> Result<()> {
             return Err(refuse(format!("blocklist entry \"{}\"", e.value), why));
         }
     }
-    settings::load(conn)
-        .and_then(|s| s.validate())
-        .map_err(|e| refuse("settings".into(), e.to_string()))?;
+    settings::check_stored(conn).map_err(|e| refuse("settings".into(), e.to_string()))?;
     let long = |s: &str, max: usize| s.chars().count() > max;
     for s in repo::find::<Session>(conn, "1", &[])? {
         let name = || format!("session \"{}\" ({})", s.intention, s.local_date);
@@ -468,6 +466,22 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("settings"));
+        // Each fine alone, not together: `load` would drop one, so the file is refused.
+        doc["tables"]["settings"] = json!([{
+            "id": "y", "created_at": 1, "updated_at": 1, "deleted_at": null,
+            "key": "hotkeyOpen", "value": "\"Ctrl+Alt+S\""
+        }]);
+        assert!(import_json(&mut target, &doc, T)
+            .unwrap_err()
+            .to_string()
+            .contains("settings"));
+        // A setting an older version had is no reason to refuse.
+        doc["tables"]["settings"] = json!([{
+            "id": "z", "created_at": 1, "updated_at": 1, "deleted_at": null,
+            "key": "retiredSetting", "value": "1"
+        }]);
+        // (into a database of its own: `target` must stay as it was, checked below)
+        import_json(&mut Db::open_in_memory().unwrap(), &doc, T).unwrap();
         assert_eq!(export_json(&target, 1).unwrap(), before, "rolled back");
     }
 
