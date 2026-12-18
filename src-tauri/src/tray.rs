@@ -12,28 +12,11 @@ use crate::state::{now_ms, AppState};
 
 const ID: &str = "main";
 
-pub fn clock(ms: i64) -> String {
-    let secs = ms.unsigned_abs() / 1000;
-    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
-    let sign = if ms < 0 { "+" } else { "" };
-    if h > 0 {
-        format!("{sign}{h}:{m:02}:{s:02}")
-    } else {
-        format!("{sign}{m:02}:{s:02}")
-    }
-}
-
 /// Title text: remaining time, or overtime prefixed with "+".
 pub fn label(open: &OpenSession) -> String {
-    let remaining = bollingen_core::sessions::clock::minutes_ms(open.session.planned_minutes)
-        .saturating_sub(open.focused_ms);
-    // Round up so the display reaches 00:00 exactly when time is up.
-    let shown = if remaining > 0 {
-        remaining.saturating_add(999)
-    } else {
-        remaining
-    };
-    let time = clock(shown);
+    let remaining =
+        sessions::clock::minutes_ms(open.session.planned_minutes).saturating_sub(open.focused_ms);
+    let time = sessions::clock::format_remaining(remaining);
     match open.session.status {
         SessionStatus::Paused => format!("Paused {time}"),
         _ => time,
@@ -236,18 +219,5 @@ fn refresh_now(app: &AppHandle, open: Option<OpenSession>) {
         if tray.set_menu(Some(menu)).is_ok() {
             *current = Some(rows);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::clock;
-
-    #[test]
-    fn clock_format() {
-        assert_eq!(clock(0), "00:00");
-        assert_eq!(clock(61_000), "01:01");
-        assert_eq!(clock(3_725_000), "1:02:05");
-        assert_eq!(clock(-5_000), "+00:05");
     }
 }

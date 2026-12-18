@@ -529,4 +529,6 @@ pub fn tick(db: &mut Db, now: i64) -> Result<Tick> {
 }
 
 #[cfg(test)]
+mod shared_rules_tests;
+#[cfg(test)]
 mod tests;
