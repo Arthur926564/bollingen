@@ -147,6 +147,7 @@ pub fn backup(db: &Db, path: &Path) -> Result<()> {
     }
     db.conn()
         .execute("VACUUM INTO ?1", [path.display().to_string()])?;
+    crate::db::make_private(path).map_err(|e| Error::invalid(e.to_string()))?;
     Ok(())
 }
 

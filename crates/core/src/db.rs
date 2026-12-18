@@ -65,8 +65,43 @@ impl Db {
     }
 }
 
-/// Migration backups kept next to the database; older ones are pruned.
-const KEEP_MIGRATION_BACKUPS: usize = 10;
+/// Backups of each kind (before a migration, before an import) kept in the `backups` folder;
+/// older ones are pruned (Q11 of the 2026-12-17 review plan).
+pub const KEEP_BACKUPS: usize = 5;
+
+/// Delete all but the newest `KEEP_BACKUPS` files in `dir` whose name starts with `prefix`.
+/// Names carry a sortable timestamp, so name order is age order. `keep_too` is never deleted
+/// (the backup just made). Other files are left alone.
+pub fn prune_backups(dir: &Path, prefix: &str, keep_too: &Path) -> std::io::Result<()> {
+    let mut old: Vec<_> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with(prefix))
+        })
+        .collect();
+    old.sort();
+    let excess = old.len().saturating_sub(KEEP_BACKUPS);
+    for p in old[..excess].iter().filter(|p| p.as_path() != keep_too) {
+        std::fs::remove_file(p)?;
+    }
+    Ok(())
+}
+
+/// Owner-only access to a file holding the user's data (a backup, an export). No-op where
+/// Unix modes don't apply.
+pub fn make_private(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = if path.is_dir() { 0o700 } else { 0o600 };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
 
 fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -91,21 +126,9 @@ fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
         "before-migration-{stamp}-v{version}-to-v{latest}.db"
     ));
     conn.execute("VACUUM INTO ?1", [target.display().to_string()])?;
-
-    let mut old: Vec<_> = std::fs::read_dir(&dir)
-        .map_err(io)?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| {
-            p.file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("before-migration-"))
-        })
-        .collect();
-    old.sort();
-    let excess = old.len().saturating_sub(KEEP_MIGRATION_BACKUPS);
-    for p in &old[..excess] {
-        let _ = std::fs::remove_file(p);
-    }
+    make_private(&target).map_err(io)?;
+    // Pruning is housekeeping: a failure must not stop the app from opening.
+    let _ = prune_backups(&dir, "before-migration-", &target);
     Ok(())
 }
 
@@ -334,10 +357,40 @@ mod tests {
         let left = backups(&path);
         assert_eq!(
             left.len(),
-            KEEP_MIGRATION_BACKUPS + 1,
+            KEEP_BACKUPS + 1,
             "import backups are left alone"
         );
         assert!(!b.join("before-migration-0000-v1-to-v2.db").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn backups_are_private_and_pruning_spares_the_newest() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deepwork.db");
+        old_database(&path, 2);
+        Db::open(&path).unwrap();
+        let made = backups(&path).into_iter().next().unwrap();
+        let mode = std::fs::metadata(&made).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600, "{}", made.display());
+
+        let b = dir.path().join("prune");
+        std::fs::create_dir_all(&b).unwrap();
+        for i in 0..8 {
+            std::fs::write(b.join(format!("before-import-2026-12-0{i}.db")), "").unwrap();
+        }
+        // The one just made sorts first (a clock set back): still kept.
+        let just_made = b.join("before-import-2026-12-00.db");
+        prune_backups(&b, "before-import-", &just_made).unwrap();
+        let mut left: Vec<String> = std::fs::read_dir(&b)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        assert_eq!(left.len(), KEEP_BACKUPS + 1);
+        assert!(left.contains(&"before-import-2026-12-00.db".to_owned()));
+        assert!(left.contains(&"before-import-2026-12-07.db".to_owned()));
     }
 
     /// The sync-ready contract (DECISIONS.md D3), enforced for every future table.
