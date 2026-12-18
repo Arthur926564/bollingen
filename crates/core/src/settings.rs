@@ -179,14 +179,25 @@ fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
 }
 
 /// Stored values over defaults. Unknown or malformed rows are ignored, never fatal.
+///
+/// Read every second: all rows are applied and parsed once. Only when some row doesn't fit its
+/// field (an older version's value, a hand edit) are they tried one by one, to keep the rest.
 pub fn load(conn: &Connection) -> Result<Settings> {
-    let mut map = as_map(&Settings::default())?;
-    for row in repo::find::<SettingRow>(conn, "", &[])? {
-        if !map.contains_key(&row.key) {
-            continue;
-        }
+    let defaults = as_map(&Settings::default())?;
+    let rows: Vec<(String, Value)> = repo::find::<SettingRow>(conn, "", &[])?
+        .into_iter()
+        .filter(|r| defaults.contains_key(&r.key))
+        .filter_map(|r| Some((r.key, serde_json::from_str(&r.value).ok()?)))
+        .collect();
+    let mut all = defaults.clone();
+    all.extend(rows.iter().cloned());
+    if let Ok(settings) = serde_json::from_value(Value::Object(all)) {
+        return Ok(settings);
+    }
+    let mut map = defaults;
+    for (key, value) in rows {
         let mut candidate = map.clone();
-        candidate.insert(row.key, serde_json::from_str(&row.value)?);
+        candidate.insert(key, value);
         if serde_json::from_value::<Settings>(Value::Object(candidate.clone())).is_ok() {
             map = candidate;
         }
@@ -290,5 +301,19 @@ mod tests {
         )
         .unwrap();
         assert_eq!(load(db.conn()).unwrap(), Settings::default());
+
+        // Next to a good row, a bad one is ignored and the good one kept.
+        repo::insert(
+            db.conn(),
+            &SettingRow {
+                meta: Meta::new(1),
+                key: "defaultSessionMinutes".into(),
+                value: "45".into(),
+            },
+        )
+        .unwrap();
+        let loaded = load(db.conn()).unwrap();
+        assert_eq!(loaded.default_session_minutes, 45);
+        assert_eq!(loaded.day_start_hour, Settings::default().day_start_hour);
     }
 }
