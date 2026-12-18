@@ -1,12 +1,7 @@
 // What Settings says about shortcuts and the mini window on each desktop (D30).
 
-export type Session = "x11" | "wayland" | "unknown";
-export type DesktopName = "gnome" | "kde" | "hyprland" | "sway" | "other";
-
-export interface Desktop {
-  session: Session;
-  name: DesktopName;
-}
+import type { Desktop } from "../bindings/Desktop";
+import type { DesktopName } from "../bindings/DesktopName";
 
 export interface DesktopHelp {
   /** "GNOME", "KDE Plasma", …, or "your compositor". */
