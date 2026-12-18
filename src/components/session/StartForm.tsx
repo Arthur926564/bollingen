@@ -29,6 +29,9 @@ export function StartForm({
     ...initial,
   });
   const [error, setError] = useState<string>();
+  // Keys the minutes field: a preset redraws it even when the minutes don't change (the
+  // field was cleared, and the preset already chosen).
+  const [presetClicks, setPresetClicks] = useState(0);
   const intention = useRef<HTMLTextAreaElement>(null);
   const set = (patch: Partial<NewSession>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -50,7 +53,8 @@ export function StartForm({
       onKeyDown={(e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
           e.preventDefault();
-          submit();
+          // Through the form, so its fields are checked first (a minutes field over 720).
+          e.currentTarget.requestSubmit();
         }
       }}
     >
@@ -118,13 +122,17 @@ export function StartForm({
               type="button"
               aria-pressed={draft.plannedMinutes === m}
               className="btn aria-pressed:border-deep aria-pressed:bg-wash"
-              onClick={() => set({ plannedMinutes: m })}
+              onClick={() => {
+                set({ plannedMinutes: m });
+                setPresetClicks((n) => n + 1);
+              }}
             >
               {m} min
             </button>
           ))}
           <label className="text-muted ml-2 flex items-center gap-2">
             <NumberField
+              key={presetClicks}
               name="plannedMinutes"
               min={1}
               max={720}

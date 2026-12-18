@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NumberField } from "./NumberField";
 import { TimeField } from "./plan/BlockPanel";
+import { StartForm } from "./session/StartForm";
 
 afterEach(cleanup);
 
@@ -88,5 +89,34 @@ describe("TimeField (plan 2.9)", () => {
     fireEvent.blur(input);
     expect(input.getAttribute("aria-invalid")).toBeNull();
     expect(screen.queryByText("Not a time in this day.")).toBeNull();
+  });
+});
+
+describe("StartForm minutes", () => {
+  const form = () => {
+    const onStart = vi.fn(() => Promise.resolve());
+    render(<StartForm defaultMinutes={90} focusSignal={0} onStart={onStart} />);
+    const intention = document.querySelector<HTMLTextAreaElement>("textarea[name=intention]")!;
+    fireEvent.change(intention, { target: { value: "Write" } });
+    return onStart;
+  };
+  const minutes = () => document.querySelector<HTMLInputElement>("input[name=plannedMinutes]")!;
+
+  it("Ctrl+Enter never starts with a length other than the one on screen", () => {
+    const onStart = form();
+    fireEvent.change(minutes(), { target: { value: "100" } });
+    fireEvent.change(minutes(), { target: { value: "1000" } }); // over 720: 100 was the last valid
+    fireEvent.keyDown(minutes(), { key: "Enter", ctrlKey: true });
+    expect(onStart).not.toHaveBeenCalled();
+    fireEvent.change(minutes(), { target: { value: "45" } });
+    fireEvent.keyDown(minutes(), { key: "Enter", ctrlKey: true });
+    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ plannedMinutes: 45 }));
+  });
+
+  it("the preset already chosen refills a cleared field", () => {
+    form();
+    fireEvent.change(minutes(), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "90 min" }));
+    expect(minutes().value).toBe("90");
   });
 });
