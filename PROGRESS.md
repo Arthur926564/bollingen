@@ -113,6 +113,10 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   a journal, rename-over detection, peer checks and a hardened unit (exposure 1.1); protected
   programs; validated imports; a 500-site cap; private data folder and backup pruning; a
   panic-proof ticker. A CI job drives the installed helper on a throwaway VM. e2e: m6.
+- **Runtime pass** (D41, phase 2 of the plan): no slow command or helper wait on the main
+  thread, 27 → 10 statements per tick with indexes and a year-of-data test, settings saved
+  by patch, keys and focus fixed, error boundaries and every failure shown, number fields
+  that keep your text. e2e: m2, m6.
 
 ## You need to do
 
