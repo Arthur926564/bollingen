@@ -81,9 +81,11 @@ pub fn own_uid() -> Option<u32> {
         .ok()
 }
 
-/// The processes whose `/proc` entry `owner` owns, with their real uid. Other users' are
-/// skipped on a `stat` alone, without reading their files (the scan runs every few seconds
-/// while apps are blocked).
+/// The processes `owner` may own, with their real uid (from `status`; the caller keeps
+/// `owner`'s). Another account's are skipped on a `stat` alone, without reading their files
+/// (the scan runs every few seconds while apps are blocked). An entry owned by root is read
+/// anyway: `/proc/<pid>` belongs to the effective uid, so a setuid-root program you started
+/// is root's there, and yours by its real uid.
 #[cfg(target_os = "linux")]
 pub fn list(owner: u32) -> Vec<Proc> {
     use std::os::unix::fs::MetadataExt;
@@ -93,7 +95,8 @@ pub fn list(owner: u32) -> Vec<Proc> {
     dir.filter_map(|e| {
         let e = e.ok()?;
         let pid: i32 = e.file_name().to_str()?.parse().ok()?;
-        if e.metadata().ok()?.uid() != owner {
+        let entry_owner = e.metadata().ok()?.uid();
+        if entry_owner != owner && entry_owner != 0 {
             return None;
         }
         let base = e.path();
@@ -140,6 +143,51 @@ pub fn list(_owner: u32) -> Vec<Proc> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A process of yours that made itself non-dumpable (KeePassXC does) has root-owned
+    /// files under `/proc/<pid>`: it must still be listed, or a blocked app doing so never
+    /// stops.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_non_dumpable_process_of_yours_is_listed() {
+        use std::os::unix::fs::MetadataExt;
+
+        let me: u32 = std::fs::read_to_string("/proc/self/status")
+            .unwrap()
+            .lines()
+            .find_map(|l| l.strip_prefix("Uid:"))
+            .and_then(|l| l.split_whitespace().next()?.parse().ok())
+            .unwrap();
+        // prctl(PR_SET_DUMPABLE, 0), then wait to be killed.
+        let script = "import ctypes,sys,time\nctypes.CDLL(None).prctl(4,0,0,0,0)\n\
+                      print(flush=True)\ntime.sleep(30)";
+        let Ok(mut child) = std::process::Command::new("python3")
+            .args(["-c", script])
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+        else {
+            eprintln!("skipped: no python3");
+            return;
+        };
+        let mut ready = String::new();
+        std::io::BufRead::read_line(
+            &mut std::io::BufReader::new(child.stdout.take().unwrap()),
+            &mut ready,
+        )
+        .unwrap();
+        let pid = i32::try_from(child.id()).unwrap();
+        let status = std::fs::metadata(format!("/proc/{pid}/status"))
+            .unwrap()
+            .uid();
+        let listed = list(me).iter().any(|p| p.pid == pid && p.uid == me);
+        child.kill().unwrap();
+        child.wait().unwrap();
+        if me != 0 {
+            // Root's, shown as 65534 inside a user namespace (the sandboxed test run).
+            assert_ne!(status, me, "a non-dumpable process's files aren't yours");
+        }
+        assert!(listed, "your non-dumpable process is listed");
+    }
 
     fn p(pid: i32, uid: u32, comm: &str, exe: Option<&str>) -> Proc {
         Proc {
