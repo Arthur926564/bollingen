@@ -1,3 +1,6 @@
+# Shared by packaging/arch/bollingen.install and the AUR package: `make check` keeps the
+# two identical.
+#
 # The site-blocking helper is never turned on by the package: say how, once.
 post_install() {
   echo "To block websites during sessions, turn on the helper once:"
@@ -20,5 +23,12 @@ pre_remove() {
       systemctl disable --now "$(basename "$unit")" || true
     done
     systemctl stop 'bollingen-blockd@*.service' || true
+  fi
+}
+
+# Forget the removed unit.
+post_remove() {
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
   fi
 }

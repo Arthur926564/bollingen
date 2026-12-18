@@ -29,6 +29,7 @@ cross:
 bindings:
 	git add --intent-to-add src/bindings
 	git diff --exit-code --stat -- src/bindings
+	cmp packaging/arch/bollingen.install packaging/aur/bollingen-bin/bollingen-bin.install
 
 fmt:
 	cargo fmt --all

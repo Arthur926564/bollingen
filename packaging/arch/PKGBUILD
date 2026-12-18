@@ -13,6 +13,8 @@ conflicts=('cloister' 'deepwork')
 replaces=('cloister' 'deepwork')
 optdepends=('systemd: run the site-blocking helper (bollingen-blockd@UID.service)')
 options=('!lto' '!debug')
+# Turns the helper off before removal, so /etc/hosts is left clean (as the .deb/.rpm do).
+install=bollingen.install
 source=()
 
 _repo="$(realpath "$startdir/../..")"
