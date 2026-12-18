@@ -207,30 +207,55 @@ pub fn load(conn: &Connection) -> Result<Settings> {
 
 pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
     settings.validate()?;
+    db.transaction(|conn| write_changes(conn, settings, now))
+}
+
+/// Change only the fields in `patch` (camelCase names, as the UI knows them), on top of what
+/// is stored, in one transaction: two screens saving different fields at once can't undo each
+/// other's change. Unknown fields and values of the wrong type are refused. Returns the result.
+pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Settings> {
     db.transaction(|conn| {
-        let current = as_map(&load(conn)?)?;
-        for (key, value) in as_map(settings)? {
-            if current.get(&key) == Some(&value) {
-                continue;
+        let mut map = as_map(&load(conn)?)?;
+        for (key, value) in patch {
+            if !map.contains_key(key) {
+                return Err(Error::invalid(format!(
+                    "There is no setting called \"{key}\"."
+                )));
             }
-            let value = value.to_string();
-            match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
-                Some(mut row) => {
-                    row.value = value;
-                    repo::update(conn, &mut row, now)?;
-                }
-                None => repo::insert(
-                    conn,
-                    &SettingRow {
-                        meta: Meta::new(now),
-                        key,
-                        value,
-                    },
-                )?,
-            }
+            map.insert(key.clone(), value.clone());
         }
-        Ok(())
+        let next: Settings = serde_json::from_value(Value::Object(map))
+            .map_err(|e| Error::invalid(format!("A setting has the wrong kind of value: {e}")))?;
+        next.validate()?;
+        write_changes(conn, &next, now)?;
+        Ok(next)
     })
+}
+
+/// Store the fields of `settings` that differ from what is stored.
+fn write_changes(conn: &Connection, settings: &Settings, now: i64) -> Result<()> {
+    let current = as_map(&load(conn)?)?;
+    for (key, value) in as_map(settings)? {
+        if current.get(&key) == Some(&value) {
+            continue;
+        }
+        let value = value.to_string();
+        match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
+            Some(mut row) => {
+                row.value = value;
+                repo::update(conn, &mut row, now)?;
+            }
+            None => repo::insert(
+                conn,
+                &SettingRow {
+                    meta: Meta::new(now),
+                    key,
+                    value,
+                },
+            )?,
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -315,5 +340,40 @@ mod tests {
         let loaded = load(db.conn()).unwrap();
         assert_eq!(loaded.default_session_minutes, 45);
         assert_eq!(loaded.day_start_hour, Settings::default().day_start_hour);
+    }
+
+    #[test]
+    fn patches_change_only_their_fields_and_never_undo_each_other() {
+        let mut db = Db::open_in_memory().unwrap();
+        let patch = |v: Value| v.as_object().unwrap().clone();
+        // Two screens opened on the same settings, each saving its own field.
+        let theme = update(&mut db, &patch(serde_json::json!({"theme": "dark"})), 1).unwrap();
+        let minutes = update(
+            &mut db,
+            &patch(serde_json::json!({"defaultSessionMinutes": 45})),
+            2,
+        )
+        .unwrap();
+        assert_eq!(theme.theme, Theme::Dark);
+        assert_eq!(minutes.theme, Theme::Dark, "the second kept the first");
+        assert_eq!(load(db.conn()).unwrap().default_session_minutes, 45);
+
+        let before = load(db.conn()).unwrap();
+        for bad in [
+            serde_json::json!({"noSuchSetting": 1}),
+            serde_json::json!({"dayStartHour": "noon"}),
+            serde_json::json!({"dayStartHour": 20}),
+        ] {
+            assert_eq!(
+                update(&mut db, &patch(bad.clone()), 3).unwrap_err().kind(),
+                "invalid",
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            load(db.conn()).unwrap(),
+            before,
+            "refused patches change nothing"
+        );
     }
 }
