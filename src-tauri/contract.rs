@@ -33,11 +33,17 @@ pub fn generate(commands_dir: &Path, out_dir: &Path) {
         .filter(|p| p.file_stem().is_some_and(|s| s != "mod"))
         .collect();
     entries.sort();
+    let mod_rs = commands_dir.join("mod.rs");
+    println!("cargo:rerun-if-changed={}", mod_rs.display());
+    let text = std::fs::read_to_string(&mod_rs).expect("src/commands/mod.rs");
+    let file = syn::parse_file(&text).unwrap_or_else(|e| panic!("{}: {e}", mod_rs.display()));
+    refuse_hidden("commands/mod.rs", &file.items, false);
     for path in entries {
         println!("cargo:rerun-if-changed={}", path.display());
         let module = path.file_stem().unwrap().to_string_lossy().into_owned();
         let text = std::fs::read_to_string(&path).expect("read a command module");
         let file = syn::parse_file(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        refuse_hidden(&format!("commands/{module}.rs"), &file.items, true);
         let commands: Vec<Command> = file
             .items
             .iter()
@@ -54,6 +60,26 @@ pub fn generate(commands_dir: &Path, out_dir: &Path) {
         modules.push((module, commands));
     }
     std::fs::write(out_dir.join("commands.rs"), commands_rs(&modules)).expect("write commands.rs");
+}
+
+/// Commands are read from the top level of the module files only: one anywhere else (in
+/// `mod.rs`, or in a nested module) would be left out of the contract and the handler list.
+fn refuse_hidden(file: &str, items: &[Item], top_level: bool) {
+    for item in items {
+        match item {
+            Item::Fn(f) if !top_level && is_command(&f.attrs) => panic!(
+                "{file}: `{}` is a command the contract can't see: move it to the top level of \
+                 a module in src/commands",
+                f.sig.ident
+            ),
+            Item::Mod(m) => {
+                if let Some((_, inner)) = &m.content {
+                    refuse_hidden(file, inner, false);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn is_command(attrs: &[Attribute]) -> bool {
