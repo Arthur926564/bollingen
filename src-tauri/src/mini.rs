@@ -74,9 +74,6 @@ fn main_in_front(app: &AppHandle) -> bool {
 /// Bring the mini window in line with the session and the main window. Cheap; called on
 /// every tick and after anything that may change the answer.
 pub fn sync(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
     // Window events can arrive before setup has registered the state.
     let Some(state) = app.try_state::<AppState>() else {
         return;
@@ -88,6 +85,15 @@ pub fn sync(app: &AppHandle) {
             .map(|s| s.mini_window)
             .unwrap_or(true);
         (open, enabled)
+    };
+    sync_with(app, open, enabled);
+}
+
+/// `sync` with what it depends on already read: whether a session is open and whether the
+/// mini window is on in Settings (the ticker's reads).
+pub fn sync_with(app: &AppHandle, open: bool, enabled: bool) {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return;
     };
     if !open {
         lock().manual = None;

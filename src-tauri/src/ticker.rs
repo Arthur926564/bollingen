@@ -5,7 +5,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use bollingen_core::reminders::{self, Reminder, Sent};
-use bollingen_core::sessions::{self, Tick};
+use bollingen_core::sessions::{self, OpenSession, Tick};
+use bollingen_core::settings::{self, Settings};
 use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
@@ -32,13 +33,25 @@ fn guarded<T>(stage: impl FnOnce() -> T) -> Option<T> {
     catch_unwind(AssertUnwindSafe(stage)).ok()
 }
 
+/// One second: the open session and the settings are read once and shared by every stage
+/// (plan 2.3: 10 statements a tick on a year of data, from 27).
 pub fn step(app: &AppHandle) {
     let tick = guarded(|| upkeep(app)).flatten();
-    guarded(|| remind(app));
-    // Blocking follows the session and the internet schedule, re-evaluated every tick, even
-    // when the session upkeep failed.
-    guarded(|| block(app));
-    guarded(|| show(app, tick.as_ref()));
+    let settings = guarded(|| {
+        let state = app.state::<AppState>();
+        let loaded = settings::load(state.db().conn());
+        loaded
+            .map_err(|e| crate::log::error(&format!("settings unreadable: {e}")))
+            .ok()
+    })
+    .flatten();
+    if let Some(s) = &settings {
+        guarded(|| remind(app, s));
+        // Blocking follows the session and the internet schedule, re-evaluated every tick,
+        // even when the session upkeep failed.
+        guarded(|| block(app, s, tick.as_ref()));
+    }
+    guarded(|| show(app, tick.as_ref(), settings.as_ref()));
 }
 
 /// Session heartbeat, interruption, and the notice when the planned time is up.
@@ -66,11 +79,11 @@ fn upkeep(app: &AppHandle) -> Option<Tick> {
     Some(tick)
 }
 
-fn remind(app: &AppHandle) {
+fn remind(app: &AppHandle, s: &Settings) {
     let state = app.state::<AppState>();
     let due = {
         let mut sent = SENT.lock().unwrap_or_else(|p| p.into_inner());
-        reminders::check(&state.db(), now_ms(), &tz(), &mut sent)
+        reminders::check(&state.db(), s, now_ms(), &tz(), &mut sent)
     };
     for reminder in due.unwrap_or_default() {
         match reminder {
@@ -88,26 +101,44 @@ fn remind(app: &AppHandle) {
     }
 }
 
-fn block(app: &AppHandle) {
+fn block(app: &AppHandle, s: &Settings, tick: Option<&Tick>) {
     let state = app.state::<AppState>();
-    let plan = bollingen_core::blocking::evaluate(&state.db(), now_ms(), &tz());
+    let db = state.db();
+    // Without the upkeep's answer, read the session here: blocking must not take a running
+    // session for none.
+    let read;
+    let open: Option<&OpenSession> = match tick {
+        Some(t) => t.open.as_ref(),
+        None => {
+            read = sessions::current(&db, now_ms()).ok().flatten();
+            read.as_ref()
+        }
+    };
+    let plan = bollingen_core::blocking::evaluate(&db, s, open, now_ms(), &tz());
+    drop(db);
     match plan {
         Ok(plan) => state.blocker().sync(plan, now_ms()),
         Err(e) => crate::log::error(&format!("blocking evaluation failed: {e}")),
     }
 }
 
-/// The views, tray and mini window, after the upkeep (without it, only the mini window).
-fn show(app: &AppHandle, tick: Option<&Tick>) {
-    if let Some(tick) = tick {
-        if tick.interrupted || tick.target_reached {
-            events::changed(app, "sessions");
-        }
-        if tick.open.is_some() || tick.interrupted {
-            tray::refresh(app);
-        }
+/// The views, tray and mini window, from what the upkeep and the settings read (each reads
+/// for itself when that failed).
+fn show(app: &AppHandle, tick: Option<&Tick>, s: Option<&Settings>) {
+    let Some(tick) = tick else {
+        crate::mini::sync(app);
+        return;
+    };
+    if tick.interrupted || tick.target_reached {
+        events::changed(app, "sessions");
     }
-    crate::mini::sync(app);
+    if tick.open.is_some() || tick.interrupted {
+        tray::refresh_with(app, tick.open.clone());
+    }
+    match s {
+        Some(s) => crate::mini::sync_with(app, tick.open.is_some(), s.mini_window),
+        None => crate::mini::sync(app),
+    }
 }
 
 #[cfg(test)]
