@@ -85,6 +85,23 @@ pub struct PlanBlock {
     pub sessions: Vec<BlockSession>,
 }
 
+/// The block as it would be saved again unchanged: same id and key, still the rule's or the
+/// timetable's copy.
+impl From<&PlanBlock> for Draft {
+    fn from(b: &PlanBlock) -> Self {
+        Draft {
+            id: Some(b.id.clone()),
+            key: Some(b.key.clone()),
+            kind: b.kind,
+            title: b.title.clone(),
+            start_min: b.start_min,
+            end_min: b.end_min,
+            recurring_id: b.recurring_id.clone(),
+            event_id: b.event_id.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -408,16 +425,7 @@ pub fn add_block<Tz: TimeZone>(
     let mut blocks: Vec<Draft> = plan
         .blocks
         .iter()
-        .map(|b| Draft {
-            id: Some(b.id.clone()),
-            key: Some(b.key.clone()),
-            kind: b.kind,
-            title: b.title.clone(),
-            start_min: b.start_min,
-            end_min: b.end_min,
-            recurring_id: b.recurring_id.clone(),
-            event_id: b.event_id.clone(),
-        })
+        .map(Draft::from)
         .collect();
     blocks.push(Draft {
         id: None,
@@ -443,16 +451,7 @@ pub fn remove_block<Tz: TimeZone>(
         .blocks
         .iter()
         .filter(|b| b.id != block_id)
-        .map(|b| Draft {
-            id: Some(b.id.clone()),
-            key: Some(b.key.clone()),
-            kind: b.kind,
-            title: b.title.clone(),
-            start_min: b.start_min,
-            end_min: b.end_min,
-            recurring_id: b.recurring_id.clone(),
-            event_id: b.event_id.clone(),
-        })
+        .map(Draft::from)
         .collect();
     save(db, date, blocks, now, tz)
 }
