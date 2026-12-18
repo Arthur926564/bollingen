@@ -612,6 +612,43 @@ rests on the same idea: nothing left open without a next step.
   step once. Nothing to tick: it is there so the day closes with each loop written down.
 - Not done: carrying next steps into tomorrow's plan blocks (too much machinery for now).
 
+## D40 — Safety pass: the helper, protected programs, imports, private data (2026-12-18)
+
+Phase 1 of `docs/review/a-plus-plan.md`, with the owner's answers Q1, Q10, Q11 and Q12.
+
+- **Hosts writes survive a crash.** The helper journals `{old, new}` in its state directory
+  (synced, renamed into place), then truncates `/etc/hosts` to the part the two versions
+  share and appends the rest, then syncs and drops the journal. At start (and `--clear`) a
+  journal is replayed only when the file is still the old text or a prefix of the new one,
+  so a later edit by you is never undone. Without a journal, `strip_section` still removes
+  a section cut anywhere (no END line, a partial last line, NUL bytes) and keeps every line
+  of yours: tested at every byte offset. Not a rename: `ReadWritePaths` bind-mounts the file.
+- **A replaced hosts file** (an editor's rename) is noticed by its inode: the helper refuses
+  writes and exits 75, and systemd starts it on the new file.
+- **Who may connect** is checked per connection (`SO_PEERCRED`: root or the served uid), on
+  top of the socket's 0600; a client gets 1 s to send its line.
+- **Unit hardening:** system-call filter `@system-service` (keeps `@chown` for the socket),
+  only `CAP_CHOWN` (root owns `/etc/hosts`; no DAC override), no devices, no IP, protected
+  kernel, clock, hostname, `/proc` limited to its own process, `UMask=0077`.
+  `systemd-analyze security`: 4.4 before, 1.1 after; CI fails above 2.0.
+- **Protected programs (Q1).** The app refuses to put a desktop-session program (systemd,
+  dbus, display servers, compositors, shells, audio, portals, itself) or a runtime that runs
+  many programs (python, node, electron, java, flatpak, wine…) on the blocklist, with the
+  reason. At stop time such an entry is ignored and a session process is never signalled,
+  whatever matched it. Apps that run inside electron under their own name (Slack) still stop.
+- **Imports keep the app's rules:** after loading, in the same transaction, the blocklist goes
+  through `normalize`, settings through `validate`, sessions, pauses and reviews through the
+  bounds the app writes; anything else rolls the import back and names the row.
+- **At most 500 sites** (`MAX_SITES`, the helper's 2000 names over 4 per site), on add and
+  import; past it the helper would refuse the whole request.
+- **Private data:** the data folder is 0700, backups and exports 0600 (Unix). Backups of each
+  kind keep the newest 5 (Q11), never the one just made. No purge of deleted rows (Q10).
+- **Robustness:** the ticker catches a panic and keeps ticking; time arithmetic on stored
+  numbers saturates; a clock set back records a heartbeat at once; cast lints are on.
+- **Q12:** a CI job installs the helper on GitHub's throwaway VM and checks lease expiry,
+  Clear, stop, SIGKILL and rename-over, each leaving `/etc/hosts` byte-for-byte unchanged.
+- The Arch package now turns the helper off before removal, like the .deb and .rpm.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run
