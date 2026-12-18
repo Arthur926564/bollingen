@@ -8,14 +8,17 @@ import { keyLabel } from "../lib/platform";
 
 export function ShutdownView({
   state,
+  loadError,
   onOpenPlan,
 }: {
   state: ShutdownState | undefined;
+  /** Reading the state failed (the last one read stays on screen). */
+  loadError?: string;
   onOpenPlan: (date: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string>();
-  if (!state) return null;
+  if (!state) return <ErrorNote message={loadError} />;
   const run = (p: Promise<unknown>) =>
     p.then(
       () => setError(undefined),
@@ -117,7 +120,7 @@ export function ShutdownView({
             <TomorrowList state={state} />
           </section>
 
-          <ErrorNote message={error} />
+          <ErrorNote message={error ?? loadError} />
           <div className="mt-8 flex items-center gap-4">
             <button type="submit" className="btn btn-primary">
               Shutdown complete

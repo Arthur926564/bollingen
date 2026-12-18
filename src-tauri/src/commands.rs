@@ -66,17 +66,15 @@ pub struct SavedSettings {
     hotkey_errors: Vec<String>,
 }
 
+/// Change only the fields in `patch` (plan 2.10): screens never write back a copy of the
+/// whole settings, so none undoes another's change.
 #[tauri::command]
-pub fn save_settings(
+pub fn settings_update(
     app: AppHandle,
     state: State<'_, AppState>,
-    settings: Settings,
+    patch: serde_json::Map<String, serde_json::Value>,
 ) -> CommandResult<SavedSettings> {
-    let saved = {
-        let mut db = state.db();
-        settings::save(&mut db, &settings, now_ms())?;
-        settings::load(db.conn())?
-    };
+    let saved = settings::update(&mut state.db(), &patch, now_ms())?;
     let hotkey_errors = hotkeys::apply(&app, &saved);
     events::changed(&app, "settings");
     Ok(SavedSettings {
@@ -371,24 +369,27 @@ pub fn calendar_list(state: State<'_, AppState>) -> CommandResult<Vec<calendar::
 }
 
 /// What importing a file would do; `calendar_id` previews an update of that calendar.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn calendar_preview(
     state: State<'_, AppState>,
     content: String,
     file_name: String,
     calendar_id: Option<String>,
 ) -> CommandResult<calendar::Preview> {
-    Ok(calendar::preview(
+    // Parsed without the database lock: a large file would hold every other command up.
+    let settings = settings::load(state.db().conn())?;
+    let file = calendar::parse_file(&settings, &content, now_ms(), &tz())?;
+    Ok(calendar::preview_parsed(
         &state.db(),
-        &content,
+        &file,
         &file_name,
         calendar_id.as_deref(),
-        now_ms(),
-        &tz(),
     )?)
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn calendar_import(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -396,13 +397,14 @@ pub fn calendar_import(
     file_name: String,
     calendar_id: Option<String>,
 ) -> CommandResult<calendar::ImportResult> {
-    let result = calendar::import(
+    let settings = settings::load(state.db().conn())?;
+    let file = calendar::parse_file(&settings, &content, now_ms(), &tz())?;
+    let result = calendar::import_parsed(
         &mut state.db(),
-        &content,
+        file,
         &file_name,
         calendar_id.as_deref(),
         now_ms(),
-        &tz(),
     )?;
     touched(&app, "plan");
     Ok(result)
@@ -475,7 +477,7 @@ use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper}
 
 #[tauri::command]
 pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
-    Ok(state.blocker().status())
+    Ok(state.blocking_status())
 }
 
 /// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
@@ -517,6 +519,8 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
             ));
         }
         // Checked here, not only in the page: never enable it next to another account's.
+        // Asked afresh, not from the published status (up to 1.5 s old): this is the guard.
+        // An async command runs on the pool, so only the ticker waits here, not the window.
         if blocker.helper() != Helper::Off {
             return Err(refuse(
                 "conflict",
@@ -625,7 +629,8 @@ fn io_err(e: impl std::fmt::Display) -> CommandError {
     bollingen_core::Error::invalid(e.to_string()).into()
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
     let doc = transfer::export_json(&state.db(), now_ms())?;
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
@@ -641,7 +646,8 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
     Ok(path.display().to_string())
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandResult<String> {
     let name = format!("bollingen-csv-{}", stamp());
     // Creating the folder is where a refused one fails; the files follow inside it.
@@ -652,7 +658,9 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
         Ok(dir)
     })
     .map_err(io_err)?;
-    for file in transfer::export_csv(&state.db(), &dir)? {
+    // Read under the database lock, written after it (plan 2.1).
+    let tables = transfer::csv_tables(&state.db())?;
+    for file in transfer::write_csv(&dir, &tables)? {
         private(Path::new(&file));
     }
     Ok(dir.display().to_string())
@@ -668,7 +676,8 @@ pub struct Imported {
 }
 
 /// Replace all data with an export. The current database is backed up first.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn data_import_json(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -745,7 +754,8 @@ fn autostart_file(app: &AppHandle, state: &AppState) -> CommandResult<PathBuf> {
 }
 
 /// Whether Bollingen starts at login (D31): the autostart entry is the setting.
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResult<Autostart> {
     let file = autostart_file(&app, &state)?;
     Ok(Autostart {
@@ -754,7 +764,8 @@ pub fn autostart_get(app: AppHandle, state: State<'_, AppState>) -> CommandResul
     })
 }
 
-#[tauri::command]
+// Off the main thread: it reads or writes files, or every row (plan 2.1).
+#[tauri::command(async)]
 pub fn autostart_set(
     app: AppHandle,
     state: State<'_, AppState>,

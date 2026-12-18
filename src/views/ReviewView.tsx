@@ -25,6 +25,7 @@ import { clockLabel, parseClock } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { keyLabel } from "../lib/platform";
+import { NumberField } from "../components/NumberField";
 
 export function ReviewView() {
   const data = useQuery(api.review);
@@ -63,7 +64,14 @@ function Review({ data }: { data: ReviewData }) {
       () => setError(undefined),
       (e: unknown) => setError(errorMessage(e)),
     );
+  // A target being typed that isn't a valid number yet: never save the last valid one.
+  const [targetProblem, setTargetProblem] = useState<string>();
+  const refuse = () => {
+    if (targetProblem) setError(`Next week's target: ${targetProblem}`);
+    return targetProblem !== undefined;
+  };
   const go = (to: number) => {
+    if (refuse()) return;
     void save(false);
     setStep(to);
   };
@@ -183,15 +191,15 @@ function Review({ data }: { data: ReviewData }) {
             </p>
             <label className="flex items-center gap-3">
               Next week, aim for
-              <input
+              <NumberField
                 name="nextTarget"
-                type="number"
                 min={0.5}
                 max={100}
                 step={0.5}
                 className="field w-24"
                 value={hours}
-                onChange={(e) => setHours(Number(e.target.value))}
+                onChange={setHours}
+                onProblem={setTargetProblem}
               />
               hours of deep work
             </label>
@@ -211,7 +219,11 @@ function Review({ data }: { data: ReviewData }) {
           </button>
         )}
         {last ? (
-          <button type="button" className="btn btn-primary" onClick={() => void save(true)}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => refuse() || void save(true)}
+          >
             {completed ? "Save review" : "Complete review"}
           </button>
         ) : (
@@ -436,6 +448,7 @@ function DistractionsStep({ data }: { data: ReviewData }) {
 }
 
 function PlanStep({ data }: { data: ReviewData }) {
+  const [error, setError] = useState<string>();
   const total = data.nextWeek.reduce(
     (sum, d) => sum + d.deepBlocks.reduce((s, b) => s + b.endMin - b.startMin, 0),
     0,
@@ -477,7 +490,12 @@ function PlanStep({ data }: { data: ReviewData }) {
                       <button
                         type="button"
                         className="text-muted cursor-pointer text-sm hover:underline"
-                        onClick={() => void api.removeBlock(day.date, b.id)}
+                        onClick={() =>
+                          api.removeBlock(day.date, b.id).then(
+                            () => setError(undefined),
+                            (e: unknown) => setError(errorMessage(e)),
+                          )
+                        }
                       >
                         Remove
                       </button>
@@ -489,6 +507,7 @@ function PlanStep({ data }: { data: ReviewData }) {
           </li>
         ))}
       </ul>
+      <ErrorNote message={error} />
     </div>
   );
 }
@@ -521,14 +540,13 @@ function AddDeepBlock({ date }: { date: string }) {
         value={start}
         onChange={(e) => setStart(e.target.value)}
       />
-      <input
+      <NumberField
         aria-label="Minutes"
-        type="number"
         min={15}
         step={15}
         className="field w-20 py-1"
         value={minutes}
-        onChange={(e) => setMinutes(Number(e.target.value))}
+        onChange={setMinutes}
       />
       <span className="text-muted">min</span>
       <input

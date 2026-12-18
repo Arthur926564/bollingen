@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
+use bollingen_core::blocking::{Enforcement, Plan};
 use bollingen_core::db::Db;
 use bollingen_core::settings::{self, Settings};
 
@@ -15,6 +16,9 @@ pub struct AppState {
     pub dev: bool,
     pub desktop: Desktop,
     blocker: Mutex<Engine>,
+    /// What blocking is doing, as of the last tick. The Blocking page reads this, never the
+    /// engine, whose lock the ticker holds while it talks to the helper (plan 2.1).
+    blocking_status: Mutex<Option<Enforcement>>,
 }
 
 impl AppState {
@@ -43,6 +47,10 @@ impl AppState {
             };
             settings::save(&mut db, &s, now_ms())?;
         }
+        // `load` (every second) leaves out rows it can't use without a word: say so once.
+        for row in settings::ignored_rows(db.conn()).unwrap_or_default() {
+            crate::log::error(&format!("setting ignored: {row}"));
+        }
         let dev = app.config().identifier.ends_with(".dev");
         let mut blocker = Engine::from_env(dev.then(|| data_dir.join("blocker-dry-run.jsonl")));
         blocker.startup();
@@ -52,7 +60,28 @@ impl AppState {
             dev,
             desktop,
             blocker: Mutex::new(blocker),
+            blocking_status: Mutex::new(None),
         })
+    }
+
+    pub fn blocking_status(&self) -> Option<Enforcement> {
+        self.blocking_status
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+
+    /// Sync blocking to `plan` and publish what it now does.
+    pub fn sync_blocking(&self, plan: Plan, now_ms: i64) {
+        let status = {
+            let mut engine = self.blocker();
+            engine.sync(plan, now_ms);
+            engine.status()
+        };
+        *self
+            .blocking_status
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = status;
     }
 
     pub fn blocker(&self) -> MutexGuard<'_, Engine> {

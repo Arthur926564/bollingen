@@ -36,6 +36,22 @@ before 1.0, a minor version may change things in ways you notice.
 - Your data folder, backups and exports are readable by you only. Only the newest 5 backups
   of each kind are kept.
 - Removing the Arch package turns the site helper off first.
+- **A window that never freezes.** Exports, imports and timetable files are handled off the
+  window's thread, and the Blocking page never waits for the site helper: a helper that
+  stopped answering used to freeze the app.
+- **Lighter in the background**: under a third of the database reads per second, and the
+  planner and start form stay quick after a year of use.
+- Changing a setting on one screen no longer undoes a change made on another. A stored
+  setting the app can't use (from an older version, say) is set aside and noted in the log,
+  instead of blocking every change, even the theme.
+- The tray no longer keeps showing a session you just ended.
+- **Keys go where you expect.** Space pauses even after you click "Urge resisted"; Enter on a
+  button you reached with Tab presses that button. "Keep going" followed by E and Enter now
+  ends the session.
+- **No more blank or silent screens.** A page that fails shows what went wrong with a Try
+  again button; failed loads and actions say so, in the mini window too.
+- **Number fields** no longer jump to 0 when you clear them, and say what's wrong with a
+  value when you leave them. A start or end time the planner can't use says why.
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over

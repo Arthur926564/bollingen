@@ -12,6 +12,7 @@ import {
   turnOnNext,
 } from "../lib/blocking";
 import { errorKind, errorMessage } from "../lib/errors";
+import { sameValue } from "../lib/settings";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { PLATFORM } from "../lib/platform";
@@ -55,7 +56,7 @@ export function BlockingView() {
           )}
         </section>
       )}
-      <ErrorNote message={list.error} />
+      <ErrorNote message={status.error ?? list.error ?? settings.error} />
       <div className="grid grid-cols-2 gap-10">
         <EntryList
           kind="site"
@@ -82,10 +83,9 @@ export function BlockingView() {
       </div>
       {settings.data && (
         <ScheduleEditor
-          key={JSON.stringify(settings.data.internetBlocks)}
-          initial={settings.data.internetBlocks}
+          stored={settings.data.internetBlocks}
           onSave={(internetBlocks) =>
-            api.saveSettings({ ...settings.data!, internetBlocks }).then((r) => r.settings)
+            api.updateSettings({ internetBlocks }).then((s) => s.settings.internetBlocks)
           }
         />
       )}
@@ -310,14 +310,21 @@ function EntryList({
 }
 
 function ScheduleEditor({
-  initial,
+  stored,
   onSave,
 }: {
-  initial: InternetSchedule;
-  onSave: (s: InternetSchedule) => Promise<unknown>;
+  stored: InternetSchedule;
+  /** Resolves to the schedule as stored. */
+  onSave: (s: InternetSchedule) => Promise<InternetSchedule>;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState(stored);
   const [status, setStatus] = useState<{ ok: boolean; text: string }>();
+  // Follow the stored schedule when it changes elsewhere (an import), unless you are editing.
+  const [base, setBase] = useState(stored);
+  if (!sameValue(stored, base)) {
+    if (sameValue(draft, base)) setDraft(stored);
+    setBase(stored);
+  }
   const set = (patch: Partial<InternetSchedule>) => {
     setDraft({ ...draft, ...patch });
     setStatus(undefined);
@@ -329,7 +336,13 @@ function ScheduleEditor({
       onSubmit={(e) => {
         e.preventDefault();
         onSave(draft).then(
-          () => setStatus({ ok: true, text: "Schedule saved" }),
+          (saved) => {
+            // As stored (the days in the backend's order): the form is no longer edited, so
+            // it follows outside changes again.
+            setDraft(saved);
+            setBase(saved);
+            setStatus({ ok: true, text: "Schedule saved" });
+          },
           (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
         );
       }}

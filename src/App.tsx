@@ -5,6 +5,8 @@ import { useChanged } from "./lib/useChanged";
 import { useQuery } from "./lib/useQuery";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ErrorNote } from "./components/Page";
 import { Mark } from "./components/Mark";
 import { SessionChip } from "./components/session/SessionChip";
 import { KeyboardHelp } from "./components/KeyboardHelp";
@@ -23,6 +25,7 @@ export function App() {
   const [view, setView] = useState<ViewId>("focus");
   const sessions = useSessionState();
   const shutdown = useShutdown();
+  // Only labels a dev build: if it fails, Settings says so (it reads it too).
   const info = useQuery(api.appInfo);
   useTheme();
   const [planDate, setPlanDate] = useState<string>();
@@ -107,46 +110,54 @@ export function App() {
       </nav>
       <main className="overflow-y-auto">
         <div key={view} className="view-in h-full">
-          {view === "focus" && (
-            <Focus
-              sessions={sessions}
-              requests={{
-                startSignal,
-                endRequested: endRequested && deep,
-                clearEndRequest: () => setEndRequested(false),
-              }}
-            />
-          )}
-          {view === "plan" && (
-            <PlanView
-              key={planDate ?? "today"}
-              initialDate={planDate}
-              hasOpenSession={deep}
-              onSessionStarted={() => setView("focus")}
-              onOpenTimetable={() => {
-                setSettingsSection("timetable");
-                setView("settings");
-              }}
-            />
-          )}
-          {view === "scoreboard" && <ScoreboardView />}
-          {view === "shutdown" && (
-            <ShutdownView
-              state={shutdown.state}
-              onOpenPlan={(date) => {
-                setPlanDate(date);
-                setView("plan");
-              }}
-            />
-          )}
-          {view === "review" && <ReviewView />}
-          {view === "blocking" && <BlockingView />}
-          {view === "settings" && (
-            <SettingsView
-              section={settingsSection}
-              onSectionShown={() => setSettingsSection(undefined)}
-            />
-          )}
+          <ErrorBoundary page>
+            {shutdown.error && view !== "shutdown" && (
+              <div className="px-12 pt-4">
+                <ErrorNote message={`Couldn't read today's shutdown: ${shutdown.error}`} />
+              </div>
+            )}
+            {view === "focus" && (
+              <Focus
+                sessions={sessions}
+                requests={{
+                  startSignal,
+                  endRequested: endRequested && deep,
+                  clearEndRequest: () => setEndRequested(false),
+                }}
+              />
+            )}
+            {view === "plan" && (
+              <PlanView
+                key={planDate ?? "today"}
+                initialDate={planDate}
+                hasOpenSession={deep}
+                onSessionStarted={() => setView("focus")}
+                onOpenTimetable={() => {
+                  setSettingsSection("timetable");
+                  setView("settings");
+                }}
+              />
+            )}
+            {view === "scoreboard" && <ScoreboardView />}
+            {view === "shutdown" && (
+              <ShutdownView
+                state={shutdown.state}
+                loadError={shutdown.error}
+                onOpenPlan={(date) => {
+                  setPlanDate(date);
+                  setView("plan");
+                }}
+              />
+            )}
+            {view === "review" && <ReviewView />}
+            {view === "blocking" && <BlockingView />}
+            {view === "settings" && (
+              <SettingsView
+                section={settingsSection}
+                onSectionShown={() => setSettingsSection(undefined)}
+              />
+            )}
+          </ErrorBoundary>
         </div>
       </main>
       {help && <KeyboardHelp onClose={() => setHelp(false)} />}

@@ -51,8 +51,11 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await waitFor(async () => (await count(app)) === 2, "CLI tally");
     xkey("Control_L", "Alt_L", "d");
     await waitFor(async () => (await count(app)) === 3, "global shortcut tally");
+    // A mouse click leaves no focus behind, so Space below still pauses (plan 2.6).
+    await app.click("[data-testid=distraction]");
+    await waitFor(async () => (await count(app)) === 4, "clicked tally");
     await waitFor(
-      () => tray.read().some((i) => i.menu.includes("Log distraction (3)")),
+      () => tray.read().some((i) => i.menu.includes("Log distraction (4)")),
       "tray tally",
     );
 
@@ -82,12 +85,25 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     );
     await waitFor(() => tray.read().some((i) => i.menu.includes("Pause")), "tray pause again");
     await app.screenshot("m2-running");
+    // Enter on a keyboard-focused control is that control's: Keep going keeps going.
+    await app.press("e");
+    await app.waitForText("End and log");
+    await app.execute(
+      `[...document.querySelectorAll("button")].find((b) => b.innerText.startsWith("Keep going")).focus()`,
+    );
+    await app.press("Enter");
+    await waitFor(
+      async () => !(await app.text("body")).includes("End and log"),
+      "Keep going closed the end choices",
+    );
+    assert.ok((await app.text("body")).includes("Working on"), "still running");
+    assert.equal(await app.text("[data-testid=intention]"), "Draft the methods section");
     await app.press("e");
     await app.waitForText("End and log");
     await app.press("Enter");
 
     await app.waitForText("Log your session", "h1");
-    await app.waitForText("3 urges resisted");
+    await app.waitForText("4 urges resisted");
     await waitFor(async () => (await background()) !== "rgb(11, 36, 51)", "surface background");
     await app.clickButton("Absorbed");
     await app.type("textarea[name=accomplished]", "Outline and first two paragraphs");

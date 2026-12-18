@@ -662,6 +662,68 @@ Phase 1 of `docs/review/a-plus-plan.md`, with the owner's answers Q1, Q10, Q11 a
   Clear, stop, SIGKILL and rename-over, each leaving `/etc/hosts` byte-for-byte unchanged.
 - The Arch package now turns the helper off before removal, like the .deb and .rpm.
 
+## D41 — Runtime pass: a window that never waits, fewer reads, no silent failures (2026-12-18)
+
+Phase 2 of `docs/review/a-plus-plan.md`.
+
+- **Nothing slow on the main thread.** Tauri runs synchronous commands on the main thread, so
+  the window can't draw while one runs. Export, import, calendar preview and import, and the
+  autostart commands are now `async` (Tauri runs them on its pool). The Blocking page's status
+  no longer reads the engine: the ticker asks the helper how it is (at most every 1.5 s, on
+  its own thread) and publishes a snapshot the command returns. Before, a helper that took
+  its 3 s timeout froze the window, and the engine's lock made later polls queue behind it;
+  an e2e test now holds a socket that never answers and times a quick command from the page.
+  The fast commands stay synchronous, so two quick key presses still apply in order. Off
+  the main thread isn't enough when a command holds the database while it works: a
+  timetable file is parsed, and CSV files written, without it, so the window's other
+  commands never queue behind them. Startup asks the helper once, not twice.
+- **Fewer reads per second.** One tick read the open session, the settings and today's
+  shutdown several times over (27 statements); the ticker now reads each once and hands
+  them to reminders, blocking, the tray and the mini window, and reads whether this week's
+  review is done only when its reminder would go: 6 reads, plus the upkeep's BEGIN and
+  COMMIT. Migration 0011 adds indexes for distractions by session, sessions by start and
+  sessions by plan block; the welcome-back check reads only the days it needs. A test seeds a
+  year of data and fails if a tick, the planner or the start form scans a table, or if a tick
+  runs more than 8 statements. The tray now also refreshes while it shows a session the tick
+  no longer finds: a refresh from End could be overtaken by the ticker's older one.
+- **Settings are always valid when read.** The rows are parsed once a tick; a row that
+  doesn't parse, or a value `validate` refuses (an older version's, a hand edit), is left
+  out and logged once at startup. Before, such a value made every later change refuse,
+  the theme included. An import refuses a file with rows the app would leave out, or two
+  that clash (the same shortcut twice); unknown keys from an older version still import.
+- **The `/proc` scan** skips another account's processes on a `stat` alone. An entry owned
+  by root is still read: a setuid-root program you started is root's there (the effective
+  uid), and yours by its real uid. (A non-dumpable process keeps its folder yours; only the
+  files in it are root's.)
+- **Screens save only what they change** (`settings_update(patch)`): the Blocking schedule
+  and the Settings form no longer send every setting, so two screens (or the theme switch)
+  never undo each other's last change. "Schedule saved" stays after the reload it causes.
+- **Keys go where you expect.** A mouse press on a button clicks it without taking the
+  keyboard focus, so Space still pauses after you click "Urge resisted". Enter or Space on a
+  control you reached with Tab belongs to that control, not the page's shortcuts. A field you
+  were typing in is left first, so a block's title or time still saves. Fixed on
+  the way: after "Keep going", the focus moved on to "Mini window", then back to "Keep going"
+  when E reopened the choices, so Enter never ended the session (React reused the buttons;
+  the two rows now have their own keys). The running session binds its key listener once.
+- **No silent failures.** Each page sits in an error boundary (the error, and Try again;
+  the sidebar stays), and each window in one more (Reload, since closing only hides it).
+  Every failed read is shown where it was missing: Focus (which went blank without its
+  settings), Blocking's status, the plan's repeat rules, the timetable list, the shutdown
+  state, a file that can't be read for import, Reopen workday, Remove in the review. The mini
+  window shows a failed button in place of the intention for 6 s, and a crash there reloads
+  it on a click.
+- **Number fields keep what you type.** They ran `Number()` on each keystroke, so clearing
+  one to retype made it 0. They now keep the text, pass up only a valid number, mark an
+  invalid one when you leave it, and give the browser the same message, so a form never
+  submits a value other than the one on screen: Ctrl+Enter in the start form goes through
+  the form's checks too, and the review, whose target sits outside a form, won't move on
+  while it is invalid. A refused time in the block panel is marked with the reason instead of
+  looking applied.
+- **Reviewed** by a grader agent before merging: its six bugs (text lost on a click, a
+  stale number submitted, a tray showing an ended session, work held under the database
+  lock, the helper asked twice at startup, setuid programs skipped by the scan) are fixed
+  above, with tests.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

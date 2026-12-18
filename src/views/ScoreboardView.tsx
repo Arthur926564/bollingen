@@ -8,6 +8,7 @@ import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { NumberField } from "../components/NumberField";
 
 export function ScoreboardView() {
   const board = useQuery(api.scoreboard);
@@ -191,15 +192,14 @@ function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: bool
         );
       }}
     >
-      <input
+      <NumberField
         name="targetHours"
-        type="number"
         step={0.5}
         min={0.5}
         max={100}
         className="field w-20 py-1"
         value={hours}
-        onChange={(e) => setHours(Number(e.target.value))}
+        onChange={setHours}
       />
       <span className="text-muted">hours from this week on</span>
       <button type="submit" className="btn py-1">

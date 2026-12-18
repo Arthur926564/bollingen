@@ -138,7 +138,14 @@ pub struct Engine {
     stopped: VecDeque<StoppedApp>,
     error: Option<String>,
     plan: Option<Plan>,
+    /// The helper's state as the ticker last asked it, so showing it never waits on the
+    /// helper (plan 2.1). Asked at most every `HELPER_CHECK`.
+    helper_seen: Option<Helper>,
+    next_helper_check: Option<Instant>,
 }
+
+/// How often the ticker asks the helper how it is (the Blocking page polls every 1.5 s).
+const HELPER_CHECK: Duration = Duration::from_millis(1500);
 
 impl Engine {
     /// `BOLLINGEN_BLOCKER=dry-run:<file>` logs instead of acting (tests).
@@ -173,20 +180,28 @@ impl Engine {
             stopped: VecDeque::new(),
             error: None,
             plan: None,
+            helper_seen: None,
+            next_helper_check: None,
         }
     }
 
     /// Remove anything a previous run may have left behind.
     pub fn startup(&mut self) {
-        if let Err(e) = self.sites.clear() {
+        let cleared = self.sites.clear();
+        // Kept for the first sync, which then needn't ask again: a helper that never answers
+        // costs its timeout once at startup, not twice (plan review).
+        let helper = self.sites.helper();
+        if let Err(e) = cleared {
             // A helper that isn't running, or serves someone else, left nothing of ours.
             if !matches!(
-                self.sites.helper(),
+                helper,
                 Helper::NotInstalled | Helper::Off | Helper::OtherUser
             ) {
                 self.error = Some(format!("Could not clear old blocks: {e}"));
             }
         }
+        self.helper_seen = Some(helper);
+        self.next_helper_check = Some(Instant::now() + HELPER_CHECK);
     }
 
     pub fn sync(&mut self, plan: Plan, now_ms: i64) {
@@ -226,7 +241,7 @@ impl Engine {
             self.next_scan = Some(now + Duration::from_secs(2));
             if let Some(uid) = procs::own_uid() {
                 let me = std::process::id() as i32;
-                for (pid, app) in procs::select(&procs::list(), &plan.apps, uid, me) {
+                for (pid, app) in procs::select(&procs::list(uid), &plan.apps, uid, me) {
                     if self.apps.stop(pid, &app).is_ok() {
                         self.stopped.push_front(StoppedApp { app, at: now_ms });
                         self.stopped.truncate(20);
@@ -235,6 +250,10 @@ impl Engine {
             }
         }
         self.plan = Some(plan);
+        if self.next_helper_check.is_none_or(|t| now >= t) {
+            self.helper_seen = Some(self.sites.helper());
+            self.next_helper_check = Some(now + HELPER_CHECK);
+        }
     }
 
     /// Lift everything (on exit).
@@ -254,10 +273,11 @@ impl Engine {
         self.sites.helper()
     }
 
-    pub fn status(&mut self) -> Option<Enforcement> {
+    /// What the Blocking page shows, from what the last sync saw: no helper I/O here.
+    pub fn status(&self) -> Option<Enforcement> {
         let plan = self.plan.clone()?;
         Some(Enforcement {
-            helper: self.sites.helper(),
+            helper: self.helper_seen.clone()?,
             sites_blocked: self.applied.is_some(),
             stopped: self.stopped.iter().cloned().collect(),
             error: self.error.clone(),

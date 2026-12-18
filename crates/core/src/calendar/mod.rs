@@ -16,9 +16,9 @@ use ts_rs::TS;
 
 use crate::db::Db;
 use crate::planner::events::{self, day_begins, format, place, plan_day, Event};
-use crate::planner::{clock, Window};
+use crate::planner::{clock, clock_from, Clock, Window};
 use crate::repo::{self, entity, Meta};
-use crate::{Error, Result};
+use crate::{settings, Error, Result};
 
 /// The largest file read (a term's timetable is tens of kilobytes).
 pub const MAX_FILE_BYTES: usize = 5 * 1024 * 1024;
@@ -373,6 +373,25 @@ pub fn list<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Vec<Calendar>> {
         .collect()
 }
 
+/// A timetable file read and expanded into the coming year's events. It needs no database,
+/// so the shell parses a large file without holding the database (plan 2.1).
+pub struct ParsedFile {
+    clock: Clock,
+    read: Read,
+}
+
+/// Read `text` for today, as `s` (the settings) places today and the day's window.
+pub fn parse_file<Tz: TimeZone>(
+    s: &settings::Settings,
+    text: &str,
+    now: i64,
+    tz: &Tz,
+) -> Result<ParsedFile> {
+    let clock = clock_from(s, now, tz);
+    let read = read(text, clock.today, clock.window, tz)?;
+    Ok(ParsedFile { clock, read })
+}
+
 /// What importing `text` would do: as a new calendar, or (with `calendar_id`) as an update
 /// of one. Writes nothing.
 pub fn preview<Tz: TimeZone>(
@@ -383,9 +402,19 @@ pub fn preview<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<Preview> {
+    let file = parse_file(&settings::load(db.conn())?, text, now, tz)?;
+    preview_parsed(db, &file, file_name, calendar_id)
+}
+
+/// `preview` of a file already parsed.
+pub fn preview_parsed(
+    db: &Db,
+    file: &ParsedFile,
+    file_name: &str,
+    calendar_id: Option<&str>,
+) -> Result<Preview> {
     let conn = db.conn();
-    let c = clock(conn, now, tz)?;
-    let read = read(text, c.today, c.window, tz)?;
+    let (c, read) = (&file.clock, &file.read);
     let (name, change) = match calendar_id {
         None => (
             read.name.clone().unwrap_or_else(|| file_stem(file_name)),
@@ -402,8 +431,8 @@ pub fn preview<Tz: TimeZone>(
         name,
         total: crate::time::count(read.events.len()),
         groups: groups(&read.events, c.window),
-        skipped: read.skipped,
-        warnings: read.warnings,
+        skipped: read.skipped.clone(),
+        warnings: read.warnings.clone(),
         change,
     })
 }
@@ -419,9 +448,20 @@ pub fn import<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<ImportResult> {
+    let file = parse_file(&settings::load(db.conn())?, text, now, tz)?;
+    import_parsed(db, file, file_name, calendar_id, now)
+}
+
+/// `import` of a file already parsed.
+pub fn import_parsed(
+    db: &mut Db,
+    file: ParsedFile,
+    file_name: &str,
+    calendar_id: Option<&str>,
+    now: i64,
+) -> Result<ImportResult> {
+    let ParsedFile { clock: c, read } = file;
     db.transaction(|conn| {
-        let c = clock(conn, now, tz)?;
-        let read = read(text, c.today, c.window, tz)?;
         let mut row = match calendar_id {
             Some(id) => {
                 let mut row = calendar_row(conn, id)?;

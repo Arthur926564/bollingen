@@ -178,48 +178,149 @@ fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
     }
 }
 
-/// Stored values over defaults. Unknown or malformed rows are ignored, never fatal.
+/// Stored values over defaults. Unknown or malformed rows are ignored, never fatal, and so is
+/// a value `validate` refuses (an older version allowed it, or a hand edit): what this returns
+/// is always valid. `ignored_rows` says which rows were left out.
+///
+/// Read every second: all rows are applied and parsed once. Only when some row doesn't fit
+/// are they tried one by one, to keep the rest.
 pub fn load(conn: &Connection) -> Result<Settings> {
-    let mut map = as_map(&Settings::default())?;
-    for row in repo::find::<SettingRow>(conn, "", &[])? {
-        if !map.contains_key(&row.key) {
-            continue;
+    let defaults = as_map(&Settings::default())?;
+    let rows: Vec<(String, Value)> = repo::find::<SettingRow>(conn, "", &[])?
+        .into_iter()
+        .filter(|r| defaults.contains_key(&r.key))
+        .filter_map(|r| Some((r.key, serde_json::from_str(&r.value).ok()?)))
+        .collect();
+    let mut all = defaults.clone();
+    all.extend(rows.iter().cloned());
+    if let Ok(settings) = serde_json::from_value::<Settings>(Value::Object(all)) {
+        if settings.validate().is_ok() {
+            return Ok(settings);
         }
+    }
+    let mut map = defaults;
+    for (key, value) in rows {
         let mut candidate = map.clone();
-        candidate.insert(row.key, serde_json::from_str(&row.value)?);
-        if serde_json::from_value::<Settings>(Value::Object(candidate.clone())).is_ok() {
+        candidate.insert(key, value);
+        if fits(&candidate) {
             map = candidate;
         }
     }
     Ok(serde_json::from_value(Value::Object(map))?)
 }
 
+/// Whether these fields make valid settings.
+fn fits(map: &Map<String, Value>) -> bool {
+    serde_json::from_value::<Settings>(Value::Object(map.clone()))
+        .is_ok_and(|s| s.validate().is_ok())
+}
+
+/// The stored rows `load` leaves out, each with the reason: logged at startup, since `load`
+/// runs every second and can't say. Unknown keys included (an older version's settings).
+pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
+    Ok(left_out(conn)?.into_iter().map(|(row, _)| row).collect())
+}
+
+/// That every stored row for a known setting is used by `load`: each value fits, and all of
+/// them together pass `validate` (two shortcuts the same, say). An import checks this, so a
+/// file the app would partly ignore is refused instead. Unknown keys pass: an older version
+/// may have written them.
+pub fn check_stored(conn: &Connection) -> Result<()> {
+    let unusable: Vec<String> = left_out(conn)?
+        .into_iter()
+        .filter(|(_, known)| *known)
+        .map(|(row, _)| row)
+        .collect();
+    if !unusable.is_empty() {
+        return Err(Error::invalid(unusable.join(", ")));
+    }
+    let mut all = as_map(&Settings::default())?;
+    for row in repo::find::<SettingRow>(conn, "", &[])? {
+        if all.contains_key(&row.key) {
+            all.insert(row.key, serde_json::from_str(&row.value)?);
+        }
+    }
+    serde_json::from_value::<Settings>(Value::Object(all))?.validate()
+}
+
+/// Each row `load` leaves out, described, and whether its key is a setting.
+fn left_out(conn: &Connection) -> Result<Vec<(String, bool)>> {
+    let defaults = as_map(&Settings::default())?;
+    let mut out = Vec::new();
+    for row in repo::find::<SettingRow>(conn, "", &[])? {
+        if !defaults.contains_key(&row.key) {
+            out.push((format!("{} (no such setting)", row.key), false));
+            continue;
+        }
+        let Ok(value) = serde_json::from_str::<Value>(&row.value) else {
+            out.push((format!("{} (not JSON: {})", row.key, row.value), true));
+            continue;
+        };
+        let mut candidate = defaults.clone();
+        candidate.insert(row.key.clone(), value);
+        if !fits(&candidate) {
+            out.push((
+                format!("{} (not a value it can take: {})", row.key, row.value),
+                true,
+            ));
+        }
+    }
+    Ok(out)
+}
+
 pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
     settings.validate()?;
+    db.transaction(|conn| write_changes(conn, settings, now))
+}
+
+/// Change only the fields in `patch` (camelCase names, as the UI knows them), on top of what
+/// is stored, in one transaction: two screens saving different fields at once can't undo each
+/// other's change. Unknown fields and values of the wrong type are refused. Returns the result.
+pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Settings> {
     db.transaction(|conn| {
-        let current = as_map(&load(conn)?)?;
-        for (key, value) in as_map(settings)? {
-            if current.get(&key) == Some(&value) {
-                continue;
+        let mut map = as_map(&load(conn)?)?;
+        for (key, value) in patch {
+            if !map.contains_key(key) {
+                return Err(Error::invalid(format!(
+                    "There is no setting called \"{key}\"."
+                )));
             }
-            let value = value.to_string();
-            match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
-                Some(mut row) => {
-                    row.value = value;
-                    repo::update(conn, &mut row, now)?;
-                }
-                None => repo::insert(
-                    conn,
-                    &SettingRow {
-                        meta: Meta::new(now),
-                        key,
-                        value,
-                    },
-                )?,
-            }
+            map.insert(key.clone(), value.clone());
         }
-        Ok(())
+        let next: Settings = serde_json::from_value(Value::Object(map))
+            .map_err(|e| Error::invalid(format!("A setting has the wrong kind of value: {e}")))?;
+        // `stored` is valid (`load` leaves out a value that isn't), so a refusal here is this
+        // patch's, never an old value's blocking every change.
+        next.validate()?;
+        write_changes(conn, &next, now)?;
+        Ok(next)
     })
+}
+
+/// Store the fields of `settings` that differ from what is stored.
+fn write_changes(conn: &Connection, settings: &Settings, now: i64) -> Result<()> {
+    let current = as_map(&load(conn)?)?;
+    for (key, value) in as_map(settings)? {
+        if current.get(&key) == Some(&value) {
+            continue;
+        }
+        let value = value.to_string();
+        match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
+            Some(mut row) => {
+                row.value = value;
+                repo::update(conn, &mut row, now)?;
+            }
+            None => repo::insert(
+                conn,
+                &SettingRow {
+                    meta: Meta::new(now),
+                    key,
+                    value,
+                },
+            )?,
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -290,5 +391,95 @@ mod tests {
         )
         .unwrap();
         assert_eq!(load(db.conn()).unwrap(), Settings::default());
+
+        // Next to a good row, a bad one is ignored and the good one kept.
+        repo::insert(
+            db.conn(),
+            &SettingRow {
+                meta: Meta::new(1),
+                key: "defaultSessionMinutes".into(),
+                value: "45".into(),
+            },
+        )
+        .unwrap();
+        let loaded = load(db.conn()).unwrap();
+        assert_eq!(loaded.default_session_minutes, 45);
+        assert_eq!(loaded.day_start_hour, Settings::default().day_start_hour);
+        assert_eq!(
+            ignored_rows(db.conn()).unwrap(),
+            ["dayStartHour (not a value it can take: \"noon\")"]
+        );
+    }
+
+    #[test]
+    fn an_old_value_out_of_range_is_left_out_and_never_blocks_a_change() {
+        let mut db = Db::open_in_memory().unwrap();
+        for (key, value) in [
+            ("dayStartHour", "20"),
+            ("oldSetting", "1"),
+            ("theme", "\"dark\""),
+        ] {
+            repo::insert(
+                db.conn(),
+                &SettingRow {
+                    meta: Meta::new(1),
+                    key: key.into(),
+                    value: value.into(),
+                },
+            )
+            .unwrap();
+        }
+        let loaded = load(db.conn()).unwrap();
+        assert_eq!(loaded.day_start_hour, Settings::default().day_start_hour);
+        assert_eq!(loaded.theme, Theme::Dark, "the good row is kept");
+        assert!(loaded.validate().is_ok());
+        let mut ignored = ignored_rows(db.conn()).unwrap();
+        ignored.sort();
+        assert_eq!(
+            ignored,
+            [
+                "dayStartHour (not a value it can take: 20)",
+                "oldSetting (no such setting)"
+            ]
+        );
+        let patch = |v: Value| v.as_object().unwrap().clone();
+        let saved = update(&mut db, &patch(serde_json::json!({"theme": "light"})), 2).unwrap();
+        assert_eq!(saved.theme, Theme::Light, "the theme still saves");
+        assert!(update(&mut db, &patch(serde_json::json!({"dayStartHour": 30})), 3).is_err());
+    }
+
+    #[test]
+    fn patches_change_only_their_fields_and_never_undo_each_other() {
+        let mut db = Db::open_in_memory().unwrap();
+        let patch = |v: Value| v.as_object().unwrap().clone();
+        // Two screens opened on the same settings, each saving its own field.
+        let theme = update(&mut db, &patch(serde_json::json!({"theme": "dark"})), 1).unwrap();
+        let minutes = update(
+            &mut db,
+            &patch(serde_json::json!({"defaultSessionMinutes": 45})),
+            2,
+        )
+        .unwrap();
+        assert_eq!(theme.theme, Theme::Dark);
+        assert_eq!(minutes.theme, Theme::Dark, "the second kept the first");
+        assert_eq!(load(db.conn()).unwrap().default_session_minutes, 45);
+
+        let before = load(db.conn()).unwrap();
+        for bad in [
+            serde_json::json!({"noSuchSetting": 1}),
+            serde_json::json!({"dayStartHour": "noon"}),
+            serde_json::json!({"dayStartHour": 20}),
+        ] {
+            assert_eq!(
+                update(&mut db, &patch(bad.clone()), 3).unwrap_err().kind(),
+                "invalid",
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            load(db.conn()).unwrap(),
+            before,
+            "refused patches change nothing"
+        );
     }
 }

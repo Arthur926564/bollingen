@@ -12,7 +12,7 @@ use ts_rs::TS;
 use crate::db::Db;
 use crate::repo::{self, entity, sql_enum, Meta};
 use crate::sessions::{self, SessionStatus};
-use crate::{settings, shutdown, Error, Result};
+use crate::{settings, Error, Result};
 use policy::{Decision, Now, SessionState};
 
 sql_enum! {
@@ -359,10 +359,16 @@ pub struct Plan {
     pub app_entries: usize,
 }
 
-pub fn evaluate<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Plan> {
-    let conn = db.conn();
-    let s = settings::load(conn)?;
-    let session = match sessions::current(db, now)? {
+/// `s`, `open` and `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
+pub fn evaluate<Tz: TimeZone>(
+    db: &Db,
+    s: &settings::Settings,
+    open: Option<&sessions::OpenSession>,
+    shutdown_done: bool,
+    now: i64,
+    tz: &Tz,
+) -> Result<Plan> {
+    let session = match open {
         None => SessionState::None,
         Some(o) => match o.session.status {
             SessionStatus::Running => SessionState::Running,
@@ -373,7 +379,6 @@ pub fn evaluate<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Plan> {
     let local = chrono::DateTime::from_timestamp_millis(now)
         .unwrap_or_default()
         .with_timezone(tz);
-    let today = crate::time::local_date(now, tz, s.day_start_hour).to_string();
     let decision = policy::decide(
         &Now {
             weekday: crate::time::weekday_number(&local),
@@ -381,7 +386,7 @@ pub fn evaluate<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Plan> {
         },
         session,
         &s.internet_blocks,
-        shutdown::done_today(conn, &today)?,
+        shutdown_done,
     );
     let entries: Vec<BlockEntry> = list(db)?.into_iter().filter(|e| e.enabled).collect();
     let values = |k: EntryKind| -> Vec<String> {
@@ -417,6 +422,15 @@ mod tests {
     use chrono::Utc;
 
     use super::*;
+    use crate::shutdown;
+
+    /// `evaluate` as a tick calls it: with the settings and the open session read first.
+    fn eval(db: &Db, now: i64) -> Result<Plan> {
+        let s = settings::load(db.conn())?;
+        let open = sessions::current(db, now)?;
+        let done = shutdown::done_now(db.conn(), &s, now, &Utc)?;
+        evaluate(db, &s, open.as_ref(), done, now, &Utc)
+    }
     use crate::sessions::NewSession;
 
     /// Monday 2026-11-30 10:00 UTC.
@@ -478,7 +492,7 @@ mod tests {
             ..Default::default()
         };
         sessions::start(&mut db, new, MON_10, &Utc).unwrap();
-        let sites = evaluate(&db, MON_10 + 1000, &Utc).unwrap().sites;
+        let sites = eval(&db, MON_10 + 1000).unwrap().sites;
         // www.siteN.com, siteN.com, m.siteN.com: within MAX_DOMAINS, none dropped.
         assert_eq!(sites.len(), MAX_SITES * 3);
     }
@@ -538,7 +552,7 @@ mod tests {
         let mut db = Db::open_in_memory().unwrap();
         add(&mut db, EntryKind::Site, "youtube.com", MON_10).unwrap();
         add(&mut db, EntryKind::App, "discord", MON_10).unwrap();
-        let idle = evaluate(&db, MON_10, &Utc).unwrap();
+        let idle = eval(&db, MON_10).unwrap();
         assert!(!idle.decision.active && idle.sites.is_empty() && idle.apps.is_empty());
         assert_eq!((idle.site_entries, idle.app_entries), (1, 1));
 
@@ -553,7 +567,7 @@ mod tests {
             &Utc,
         )
         .unwrap();
-        let busy = evaluate(&db, MON_10 + 1000, &Utc).unwrap();
+        let busy = eval(&db, MON_10 + 1000).unwrap();
         assert!(busy.decision.active);
         assert_eq!(
             busy.sites,
@@ -565,17 +579,12 @@ mod tests {
         let mut s = settings::load(db.conn()).unwrap();
         s.internet_blocks.enabled = true;
         settings::save(&mut db, &s, MON_10).unwrap();
-        let scheduled = evaluate(&db, MON_10 + 3000, &Utc).unwrap();
+        let scheduled = eval(&db, MON_10 + 3000).unwrap();
         assert_eq!(
             scheduled.decision.reason,
             Some(policy::BlockReason::OutsideInternetWindow)
         );
         // 12:45 is inside the default 12:30–13:00 window.
-        assert!(
-            !evaluate(&db, MON_10 + 165 * 60_000, &Utc)
-                .unwrap()
-                .decision
-                .active
-        );
+        assert!(!eval(&db, MON_10 + 165 * 60_000).unwrap().decision.active);
     }
 }
