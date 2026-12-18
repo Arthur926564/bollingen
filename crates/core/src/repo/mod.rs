@@ -8,6 +8,7 @@ pub mod bulk;
 use rusqlite::types::Value;
 use rusqlite::{Connection, Row, ToSql};
 use serde::{Deserialize, Serialize};
+use std::fmt::Write as _;
 use ts_rs::TS;
 use uuid::Uuid;
 
@@ -24,6 +25,7 @@ pub struct Meta {
 }
 
 impl Meta {
+    #[must_use]
     pub fn new(now: i64) -> Self {
         Self {
             id: Uuid::now_v7().to_string(),
@@ -156,7 +158,10 @@ pub fn insert<E: Entity>(conn: &Connection, entity: &E) -> Result<()> {
 pub fn update<E: Entity>(conn: &Connection, entity: &mut E, now: i64) -> Result<()> {
     // Never move backwards, even if the wall clock does.
     let updated_at = now.max(entity.meta().updated_at);
-    let assignments: String = E::FIELDS.iter().map(|f| format!(", {f} = ?")).collect();
+    let assignments: String = E::FIELDS.iter().fold(String::new(), |mut s, f| {
+        let _ = write!(s, ", {f} = ?");
+        s
+    });
     let sql = format!(
         "UPDATE {} SET updated_at = ?{assignments} WHERE id = ? AND deleted_at IS NULL",
         E::TABLE

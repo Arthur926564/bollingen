@@ -81,6 +81,7 @@ pub struct ActivePlan {
 
 /// Whether to welcome you back. Any session counts, whatever its status: coming back is coming
 /// back, logged or not.
+#[must_use]
 pub fn welcome_back(
     session_days: &BTreeSet<NaiveDate>,
     today: NaiveDate,

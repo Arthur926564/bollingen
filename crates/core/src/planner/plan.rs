@@ -51,6 +51,7 @@ pub struct Window {
 }
 
 impl Window {
+    #[must_use]
     pub fn for_day_start(day_start_hour: u32) -> Self {
         let start = i64::from(day_start_hour) * 60;
         Self {
@@ -98,6 +99,7 @@ fn label(b: &Draft) -> &str {
 /// Split a revision's blocks at `now` for a re-plan. Returns `(kept, to_redraw)`:
 /// blocks over before `now` are kept as they were, a block in progress is cut in two
 /// (both halves keep its key), later blocks are copied for redrawing.
+#[must_use]
 pub fn replan(blocks: &[Draft], now: i64) -> (Vec<Draft>, Vec<Draft>) {
     let mut kept = Vec::new();
     let mut redraw = Vec::new();
@@ -142,6 +144,7 @@ pub fn check_locked_unchanged(locked: &[Draft], submitted: &[Draft]) -> Result<(
 
 /// Blocks entirely before `cutoff` are locked. A block crossing it stays editable,
 /// but its start may not move earlier than the cutoff (enforced by `validate_edit`).
+#[must_use]
 pub fn is_locked(block: &Draft, cutoff: Option<i64>) -> bool {
     cutoff.is_some_and(|c| block.end_min <= c)
 }

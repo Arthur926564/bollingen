@@ -67,6 +67,7 @@ pub struct RecurringChange {
 
 impl Recurring {
     /// Whether the rule puts its block on `day`.
+    #[must_use]
     pub fn applies(&self, day: NaiveDate) -> bool {
         let weekday = crate::time::weekday_number(&day);
         let starts = self.starts_on.parse::<NaiveDate>().ok();

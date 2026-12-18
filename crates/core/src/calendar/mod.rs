@@ -462,27 +462,24 @@ pub fn import_parsed(
 ) -> Result<ImportResult> {
     let ParsedFile { clock: c, read } = file;
     db.transaction(|conn| {
-        let mut row = match calendar_id {
-            Some(id) => {
-                let mut row = calendar_row(conn, id)?;
-                if let Some(n) = &read.name {
-                    row.name.clone_from(n);
-                }
-                row.file_name = file_name.to_owned();
-                row.imported_at = now;
-                repo::update(conn, &mut row, now)?;
-                row
+        let mut row = if let Some(id) = calendar_id {
+            let mut row = calendar_row(conn, id)?;
+            if let Some(n) = &read.name {
+                row.name.clone_from(n);
             }
-            None => {
-                let row = CalendarRow {
-                    meta: Meta::new(now),
-                    name: read.name.clone().unwrap_or_else(|| file_stem(file_name)),
-                    file_name: file_name.to_owned(),
-                    imported_at: now,
-                };
-                repo::insert(conn, &row)?;
-                row
-            }
+            row.file_name = file_name.to_owned();
+            row.imported_at = now;
+            repo::update(conn, &mut row, now)?;
+            row
+        } else {
+            let row = CalendarRow {
+                meta: Meta::new(now),
+                name: read.name.clone().unwrap_or_else(|| file_stem(file_name)),
+                file_name: file_name.to_owned(),
+                imported_at: now,
+            };
+            repo::insert(conn, &row)?;
+            row
         };
         let old = match calendar_id {
             Some(id) => stored(conn, id, c.today, c.window)?,

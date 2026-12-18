@@ -16,6 +16,7 @@ pub fn local_date<Tz: TimeZone>(instant_ms: i64, tz: &Tz, day_start_hour: u32) -
 }
 
 /// First day of the week containing `date`.
+#[must_use]
 pub fn week_start(date: NaiveDate, first_day: Weekday) -> NaiveDate {
     let back = (date.weekday().num_days_from_monday() + 7 - first_day.num_days_from_monday()) % 7;
     date.checked_sub_days(Days::new(u64::from(back)))
@@ -29,12 +30,14 @@ pub fn weekday_number(date: &impl Datelike) -> u8 {
     n
 }
 
-/// A count as stored (SQLite integers are i64); saturates rather than wraps.
+/// A count as stored (`SQLite` integers are i64); saturates rather than wraps.
+#[must_use]
 pub fn count(n: usize) -> i64 {
     i64::try_from(n).unwrap_or(i64::MAX)
 }
 
 /// The weekday a stored number names (ISO numbering, 1 = Monday … 7 = Sunday).
+#[must_use]
 pub fn weekday_from_number(n: u8) -> Option<Weekday> {
     Weekday::try_from(n.checked_sub(1)?).ok()
 }

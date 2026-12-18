@@ -45,6 +45,7 @@ pub const PLAN_MAX_CHARS: usize = 280;
 
 /// Whether a part of a plan says nothing: only spaces and full stops, as the page reads it
 /// (`planSentence` drops them).
+#[must_use]
 pub fn is_blank(part: &str) -> bool {
     part.chars().all(|c| c == '.' || c.is_whitespace())
 }
@@ -68,6 +69,7 @@ pub enum ReviewChange {
 impl ReviewChange {
     /// How a stored review wrote it. Reviews from before the plans wrote free text only: one
     /// with text and no plan is free text; anything else, a plan (empty for a new review).
+    #[must_use]
     pub fn of(r: &WeeklyReview) -> Self {
         if !r.to_change.is_empty() && !r.has_plan() {
             ReviewChange::FreeText {
@@ -112,6 +114,7 @@ pub struct PlannedVsLogged {
 }
 
 /// `days` with each one's first-plan deep minutes, `planned` (aligned with `days`).
+#[must_use]
 pub fn planned_vs_logged(days: &[scoreboard::Day], planned: &[Option<i64>]) -> PlannedVsLogged {
     let rows: Vec<PlannedRow> = days
         .iter()
@@ -139,6 +142,7 @@ pub fn planned_vs_logged(days: &[scoreboard::Day], planned: &[Option<i64>]) -> P
 }
 
 impl WeeklyReview {
+    #[must_use]
     pub fn has_plan(&self) -> bool {
         !self.plan_if.is_empty() || !self.plan_then.is_empty()
     }
@@ -146,6 +150,7 @@ impl WeeklyReview {
 
 /// The plan to keep in view on `today`: written in the review of the week before, so it covers
 /// the 7 days after its week. Reviews are completed ones; drafts never count.
+#[must_use]
 pub fn active_plan(reviews: &[WeeklyReview], today: NaiveDate) -> Option<&WeeklyReview> {
     reviews
         .iter()
@@ -158,6 +163,7 @@ pub fn active_plan(reviews: &[WeeklyReview], today: NaiveDate) -> Option<&Weekly
 
 /// The plan the review of `week` asks about: the latest completed review with a plan whose
 /// week began 1 to 13 days earlier (so a changed first day of the week still finds it).
+#[must_use]
 pub fn previous_plan(reviews: &[WeeklyReview], week: NaiveDate) -> Option<&WeeklyReview> {
     reviews
         .iter()
@@ -169,6 +175,7 @@ pub fn previous_plan(reviews: &[WeeklyReview], week: NaiveDate) -> Option<&Weekl
 }
 
 /// The week a review on `today` is about: this week from the review day on, else last week.
+#[must_use]
 pub fn review_week(today: NaiveDate, review_weekday: Weekday, first_day: Weekday) -> NaiveDate {
     let start = week_start(today, first_day);
     let offset = |d: Weekday| (d.num_days_from_monday() + 7 - first_day.num_days_from_monday()) % 7;
@@ -180,6 +187,7 @@ pub fn review_week(today: NaiveDate, review_weekday: Weekday, first_day: Weekday
 }
 
 /// Best: highest quality, then most minutes. Worst: the reverse, and never the best one.
+#[must_use]
 pub fn best_and_worst(sessions: &[Session]) -> (Option<&Session>, Option<&Session>) {
     let logged: Vec<&Session> = sessions.iter().filter(|s| s.logged_at.is_some()).collect();
     let rank = |s: &&Session| (s.quality.unwrap_or(0), s.logged_minutes.unwrap_or(0));

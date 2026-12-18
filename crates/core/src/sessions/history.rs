@@ -19,11 +19,13 @@ pub fn timer_minutes(s: &Session) -> Option<i64> {
 
 /// Counted minus timer minutes: positive when you counted more than the timer measured. None
 /// until the session is logged.
+#[must_use]
 pub fn adjustment(s: &Session) -> Option<i64> {
     Some(s.logged_minutes? - timer_minutes(s)?)
 }
 
 /// Whether the minutes you counted differ from the timer's.
+#[must_use]
 pub fn is_adjusted(s: &Session) -> bool {
     adjustment(s).is_some_and(|a| a != 0)
 }
@@ -56,6 +58,7 @@ pub struct LengthHistory {
 /// (a session started from a block is planned as what was left of the block, not as an
 /// estimate), and at least a minute on the timer (a mis-start says nothing). Sessions ended
 /// early count: they are part of how long sessions really go.
+#[must_use]
 pub fn length_history(recent: &[Session], min: usize, last: usize) -> Option<LengthHistory> {
     let picked: Vec<(i64, i64)> = recent
         .iter()
@@ -89,6 +92,7 @@ pub struct PickUp {
 
 /// The most recent ended session's next step, if it wrote one in the last `PICK_UP_DAYS` days.
 /// A later session without a next step means you moved on. `recent`: newest first.
+#[must_use]
 pub fn pick_up(recent: &[Session], today: NaiveDate) -> Option<PickUp> {
     let last = recent.iter().find(|s| s.ended_at.is_some())?;
     let date: NaiveDate = last.local_date.parse().ok()?;
@@ -109,12 +113,14 @@ pub struct OpenLoop {
 }
 
 /// Whether two intentions name the same work: trimmed, ignoring case.
+#[must_use]
 pub fn same_work(a: &str, b: &str) -> bool {
     a.trim().to_lowercase() == b.trim().to_lowercase()
 }
 
 /// Today's work left with a next step, in the order it started. Only the latest ended session
 /// of each piece of work counts: a later one without a next step closed the loop.
+#[must_use]
 pub fn open_loops(sessions: &[Session], today: NaiveDate) -> Vec<OpenLoop> {
     let today = today.to_string();
     let mut ended: Vec<&Session> = sessions

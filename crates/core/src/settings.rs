@@ -165,6 +165,7 @@ impl Settings {
 }
 
 /// Minutes after midnight for "HH:MM".
+#[must_use]
 pub fn parse_hhmm(text: &str) -> Option<u32> {
     let (h, m) = text.trim().split_once(':')?;
     let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);

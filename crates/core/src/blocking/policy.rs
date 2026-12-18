@@ -41,6 +41,7 @@ pub enum SessionState {
     Interrupted,
 }
 
+#[must_use]
 pub fn decide(
     now: &Now,
     session: SessionState,

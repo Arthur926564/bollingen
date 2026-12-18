@@ -20,11 +20,12 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0011_indexes.sql")),
 ];
 
+#[must_use]
 pub fn migrations() -> Migrations<'static> {
     Migrations::from_slice(MIGRATIONS)
 }
 
-/// Owner of the single SQLite connection.
+/// Owner of the single `SQLite` connection.
 pub struct Db {
     pub(crate) conn: Connection,
 }

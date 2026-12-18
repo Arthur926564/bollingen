@@ -29,6 +29,7 @@ pub struct Facts {
 }
 
 /// Reminders due now. Each fires at most once per day, and never after the thing is done.
+#[must_use]
 pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
     let mut out = Vec::new();
     if let Some(at) = f.shutdown_min {

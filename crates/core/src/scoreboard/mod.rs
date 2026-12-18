@@ -237,21 +237,20 @@ pub fn set_target<Tz: TimeZone>(
             }
         }
         let key = start.to_string();
-        let row = match repo::find_one::<WeekTarget>(conn, "week_start = ?1", &[&key])? {
-            Some(mut row) => {
-                row.target_minutes = minutes;
-                repo::update(conn, &mut row, now)?;
-                row
-            }
-            None => {
-                let row = WeekTarget {
-                    meta: Meta::new(now),
-                    week_start: key,
-                    target_minutes: minutes,
-                };
-                repo::insert(conn, &row)?;
-                row
-            }
+        let row = if let Some(mut row) =
+            repo::find_one::<WeekTarget>(conn, "week_start = ?1", &[&key])?
+        {
+            row.target_minutes = minutes;
+            repo::update(conn, &mut row, now)?;
+            row
+        } else {
+            let row = WeekTarget {
+                meta: Meta::new(now),
+                week_start: key,
+                target_minutes: minutes,
+            };
+            repo::insert(conn, &row)?;
+            row
         };
         Ok(row)
     })

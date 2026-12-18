@@ -14,6 +14,7 @@ pub struct Proc {
 /// Linux truncates `comm` to 15 bytes.
 const COMM_LEN: usize = 15;
 
+#[must_use]
 pub fn matches(app: &str, p: &Proc) -> bool {
     matches_lower(&app.trim().to_lowercase(), &Lower::of(p))
 }
@@ -47,6 +48,7 @@ fn matches_lower(app: &str, p: &Lower) -> bool {
 /// ignored, and a desktop-session process is never stopped whatever matched it. (An app such
 /// as Slack runs as `electron` with its own executable name: the runtime rule is about the
 /// name on the list, not the process.) Returns `(pid, app)` pairs.
+#[must_use]
 pub fn select(procs: &[Proc], apps: &[String], uid: u32, self_pid: i32) -> Vec<(i32, String)> {
     use super::{protected, Protected};
     // Lowercased once per sweep.

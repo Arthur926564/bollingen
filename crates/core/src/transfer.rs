@@ -154,7 +154,7 @@ fn validate(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// A consistent copy of the whole database at `path` (SQLite `VACUUM INTO`).
+/// A consistent copy of the whole database at `path` (`SQLite` `VACUUM INTO`).
 pub fn backup(db: &Db, path: &Path) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;

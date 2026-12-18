@@ -1,5 +1,6 @@
 use super::*;
 use chrono_tz::Europe::Zurich;
+use std::fmt::Write as _;
 
 /// Monday 14 Sep 2026, the first day of term.
 fn day(d: &str) -> NaiveDate {
@@ -86,7 +87,8 @@ fn a_weekly_series_with_an_exception_a_moved_and_a_cancelled_lecture() {
 fn a_university_export_lists_every_lecture_on_its_own() {
     let mut events = String::new();
     for (i, d) in ["20260915", "20260922", "20260929"].iter().enumerate() {
-        events += &format!(
+        let _ = write!(
+            events,
             "BEGIN:VEVENT\r\nUID:lecture-{i}@isa\r\nDTSTART:{d}T120000Z\r\nDTEND:{d}T134500Z\r\nSUMMARY:Linear algebra\r\nLOCATION:CE 1 1\r\nEND:VEVENT\r\n"
         );
     }

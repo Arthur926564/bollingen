@@ -14,6 +14,7 @@ pub const DEFAULT_TARGET_MINUTES: i64 = 600;
 pub const HEATMAP_WEEKS: u64 = 12;
 
 /// Target for the week starting `week`: its own row, else the latest earlier one, else default.
+#[must_use]
 pub fn target_for(week: NaiveDate, targets: &BTreeMap<NaiveDate, i64>) -> i64 {
     targets
         .range(..=week)
@@ -21,10 +22,12 @@ pub fn target_for(week: NaiveDate, targets: &BTreeMap<NaiveDate, i64>) -> i64 {
         .map_or(DEFAULT_TARGET_MINUTES, |(_, m)| *m)
 }
 
+#[must_use]
 pub fn days_of_week(week: NaiveDate) -> [NaiveDate; 7] {
     std::array::from_fn(|i| week + Days::new(i as u64))
 }
 
+#[must_use]
 pub fn week_total(daily: &DailyMinutes, week: NaiveDate) -> i64 {
     daily.range(week..week + Days::new(7)).map(|(_, m)| m).sum()
 }
@@ -47,6 +50,7 @@ pub struct WeeksOnTarget {
 
 /// Weeks on target, counted so that an unfinished week never counts against you and a missed
 /// week costs one week in the window rather than the whole record.
+#[must_use]
 pub fn weeks_on_target(
     daily: &DailyMinutes,
     targets: &BTreeMap<NaiveDate, i64>,
@@ -84,6 +88,7 @@ pub fn weeks_on_target(
 }
 
 /// Heatmap intensity 0–4 relative to an even share of the weekly target over five days.
+#[must_use]
 pub fn level(minutes: i64, weekly_target: i64) -> u8 {
     if minutes <= 0 {
         return 0;
@@ -98,6 +103,7 @@ pub fn level(minutes: i64, weekly_target: i64) -> u8 {
 }
 
 /// The first day shown on a heatmap of `HEATMAP_WEEKS` weeks ending with today's week.
+#[must_use]
 pub fn heatmap_start(today: NaiveDate, first_day: Weekday) -> NaiveDate {
     week_start(today, first_day) - Days::new(7 * (HEATMAP_WEEKS - 1))
 }

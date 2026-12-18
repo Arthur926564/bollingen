@@ -48,6 +48,7 @@ pub enum Error {
 }
 
 impl Error {
+    #[must_use]
     pub fn kind(&self) -> ErrorKind {
         match self {
             Error::Db(_) | Error::Migration(_) => ErrorKind::Storage,

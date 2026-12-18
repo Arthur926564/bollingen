@@ -375,31 +375,28 @@ pub fn save<Tz: TimeZone>(
             .chain(locked.iter().filter_map(|l| l.id.as_deref()))
             .collect();
         for d in &editable {
-            match resolve(d) {
-                Some(old) => {
-                    let mut b = old.clone();
-                    let changed = (b.kind, &b.title, b.start_min, b.end_min)
-                        != (d.kind, &d.title.trim().to_owned(), d.start_min, d.end_min);
-                    if changed {
-                        b.kind = d.kind;
-                        b.title = d.title.trim().to_owned();
-                        b.start_min = d.start_min;
-                        b.end_min = d.end_min;
-                        repo::update(conn, &mut b, now)?;
-                    }
+            if let Some(old) = resolve(d) {
+                let mut b = old.clone();
+                let changed = (b.kind, &b.title, b.start_min, b.end_min)
+                    != (d.kind, &d.title.trim().to_owned(), d.start_min, d.end_min);
+                if changed {
+                    b.kind = d.kind;
+                    b.title = d.title.trim().to_owned();
+                    b.start_min = d.start_min;
+                    b.end_min = d.end_min;
+                    repo::update(conn, &mut b, now)?;
                 }
-                None => {
-                    if d.id.is_some() {
-                        return Err(Error::conflict("The plan changed elsewhere. Reload it."));
-                    }
-                    // Only rules and imports link blocks to themselves.
-                    let fresh = Draft {
-                        recurring_id: None,
-                        event_id: None,
-                        ..(*d).clone()
-                    };
-                    insert_block(conn, &rev.meta.id, &fresh, now)?;
+            } else {
+                if d.id.is_some() {
+                    return Err(Error::conflict("The plan changed elsewhere. Reload it."));
                 }
+                // Only rules and imports link blocks to themselves.
+                let fresh = Draft {
+                    recurring_id: None,
+                    event_id: None,
+                    ..(*d).clone()
+                };
+                insert_block(conn, &rev.meta.id, &fresh, now)?;
             }
         }
         for old in &existing {
@@ -422,11 +419,7 @@ pub fn add_block<Tz: TimeZone>(
     // Keep what the day's rules give it: unplanned, it would load empty.
     prepare(db, Some(date), now, tz)?;
     let plan = load(db, Some(date), None, now, tz)?;
-    let mut blocks: Vec<Draft> = plan
-        .blocks
-        .iter()
-        .map(Draft::from)
-        .collect();
+    let mut blocks: Vec<Draft> = plan.blocks.iter().map(Draft::from).collect();
     blocks.push(Draft {
         id: None,
         key: None,

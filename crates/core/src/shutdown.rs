@@ -166,22 +166,19 @@ fn upsert_today<Tz: TimeZone>(
     change: impl FnOnce(&mut Shutdown),
 ) -> Result<()> {
     let date = context(conn, now, tz)?.today.to_string();
-    match today_row(conn, &date)? {
-        Some(mut row) => {
-            change(&mut row);
-            repo::update(conn, &mut row, now)
-        }
-        None => {
-            let mut row = Shutdown {
-                meta: Meta::new(now),
-                local_date: date,
-                checked: "[]".into(),
-                completed_at: None,
-                reopened_at: None,
-            };
-            change(&mut row);
-            repo::insert(conn, &row)
-        }
+    if let Some(mut row) = today_row(conn, &date)? {
+        change(&mut row);
+        repo::update(conn, &mut row, now)
+    } else {
+        let mut row = Shutdown {
+            meta: Meta::new(now),
+            local_date: date,
+            checked: "[]".into(),
+            completed_at: None,
+            reopened_at: None,
+        };
+        change(&mut row);
+        repo::insert(conn, &row)
     }
 }
 
@@ -246,29 +243,26 @@ pub fn set_items(db: &mut Db, texts: Vec<ItemText>, now: i64) -> Result<Vec<Shut
             if text.is_empty() {
                 continue;
             }
-            match item
+            if let Some(e) = item
                 .id
                 .as_ref()
                 .and_then(|id| existing.iter().find(|e| &e.meta.id == id))
             {
-                Some(e) => {
-                    let mut e = e.clone();
-                    if e.text != text || e.position != crate::time::count(i) {
-                        e.text = text;
-                        e.position = crate::time::count(i);
-                        repo::update(conn, &mut e, now)?;
-                    }
-                    keep.push(e.meta.id);
+                let mut e = e.clone();
+                if e.text != text || e.position != crate::time::count(i) {
+                    e.text = text;
+                    e.position = crate::time::count(i);
+                    repo::update(conn, &mut e, now)?;
                 }
-                None => {
-                    let e = ShutdownItem {
-                        meta: Meta::new(now),
-                        position: crate::time::count(i),
-                        text,
-                    };
-                    repo::insert(conn, &e)?;
-                    keep.push(e.meta.id);
-                }
+                keep.push(e.meta.id);
+            } else {
+                let e = ShutdownItem {
+                    meta: Meta::new(now),
+                    position: crate::time::count(i),
+                    text,
+                };
+                repo::insert(conn, &e)?;
+                keep.push(e.meta.id);
             }
         }
         for e in &existing {
