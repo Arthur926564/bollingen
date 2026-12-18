@@ -18,6 +18,8 @@ fn setup() -> (tempfile::TempDir, Config) {
         hosts,
         socket: dir.path().join("run/blockd.sock"),
         allow_uid: None,
+        journal: Some(dir.path().join("journal")),
+        restart_on_replace: false,
     };
     (dir, config)
 }
@@ -108,4 +110,115 @@ fn sweep_only_clears_expired_leases() {
     });
     assert!(!daemon.sweep());
     assert!(hosts(&config).contains("a.com"));
+}
+
+/// Every state a write can be cut short in: the old file, then the new one cut after the
+/// shared part at each byte.
+fn cut_states(old: &str, new: &str) -> Vec<String> {
+    let keep = bollingen_blockproto::common_prefix(old, new);
+    std::iter::once(old.to_owned())
+        .chain((keep..=new.len()).map(|k| new[..k].to_owned()))
+        .collect()
+}
+
+fn journal(config: &Config, old: &str, new: &str) {
+    let body = serde_json::json!({ "old": old, "new": new }).to_string();
+    std::fs::write(config.journal.as_ref().unwrap(), body).unwrap();
+}
+
+#[test]
+fn a_write_cut_short_at_any_byte_ends_unblocked_with_every_user_line() {
+    let (_dir, config) = setup();
+    // The user added a line after our section; the next write moves the section below it,
+    // so that line is not in the shared part and only the journal can bring it back.
+    let blocked = bollingen_blockproto::render(ORIGINAL, &["a.com".into()]);
+    let old = format!("{blocked}192.168.1.5 nas.lan\n");
+    let new = bollingen_blockproto::render(&old, &["a.com".into(), "b.com".into()]);
+    let user = format!("{ORIGINAL}192.168.1.5 nas.lan\n");
+    for (i, state) in cut_states(&old, &new).into_iter().enumerate() {
+        std::fs::write(&config.hosts, &state).unwrap();
+        journal(&config, &old, &new);
+        Daemon::new(config.clone()).unwrap();
+        assert_eq!(hosts(&config), user, "state {i}: {state:?}");
+        assert!(!config.journal.as_ref().unwrap().exists());
+    }
+}
+
+#[test]
+fn without_a_journal_a_cut_write_still_fails_open() {
+    let (_dir, mut config) = setup();
+    config.journal = None;
+    let new = bollingen_blockproto::render(ORIGINAL, &["a.com".into(), "b.com".into()]);
+    for state in cut_states(ORIGINAL, &new) {
+        std::fs::write(&config.hosts, &state).unwrap();
+        Daemon::new(config.clone()).unwrap();
+        assert_eq!(hosts(&config), ORIGINAL, "{state:?}");
+    }
+}
+
+#[test]
+fn a_journal_never_undoes_an_edit_made_after_the_crash() {
+    let (_dir, config) = setup();
+    let new = bollingen_blockproto::render(ORIGINAL, &["a.com".into()]);
+    // The user removed ::1 by hand before the helper came back.
+    let edited = "127.0.0.1 localhost\n";
+    std::fs::write(&config.hosts, edited).unwrap();
+    journal(&config, ORIGINAL, &new);
+    Daemon::new(config.clone()).unwrap();
+    assert_eq!(hosts(&config), edited);
+    assert!(!config.journal.as_ref().unwrap().exists());
+}
+
+#[test]
+fn writes_leave_no_journal_behind() {
+    let (_dir, config) = setup();
+    let daemon = Daemon::new(config.clone()).unwrap();
+    let r = daemon.handle(Request::Apply {
+        domains: vec!["a.com".into()],
+        lease_secs: 30,
+    });
+    assert!(r.ok, "{r:?}");
+    assert!(hosts(&config).contains("0.0.0.0 a.com"));
+    assert!(!config.journal.as_ref().unwrap().exists());
+}
+
+#[test]
+fn a_hosts_file_renamed_over_is_noticed_and_never_written() {
+    let (dir, config) = setup();
+    let daemon = Daemon::new(config.clone()).unwrap();
+    assert!(!daemon.replaced());
+    // An editor saves by writing a new file and renaming it over the old one.
+    let fresh = dir.path().join("hosts.new");
+    std::fs::write(&fresh, "10.0.0.1 router\n").unwrap();
+    std::fs::rename(&fresh, &config.hosts).unwrap();
+    assert!(daemon.replaced());
+    let r = daemon.handle(Request::Apply {
+        domains: vec!["a.com".into()],
+        lease_secs: 30,
+    });
+    assert!(!r.ok && r.error.unwrap().contains("replaced"));
+    assert_eq!(hosts(&config), "10.0.0.1 router\n");
+}
+
+#[test]
+fn the_socket_belongs_to_the_served_user_and_refuses_others() {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // SAFETY: getuid has no preconditions.
+    let me = unsafe { libc::getuid() };
+    let (_dir, mut config) = setup();
+    config.allow_uid = Some(me);
+    let daemon = Daemon::new(config.clone()).unwrap();
+    let listener = daemon.bind().unwrap();
+    let meta = std::fs::metadata(&config.socket).unwrap();
+    assert_eq!(meta.permissions().mode() & 0o777, 0o600);
+    assert_eq!(meta.uid(), me);
+    std::thread::spawn(move || daemon.run(listener));
+    assert!(ask(&config, &Request::Status).ok);
+
+    // Served for someone else, only that user and root get in.
+    let (_dir2, mut other) = setup();
+    other.allow_uid = Some(1234);
+    let daemon = Daemon::new(other).unwrap();
+    assert!(daemon.allowed(1234) && daemon.allowed(0));
+    assert!(!daemon.allowed(1235));
 }

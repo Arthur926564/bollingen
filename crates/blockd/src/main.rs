@@ -1,5 +1,7 @@
-//! Usage: bollingen-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--clear]
-//! `--clear` removes the managed section and exits (used by systemd ExecStopPost).
+//! Usage: bollingen-blockd [--hosts PATH] [--socket PATH] [--allow-uid UID] [--journal PATH]
+//!        [--clear]
+//! `--clear` finishes a write a crash cut short, removes the managed section and exits (used
+//! by systemd ExecStopPost). The journal defaults to `$STATE_DIRECTORY/journal` under systemd.
 
 use std::process::ExitCode;
 
@@ -13,13 +15,15 @@ fn main() -> ExitCode {
 fn main() -> ExitCode {
     use std::path::PathBuf;
 
-    use bollingen_blockd::{clear_hosts, Config, Daemon};
+    use bollingen_blockd::{clear, Config, Daemon};
     use bollingen_blockproto::DEFAULT_SOCKET;
 
     let mut config = Config {
         hosts: PathBuf::from("/etc/hosts"),
         socket: PathBuf::from(DEFAULT_SOCKET),
         allow_uid: None,
+        journal: std::env::var_os("STATE_DIRECTORY").map(|dir| PathBuf::from(dir).join("journal")),
+        restart_on_replace: true,
     };
     let mut clear_only = false;
     let mut args = std::env::args().skip(1);
@@ -28,6 +32,7 @@ fn main() -> ExitCode {
         let parsed: Result<(), String> = match arg.as_str() {
             "--hosts" => value().map(|v| config.hosts = v.into()),
             "--socket" => value().map(|v| config.socket = v.into()),
+            "--journal" => value().map(|v| config.journal = Some(v.into())),
             "--allow-uid" => value().and_then(|v| {
                 v.parse()
                     .map(|u| config.allow_uid = Some(u))
@@ -45,7 +50,7 @@ fn main() -> ExitCode {
         }
     }
     if clear_only {
-        return match clear_hosts(&config.hosts) {
+        return match clear(&config) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("bollingen-blockd: {e}");
