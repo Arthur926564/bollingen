@@ -4,7 +4,7 @@
 pub mod policy;
 pub mod procs;
 
-use bollingen_blockproto::{expand, normalize_domain};
+use bollingen_blockproto::{expand, normalize_domain, MAX_DOMAINS};
 use chrono::{TimeZone, Timelike};
 use serde::Serialize;
 use ts_rs::TS;
@@ -190,9 +190,28 @@ pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
     }
 }
 
+/// The most sites on the list. Each expands to at most 4 host names (`expand`), so a full
+/// list stays within what the helper accepts (`MAX_DOMAINS`); past it the helper would refuse
+/// the whole request and nothing would be blocked.
+pub const MAX_SITES: usize = MAX_DOMAINS / 4;
+
+/// The error for a list that would pass `MAX_SITES` (adding, importing).
+pub fn check_site_count(sites: usize) -> Result<()> {
+    if sites > MAX_SITES {
+        return Err(Error::invalid(format!(
+            "The blocklist holds at most {MAX_SITES} sites. Remove some first."
+        )));
+    }
+    Ok(())
+}
+
 pub fn add(db: &mut Db, kind: EntryKind, value: &str, now: i64) -> Result<BlockEntry> {
     let value = normalize(kind, value)?;
     db.transaction(|conn| {
+        if kind == EntryKind::Site {
+            let sites = repo::find::<BlockEntry>(conn, "kind = ?1", &[&kind])?.len();
+            check_site_count(sites + 1)?;
+        }
         if repo::find_one::<BlockEntry>(conn, "kind = ?1 AND value = ?2", &[&kind, &value])?
             .is_some()
         {
@@ -309,7 +328,10 @@ pub fn evaluate<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Plan> {
     let (site_list, app_list) = (values(EntryKind::Site), values(EntryKind::App));
     Ok(Plan {
         sites: if decision.active {
-            expand(&site_list)
+            // Never more than the helper takes: `add` and imports keep within it already.
+            let mut sites = expand(&site_list);
+            sites.truncate(MAX_DOMAINS);
+            sites
         } else {
             Vec::new()
         },
@@ -359,6 +381,33 @@ mod tests {
         );
         remove(&mut db, &app.meta.id, MON_10).unwrap();
         assert_eq!(list(&db).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_full_list_stays_within_what_the_helper_accepts() {
+        let mut db = Db::open_in_memory().unwrap();
+        for i in 0..MAX_SITES {
+            add(
+                &mut db,
+                EntryKind::Site,
+                &format!("www.site{i}.com"),
+                MON_10,
+            )
+            .unwrap();
+        }
+        let e = add(&mut db, EntryKind::Site, "one-more.com", MON_10).unwrap_err();
+        assert!(e.to_string().contains("at most 500 sites"), "{e}");
+        // Apps don't count.
+        add(&mut db, EntryKind::App, "discord", MON_10).unwrap();
+        let new = NewSession {
+            intention: "x".into(),
+            planned_minutes: 30,
+            ..Default::default()
+        };
+        sessions::start(&mut db, new, MON_10, &Utc).unwrap();
+        let sites = evaluate(&db, MON_10 + 1000, &Utc).unwrap().sites;
+        // www.siteN.com, siteN.com, m.siteN.com: within MAX_DOMAINS, none dropped.
+        assert_eq!(sites.len(), MAX_SITES * 3);
     }
 
     #[test]

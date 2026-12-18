@@ -80,7 +80,13 @@ pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
 fn validate(conn: &Connection) -> Result<()> {
     let refuse =
         |what: String, why: String| Error::invalid(format!("Import refused: {what}: {why}"));
-    for e in repo::find::<BlockEntry>(conn, "1", &[])? {
+    let entries = repo::find::<BlockEntry>(conn, "1", &[])?;
+    let sites = entries
+        .iter()
+        .filter(|e| e.kind == blocking::EntryKind::Site)
+        .count();
+    blocking::check_site_count(sites).map_err(|e| refuse("the blocklist".into(), e.to_string()))?;
+    for e in entries {
         let ok = blocking::normalize(e.kind, &e.value);
         if ok.as_deref().ok() != Some(e.value.as_str()) {
             let why = ok
