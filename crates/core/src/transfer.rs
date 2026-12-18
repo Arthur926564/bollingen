@@ -45,8 +45,16 @@ pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
     }))
 }
 
-/// Replace all data with an export. Returns the number of rows imported.
-pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
+/// What an import did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Imported {
+    pub rows: usize,
+    /// What was changed to fit the app's rules, one line each (blocklist entries switched off).
+    pub notes: Vec<String>,
+}
+
+/// Replace all data with an export.
+pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
     let format = doc.get("format").and_then(Value::as_str);
     if !format.is_some_and(|f| f == FORMAT || LEGACY_FORMATS.contains(&f)) {
         return Err(Error::invalid("This is not a Bollingen export file."));
@@ -69,24 +77,23 @@ pub fn import_json(db: &mut Db, doc: &Value) -> Result<usize> {
     db.transaction(|conn| {
         let rows = bulk::replace_all(conn, tables)?;
         validate(conn)?;
-        Ok(rows)
+        let notes = blocking::settle_imported(conn, now)?;
+        Ok(Imported { rows, notes })
     })
 }
 
 /// Hold what was just loaded to the rules the app itself keeps, so a crafted or damaged file
-/// can't install a blocklist the app would refuse, or numbers it would never write. The
-/// tables' own constraints already ran; this is the rest. Only live rows: deleted ones are
-/// inert. An error rolls the whole import back.
+/// can't install a blocklist entry in a form the app never writes, or numbers it would never
+/// write. The tables' own constraints already ran; this is the rest. Only live rows: deleted
+/// ones are inert. An error rolls the whole import back. Entries that are well formed but not
+/// allowed on (a protected program, too many sites) are switched off afterwards instead.
 fn validate(conn: &Connection) -> Result<()> {
     let refuse =
         |what: String, why: String| Error::invalid(format!("Import refused: {what}: {why}"));
-    let entries = repo::find::<BlockEntry>(conn, "1", &[])?;
-    let sites = entries
-        .iter()
-        .filter(|e| e.kind == blocking::EntryKind::Site)
-        .count();
-    blocking::check_site_count(sites).map_err(|e| refuse("the blocklist".into(), e.to_string()))?;
-    for e in entries {
+    for e in repo::find::<BlockEntry>(conn, "1", &[])? {
+        if e.kind == blocking::EntryKind::App && blocking::protected(&e.value).is_some() {
+            continue;
+        }
         let ok = blocking::normalize(e.kind, &e.value);
         if ok.as_deref().ok() != Some(e.value.as_str()) {
             let why = ok
@@ -333,8 +340,8 @@ mod tests {
         let mut fresh = Db::open_in_memory().unwrap();
         // The fresh database already has rows of its own (defaults) that must disappear.
         shutdown::state(&mut fresh, T, &Utc).unwrap();
-        let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap()).unwrap();
-        assert!(n > 15);
+        let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap(), T).unwrap();
+        assert!(n.rows > 15 && n.notes.is_empty());
         assert_eq!(export_json(&fresh, 1).unwrap(), first);
         // And the app still works on the imported data.
         assert_eq!(settings::load(fresh.conn()).unwrap().day_start_hour, 5);
@@ -356,7 +363,7 @@ mod tests {
             old["format"] = json!(format!("{name}-export"));
             old["app"] = json!(format!("{name} 0.1.0"));
             let mut fresh = Db::open_in_memory().unwrap();
-            import_json(&mut fresh, &old).unwrap();
+            import_json(&mut fresh, &old, T).unwrap();
             assert_eq!(
                 export_json(&fresh, 1).unwrap(),
                 export_json(&db, 1).unwrap()
@@ -383,7 +390,7 @@ mod tests {
             unknown,
             broken,
         ] {
-            assert!(import_json(&mut target, &doc).is_err());
+            assert!(import_json(&mut target, &doc, T).is_err());
         }
         assert_eq!(export_json(&target, 1).unwrap(), before, "rolled back");
     }
@@ -401,18 +408,11 @@ mod tests {
         };
         let cases: Vec<(&str, &str, &str, Value, &str)> = vec![
             (
-                "kill list",
+                "malformed",
                 "blocklist",
                 "value",
-                json!("gnome-shell"),
-                "never stops it",
-            ),
-            (
-                "runtime",
-                "blocklist",
-                "value",
-                json!("python3"),
-                "by its own name",
+                json!("two words"),
+                "blocklist entry",
             ),
             (
                 "planned",
@@ -441,7 +441,7 @@ mod tests {
         for (what, table, col, value, says) in cases {
             let mut doc = good.clone();
             row(&mut doc, table, col, value);
-            let e = import_json(&mut target, &doc).expect_err(what);
+            let e = import_json(&mut target, &doc, T).expect_err(what);
             assert!(e.to_string().contains(says), "{what}: {e}");
         }
         let mut doc = good.clone();
@@ -449,11 +449,48 @@ mod tests {
             "id": "x", "created_at": 1, "updated_at": 1, "deleted_at": null,
             "key": "dayStartHour", "value": "20"
         }]);
-        assert!(import_json(&mut target, &doc)
+        assert!(import_json(&mut target, &doc, T)
             .unwrap_err()
             .to_string()
             .contains("settings"));
         assert_eq!(export_json(&target, 1).unwrap(), before, "rolled back");
+    }
+
+    #[test]
+    fn an_older_export_naming_protected_programs_or_too_many_sites_imports_them_switched_off() {
+        let mut doc = export_json(&populated(), 1).unwrap();
+        let entry = |kind: &str, value: &str| {
+            json!({"id": value, "created_at": 1, "updated_at": 1, "deleted_at": null,
+                   "kind": kind, "value": value, "enabled": 1})
+        };
+        let list = doc["tables"]["blocklist"].as_array_mut().unwrap();
+        list.push(entry("app", "java"));
+        list.push(entry("app", "gnome-shell"));
+        for i in 0..=blocking::MAX_SITES {
+            list.push(entry("site", &format!("site{i}.com")));
+        }
+        let mut db = Db::open_in_memory().unwrap();
+        let done = import_json(&mut db, &doc, T + 9).unwrap();
+        let says = |what: &str| done.notes.iter().any(|n| n.contains(what));
+        assert_eq!(done.notes.len(), 3, "{:?}", done.notes);
+        assert!(says("java runs many programs"), "{:?}", done.notes);
+        assert!(says("gnome-shell keeps your desktop"), "{:?}", done.notes);
+        assert!(says("Switched off 1 site:"), "{:?}", done.notes);
+        let off: Vec<String> = blocking::list(&db)
+            .unwrap()
+            .into_iter()
+            .filter(|e| !e.enabled)
+            .map(|e| e.value)
+            .collect();
+        assert_eq!(off.len(), 3, "{off:?}");
+        assert!(off.contains(&"java".to_owned()) && off.contains(&"gnome-shell".to_owned()));
+        // Switching java back on is refused, with the reason.
+        let java = blocking::list(&db)
+            .unwrap()
+            .into_iter()
+            .find(|e| e.value == "java")
+            .unwrap();
+        assert!(blocking::set_enabled(&mut db, &java.meta.id, true, T).is_err());
     }
 
     #[test]

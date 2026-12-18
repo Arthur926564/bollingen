@@ -108,6 +108,28 @@ const PROTECTED_SESSION: &[&str] = &[
     "openbox",
     "awesome",
     "bspwm",
+    "dwm",
+    "xmonad*",
+    "qtile",
+    "herbstluftwm",
+    "icewm*",
+    "fluxbox",
+    "enlightenment*",
+    "xinit",
+    "startx",
+    "mate-session",
+    "marco",
+    "lxqt-session",
+    "lxsession",
+    "gala",
+    "gnome-flashback",
+    "cosmic-*",
+    "kded*",
+    "plasma_session",
+    // Bars and notification daemons people's sessions depend on.
+    "waybar",
+    "mako",
+    "dunst",
     // Session services: audio, portals, input, accessibility, network, files.
     "pipewire*",
     "wireplumber",
@@ -137,7 +159,9 @@ const PROTECTED_RUNTIME: &[&str] = &[
     "wine*",
     "bwrap",
     "flatpak*",
-    "snap*",
+    // snap and snapd only: snapshot is GNOME's camera app.
+    "snap",
+    "snapd",
     "appimage*",
     "env",
     "xdg-open",
@@ -181,8 +205,9 @@ pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
                     "{name} keeps your desktop running, so Bollingen never stops it."
                 ))),
                 Some(Protected::Runtime) => Err(Error::invalid(format!(
-                    "{name} runs many programs at once. Block the app by its own name \
-                     instead, e.g. discord."
+                    "{name} runs many programs at once, so stopping it could stop ones you \
+                     need. Block an app by its own name, e.g. discord. One that runs only as \
+                     {name} (a Java game, a Python script) can't be told apart from the rest."
                 ))),
                 None => Ok(name),
             }
@@ -190,16 +215,21 @@ pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
     }
 }
 
-/// The most sites on the list. Each expands to at most 4 host names (`expand`), so a full
-/// list stays within what the helper accepts (`MAX_DOMAINS`); past it the helper would refuse
-/// the whole request and nothing would be blocked.
+/// The most sites switched on at once. Each expands to at most 4 host names (`expand`), so
+/// they stay within what the helper accepts (`MAX_DOMAINS`); past it the helper would refuse
+/// the whole request and nothing would be blocked. Sites switched off don't count.
 pub const MAX_SITES: usize = MAX_DOMAINS / 4;
 
-/// The error for a list that would pass `MAX_SITES` (adding, importing).
-pub fn check_site_count(sites: usize) -> Result<()> {
-    if sites > MAX_SITES {
+/// Sites switched on now.
+fn sites_on(conn: &rusqlite::Connection) -> Result<usize> {
+    Ok(repo::find::<BlockEntry>(conn, "kind = ?1 AND enabled = 1", &[&EntryKind::Site])?.len())
+}
+
+/// Refused when one more site switched on would pass `MAX_SITES`.
+fn check_room_for_a_site(conn: &rusqlite::Connection) -> Result<()> {
+    if sites_on(conn)? >= MAX_SITES {
         return Err(Error::invalid(format!(
-            "The blocklist holds at most {MAX_SITES} sites. Remove some first."
+            "At most {MAX_SITES} sites can be switched on. Switch some off or remove them first."
         )));
     }
     Ok(())
@@ -209,8 +239,7 @@ pub fn add(db: &mut Db, kind: EntryKind, value: &str, now: i64) -> Result<BlockE
     let value = normalize(kind, value)?;
     db.transaction(|conn| {
         if kind == EntryKind::Site {
-            let sites = repo::find::<BlockEntry>(conn, "kind = ?1", &[&kind])?.len();
-            check_site_count(sites + 1)?;
+            check_room_for_a_site(conn)?;
         }
         if repo::find_one::<BlockEntry>(conn, "kind = ?1 AND value = ?2", &[&kind, &value])?
             .is_some()
@@ -228,12 +257,49 @@ pub fn add(db: &mut Db, kind: EntryKind, value: &str, now: i64) -> Result<BlockE
     })
 }
 
+/// Switching an entry on holds it to the rules for adding one: an import may have brought in
+/// a protected program or more sites than fit, switched off (`settle_imported`).
 pub fn set_enabled(db: &mut Db, id: &str, enabled: bool, now: i64) -> Result<()> {
     db.transaction(|conn| {
         let mut e: BlockEntry = repo::get(conn, id)?;
+        if enabled && !e.enabled {
+            normalize(e.kind, &e.value)?;
+            if e.kind == EntryKind::Site {
+                check_room_for_a_site(conn)?;
+            }
+        }
         e.enabled = enabled;
         repo::update(conn, &mut e, now)
     })
+}
+
+/// After an import: entries the app would refuse to switch on now are switched off instead of
+/// refusing the file (your own older export may name a program protected since, D40), and so
+/// are sites past `MAX_SITES`. Returns a line for each, to show. A malformed entry is an error.
+pub fn settle_imported(conn: &rusqlite::Connection, now: i64) -> Result<Vec<String>> {
+    let mut notes = Vec::new();
+    let mut on = 0;
+    let mut over = 0;
+    for mut e in repo::find::<BlockEntry>(conn, "enabled = 1", &[])? {
+        if e.kind == EntryKind::App && protected(&e.value).is_some() {
+            let why = normalize(e.kind, &e.value).err().map(|e| e.to_string());
+            notes.push(format!("Switched off: {}", why.unwrap_or_default()));
+        } else if e.kind == EntryKind::Site && on >= MAX_SITES {
+            over += 1;
+        } else {
+            on += usize::from(e.kind == EntryKind::Site);
+            continue;
+        }
+        e.enabled = false;
+        repo::update(conn, &mut e, now)?;
+    }
+    if over > 0 {
+        let sites = if over == 1 { "site" } else { "sites" };
+        notes.push(format!(
+            "Switched off {over} {sites}: at most {MAX_SITES} can be on at once."
+        ));
+    }
+    Ok(notes)
 }
 
 pub fn remove(db: &mut Db, id: &str, now: i64) -> Result<()> {
@@ -396,7 +462,14 @@ mod tests {
             .unwrap();
         }
         let e = add(&mut db, EntryKind::Site, "one-more.com", MON_10).unwrap_err();
-        assert!(e.to_string().contains("at most 500 sites"), "{e}");
+        assert!(e.to_string().contains("At most 500 sites"), "{e}");
+        // Switched off, one can go on; switching it back on is refused while the list is full.
+        let first = list(&db).unwrap()[0].meta.id.clone();
+        set_enabled(&mut db, &first, false, MON_10).unwrap();
+        let extra = add(&mut db, EntryKind::Site, "one-more.com", MON_10).unwrap();
+        assert!(set_enabled(&mut db, &first, true, MON_10).is_err());
+        set_enabled(&mut db, &extra.meta.id, false, MON_10).unwrap();
+        set_enabled(&mut db, &first, true, MON_10).unwrap();
         // Apps don't count.
         add(&mut db, EntryKind::App, "discord", MON_10).unwrap();
         let new = NewSession {
@@ -424,6 +497,9 @@ mod tests {
             "Hyprland",
             "bash",
             "sshd",
+            "xmonad-x86_64-linux",
+            "waybar",
+            "cosmic-comp",
         ] {
             let e = normalize(EntryKind::App, name).unwrap_err();
             assert_eq!(e.kind(), "invalid", "{name}");
@@ -443,7 +519,15 @@ mod tests {
         }
         // Ordinary apps, including ones whose names merely contain a protected word.
         for name in [
-            "discord", "steam", "slack", "Spotify", "firefox", "bashtop", "nodepad",
+            "discord",
+            "steam",
+            "slack",
+            "Spotify",
+            "firefox",
+            "bashtop",
+            "nodepad",
+            "snapshot",
+            "snap-store",
         ] {
             assert!(normalize(EntryKind::App, name).is_ok(), "{name}");
         }
