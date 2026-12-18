@@ -84,7 +84,9 @@ export function BlockingView() {
       {settings.data && (
         <ScheduleEditor
           stored={settings.data.internetBlocks}
-          onSave={(internetBlocks) => api.updateSettings({ internetBlocks })}
+          onSave={(internetBlocks) =>
+            api.updateSettings({ internetBlocks }).then((s) => s.settings.internetBlocks)
+          }
         />
       )}
     </Page>
@@ -312,7 +314,8 @@ function ScheduleEditor({
   onSave,
 }: {
   stored: InternetSchedule;
-  onSave: (s: InternetSchedule) => Promise<unknown>;
+  /** Resolves to the schedule as stored. */
+  onSave: (s: InternetSchedule) => Promise<InternetSchedule>;
 }) {
   const [draft, setDraft] = useState(stored);
   const [status, setStatus] = useState<{ ok: boolean; text: string }>();
@@ -333,7 +336,13 @@ function ScheduleEditor({
       onSubmit={(e) => {
         e.preventDefault();
         onSave(draft).then(
-          () => setStatus({ ok: true, text: "Schedule saved" }),
+          (saved) => {
+            // As stored (the days in the backend's order): the form is no longer edited, so
+            // it follows outside changes again.
+            setDraft(saved);
+            setBase(saved);
+            setStatus({ ok: true, text: "Schedule saved" });
+          },
           (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),
         );
       }}
