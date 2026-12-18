@@ -615,6 +615,12 @@ fn first_permitted<T>(
     Err(refused.unwrap_or_else(|| std::io::Error::other("no folder to export to")))
 }
 
+/// Owner-only, where the folder's file system has Unix modes. On a FAT or NTFS drive chmod is
+/// refused: the export is still written, and must not be retried in another folder.
+fn private(path: &Path) {
+    let _ = bollingen_core::db::make_private(path);
+}
+
 fn io_err(e: impl std::fmt::Display) -> CommandError {
     bollingen_core::Error::invalid(e.to_string()).into()
 }
@@ -628,7 +634,7 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
         std::fs::create_dir_all(dir)?;
         let path = dir.join(&name);
         std::fs::write(&path, &text)?;
-        bollingen_core::db::make_private(&path)?;
+        private(&path);
         Ok(path)
     })
     .map_err(io_err)?;
@@ -642,12 +648,12 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
     let dir = first_permitted(&export_dirs(&app, &state), |dir| {
         let dir = dir.join(&name);
         std::fs::create_dir_all(&dir)?;
-        bollingen_core::db::make_private(&dir)?;
+        private(&dir);
         Ok(dir)
     })
     .map_err(io_err)?;
     for file in transfer::export_csv(&state.db(), &dir)? {
-        bollingen_core::db::make_private(std::path::Path::new(&file)).map_err(io_err)?;
+        private(Path::new(&file));
     }
     Ok(dir.display().to_string())
 }
@@ -657,6 +663,8 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
 pub struct Imported {
     rows: usize,
     backup: String,
+    /// What was changed to fit the app's rules (blocklist entries switched off).
+    notes: Vec<String>,
 }
 
 /// Replace all data with an export. The current database is backed up first.
@@ -671,11 +679,16 @@ pub fn data_import_json(
     let backup = state
         .data_dir
         .join("backups")
-        .join(format!("before-import-{}.db", stamp()));
-    let rows = {
+        // Milliseconds too: SQLite won't back up into an existing file, and two imports can
+        // land in the same second. Fixed width, so names still sort by age for pruning.
+        .join(format!(
+            "before-import-{}.db",
+            chrono::Local::now().format("%Y-%m-%d-%H%M%S-%3f")
+        ));
+    let done = {
         let mut db = state.db();
         transfer::backup(&db, &backup)?;
-        transfer::import_json(&mut db, &doc)?
+        transfer::import_json(&mut db, &doc, now_ms())?
     };
     if let Some(dir) = backup.parent() {
         // Housekeeping: never fail an import that worked.
@@ -694,8 +707,9 @@ pub fn data_import_json(
     }
     tray::refresh(&app);
     Ok(Imported {
-        rows,
+        rows: done.rows,
         backup: backup.display().to_string(),
+        notes: done.notes,
     })
 }
 

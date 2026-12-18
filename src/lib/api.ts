@@ -138,7 +138,7 @@ export const api = {
   exportJson: () => invoke<string>("data_export_json"),
   exportCsv: () => invoke<string>("data_export_csv"),
   importJson: (content: string) =>
-    invoke<{ rows: number; backup: string }>("data_import_json", { content }),
+    invoke<{ rows: number; backup: string; notes: string[] }>("data_import_json", { content }),
   /** Which window this page runs in: "main" or "mini". */
   windowLabel: () => getCurrentWindow().label,
   toggleMini: () => invoke<boolean>("mini_toggle"),
