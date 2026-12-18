@@ -39,9 +39,12 @@ before 1.0, a minor version may change things in ways you notice.
 - **A window that never freezes.** Exports, imports and timetable files are handled off the
   window's thread, and the Blocking page never waits for the site helper: a helper that
   stopped answering used to freeze the app.
-- **Lighter in the background**: about a third of the database reads per second, and the
+- **Lighter in the background**: under a third of the database reads per second, and the
   planner and start form stay quick after a year of use.
-- Changing a setting on one screen no longer undoes a change made on another.
+- Changing a setting on one screen no longer undoes a change made on another. A stored
+  setting the app can't use (from an older version, say) is set aside and noted in the log,
+  instead of blocking every change, even the theme.
+- The tray no longer keeps showing a session you just ended.
 - **Keys go where you expect.** Space pauses even after you click "Urge resisted"; Enter on a
   button you reached with Tab presses that button. "Keep going" followed by E and Enter now
   ends the session.
