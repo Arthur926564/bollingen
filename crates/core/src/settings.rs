@@ -297,15 +297,44 @@ pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Setti
     })
 }
 
-/// Store the fields of `settings` that differ from what is stored.
+/// Stores a row for each setting that has none, with its value in `defaults`: the values an
+/// install starts with, so a default changed in a later version changes new installs only
+/// (plan 3.9; D30 had to work around this once). Rows already there are kept as they are,
+/// unusable ones too (`ignored_rows` reports them). Run at every start and after an import.
+/// How many rows it wrote.
+pub fn fill_missing(conn: &Connection, defaults: &Settings, now: i64) -> Result<usize> {
+    let mut written = 0;
+    for (key, value) in as_map(defaults)? {
+        if repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])?.is_none() {
+            repo::insert(
+                conn,
+                &SettingRow {
+                    meta: Meta::new(now),
+                    key,
+                    value: value.to_string(),
+                },
+            )?;
+            written += 1;
+        }
+    }
+    Ok(written)
+}
+
+/// Store the fields of `settings` that differ from their row, or, without one, from what
+/// `load` gives. A row `load` leaves out is replaced even by the value `load` shows instead.
 fn write_changes(conn: &Connection, settings: &Settings, now: i64) -> Result<()> {
     let current = as_map(&load(conn)?)?;
     for (key, value) in as_map(settings)? {
-        if current.get(&key) == Some(&value) {
+        let row = repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])?;
+        let unchanged = match &row {
+            Some(r) => serde_json::from_str::<Value>(&r.value).ok().as_ref() == Some(&value),
+            None => current.get(&key) == Some(&value),
+        };
+        if unchanged {
             continue;
         }
         let value = value.to_string();
-        match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
+        match row {
             Some(mut row) => {
                 row.value = value;
                 repo::update(conn, &mut row, now)?;
@@ -446,6 +475,62 @@ mod tests {
         let saved = update(&mut db, &patch(serde_json::json!({"theme": "light"})), 2).unwrap();
         assert_eq!(saved.theme, Theme::Light, "the theme still saves");
         assert!(update(&mut db, &patch(serde_json::json!({"dayStartHour": 30})), 3).is_err());
+    }
+
+    #[test]
+    fn saving_the_value_shown_replaces_a_row_that_was_left_out() {
+        let mut db = Db::open_in_memory().unwrap();
+        let bad = SettingRow {
+            meta: Meta::new(1),
+            key: "dayStartHour".into(),
+            value: "20".into(),
+        };
+        repo::insert(db.conn(), &bad).unwrap();
+        let shown = load(db.conn()).unwrap().day_start_hour;
+        let patch = serde_json::json!({ "dayStartHour": shown });
+        update(&mut db, patch.as_object().unwrap(), 2).unwrap();
+        assert!(
+            ignored_rows(db.conn()).unwrap().is_empty(),
+            "no longer logged at start"
+        );
+        assert_eq!(load(db.conn()).unwrap().day_start_hour, shown);
+    }
+
+    fn fill(db: &mut Db, defaults: &Settings, now: i64) -> usize {
+        db.transaction(|c| fill_missing(c, defaults, now)).unwrap()
+    }
+
+    #[test]
+    fn an_install_keeps_the_defaults_it_started_with() {
+        let mut db = Db::open_in_memory().unwrap();
+        let then = Settings::default();
+        let keys = as_map(&then).unwrap().len();
+        assert_eq!(fill(&mut db, &then, 1), keys, "a row for every setting");
+        // A later version changes two defaults: this install keeps what it had.
+        let later = Settings {
+            mini_window: !then.mini_window,
+            day_start_hour: then.day_start_hour + 1,
+            ..then.clone()
+        };
+        assert_eq!(fill(&mut db, &later, 2), 0);
+        assert_eq!(load(db.conn()).unwrap(), then);
+    }
+
+    #[test]
+    fn an_existing_database_is_filled_with_what_it_showed() {
+        let mut db = Db::open_in_memory().unwrap();
+        // Stored before rows were filled: only what differed from the defaults.
+        let before = Settings {
+            theme: Theme::Dark,
+            ..Settings::default()
+        };
+        save(&mut db, &before, 1).unwrap();
+        assert_eq!(load(db.conn()).unwrap(), before);
+        let keys = as_map(&before).unwrap().len();
+        assert_eq!(fill(&mut db, &Settings::default(), 2), keys - 1);
+        assert_eq!(load(db.conn()).unwrap(), before, "nothing visible changes");
+        // A row left out stays as it is: filling never overwrites.
+        assert_eq!(fill(&mut db, &Settings::default(), 3), 0);
     }
 
     #[test]

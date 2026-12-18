@@ -78,6 +78,9 @@ pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
         let rows = bulk::replace_all(conn, tables)?;
         validate(conn)?;
         let notes = blocking::settle_imported(conn, now)?;
+        // An older export lacks the settings added since: they start at today's defaults,
+        // which is what the app that wrote it showed for them (plan 3.9).
+        settings::fill_missing(conn, &settings::Settings::default(), now)?;
         Ok(Imported { rows, notes })
     })
 }
@@ -230,6 +233,9 @@ mod tests {
             ..Default::default()
         };
         settings::save(&mut db, &s, T).unwrap();
+        // As the app does at every start: every setting has its row.
+        db.transaction(|c| settings::fill_missing(c, &settings::Settings::default(), T))
+            .unwrap();
         planner::save(
             &mut db,
             "2026-12-05",
@@ -521,6 +527,26 @@ mod tests {
             .find(|e| e.value == "java")
             .unwrap();
         assert!(blocking::set_enabled(&mut db, &java.meta.id, true, T).is_err());
+    }
+
+    #[test]
+    fn an_older_export_gets_rows_for_the_settings_added_since() {
+        let mut doc = export_json(&populated(), 1).unwrap();
+        let rows = doc["tables"]["settings"].as_array_mut().unwrap();
+        let before = rows.len();
+        rows.retain(|r| r["key"] != "miniWindow");
+        assert_eq!(rows.len(), before - 1);
+        let mut fresh = Db::open_in_memory().unwrap();
+        import_json(&mut fresh, &doc, T).unwrap();
+        let again = export_json(&fresh, 1).unwrap();
+        let keys: Vec<&str> = again["tables"]["settings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|r| r["key"].as_str())
+            .collect();
+        assert!(keys.contains(&"miniWindow"), "{keys:?}");
+        assert_eq!(keys.len(), before);
     }
 
     #[test]
