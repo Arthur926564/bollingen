@@ -8,9 +8,13 @@ use bollingen_core::shutdown::{self, ItemText, ShutdownItem, ShutdownState};
 use tauri::{AppHandle, State};
 
 #[tauri::command]
-pub fn shutdown_state(state: State<'_, AppState>) -> CommandResult<ShutdownState> {
-    // Still writes (tomorrow's plan, the first checklist), and tells nobody: 3.3 moves that out.
-    Ok(state.upkeep(|db| shutdown::state(db, now_ms(), &tz()))?)
+pub fn shutdown_state(app: AppHandle, state: State<'_, AppState>) -> CommandResult<ShutdownState> {
+    // The first checklist, and tomorrow planned from its rules (plan 3.3).
+    let (now, tz) = (now_ms(), tz());
+    state.write_if(&app, &[Topic::Shutdown, Topic::Plan], |db| {
+        shutdown::prepare(db, now, &tz)
+    })?;
+    Ok(shutdown::state(&state.db(), now, &tz)?)
 }
 
 #[tauri::command]
@@ -54,9 +58,11 @@ pub fn shutdown_set_items(
 }
 
 #[tauri::command]
-pub fn review_load(state: State<'_, AppState>) -> CommandResult<ReviewData> {
-    // Still writes (next week's plans), and tells nobody: 3.3 moves that out.
-    Ok(state.upkeep(|db| review::load(db, now_ms(), &tz()))?)
+pub fn review_load(app: AppHandle, state: State<'_, AppState>) -> CommandResult<ReviewData> {
+    // Next week's days planned from their rules, as the review shows them (plan 3.3).
+    let (now, tz) = (now_ms(), tz());
+    state.write_if(&app, &[Topic::Plan], |db| review::prepare(db, now, &tz))?;
+    Ok(review::load(&state.db(), now, &tz)?)
 }
 
 #[tauri::command]

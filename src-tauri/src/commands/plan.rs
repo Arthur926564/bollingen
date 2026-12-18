@@ -12,16 +12,22 @@ use tauri::{AppHandle, State};
 
 #[tauri::command]
 pub fn plan_load(
+    app: AppHandle,
     state: State<'_, AppState>,
     date: Option<String>,
     revision: Option<i64>,
 ) -> CommandResult<DayPlan> {
+    // A day opened for the first time is planned from its rules first (plan 3.3).
+    let (now, tz) = (now_ms(), tz());
+    state.write_if(&app, &[Topic::Plan], |db| {
+        planner::prepare(db, date.as_deref(), now, &tz)
+    })?;
     Ok(planner::load(
         &state.db(),
         date.as_deref(),
         revision,
-        now_ms(),
-        &tz(),
+        now,
+        &tz,
     )?)
 }
 

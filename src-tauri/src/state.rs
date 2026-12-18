@@ -116,15 +116,27 @@ impl AppState {
     ) -> Result<T, E> {
         // The lock is released before the tray and the mini window read.
         let out = f(&mut self.lock())?;
-        events::changed(app, topics);
-        crate::tray::refresh(app);
-        crate::mini::sync(app);
+        announce(app, topics);
         Ok(out)
     }
 
+    /// `write` for work that may find nothing to do (a `prepare`): tells only when `f` says
+    /// it wrote.
+    pub fn write_if<E>(
+        &self,
+        app: &AppHandle,
+        topics: &[Topic],
+        f: impl FnOnce(&mut Db) -> Result<bool, E>,
+    ) -> Result<bool, E> {
+        let wrote = f(&mut self.lock())?;
+        if wrote {
+            announce(app, topics);
+        }
+        Ok(wrote)
+    }
+
     /// A write that tells nobody: the ticker's heartbeat, which emits what the tick decides
-    /// and refreshes the tray from what it read (D41), and the first-run setup, before any
-    /// page exists.
+    /// and refreshes the tray from what it read (D41).
     pub fn upkeep<T>(&self, f: impl FnOnce(&mut Db) -> T) -> T {
         f(&mut self.lock())
     }
@@ -135,6 +147,13 @@ impl AppState {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+/// After a write: the pages showing `topics` refetch, and the tray and the mini window catch up.
+fn announce(app: &AppHandle, topics: &[Topic]) {
+    events::changed(app, topics);
+    crate::tray::refresh(app);
+    crate::mini::sync(app);
 }
 
 /// The database behind `AppState::db`: derefs to `&Db` only.
