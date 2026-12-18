@@ -3,6 +3,7 @@
 use super::{touched, CommandError, CommandResult};
 use crate::state::{now_ms, AppState};
 use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, State};
 
 #[tauri::command]
@@ -10,22 +11,20 @@ pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enfor
     Ok(state.blocking_status())
 }
 
-/// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
-/// is up must not start another.
-static ENABLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Holds `AppState::enabling` until dropped, on every path out (errors, panics, a dropped
+/// future): one `systemctl` at a time, so a second click (or the page reopened) while the
+/// password dialog is up doesn't start another.
+struct Enabling<'a>(&'a AtomicBool);
 
-/// Holds `ENABLING` until dropped, on every path out (errors, panics, a dropped future).
-struct Enabling;
-
-impl Enabling {
-    fn take() -> Option<Self> {
-        (!ENABLING.swap(true, std::sync::atomic::Ordering::SeqCst)).then_some(Self)
+impl<'a> Enabling<'a> {
+    fn take(flag: &'a AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then_some(Self(flag))
     }
 }
 
-impl Drop for Enabling {
+impl Drop for Enabling<'_> {
     fn drop(&mut self) {
-        ENABLING.store(false, std::sync::atomic::Ordering::SeqCst);
+        self.0.store(false, Ordering::SeqCst);
     }
 }
 
@@ -58,7 +57,8 @@ pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
             ));
         }
     }
-    let Some(_enabling) = Enabling::take() else {
+    let state = app.state::<AppState>();
+    let Some(_enabling) = Enabling::take(&state.enabling) else {
         return Err(refuse("busy", "Already waiting for the password."));
     };
     tauri::async_runtime::spawn_blocking(crate::blocker::enable_helper)

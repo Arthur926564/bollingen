@@ -1,12 +1,15 @@
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, MutexGuard};
 
 use bollingen_core::blocking::{Enforcement, Plan};
 use bollingen_core::db::Db;
+use bollingen_core::reminders::Sent;
 use bollingen_core::settings::{self, Settings};
 
 use crate::blocker::Engine;
 use crate::desktop::Desktop;
+use crate::mini::Mini;
 use tauri::{AppHandle, Manager};
 
 pub struct AppState {
@@ -19,6 +22,12 @@ pub struct AppState {
     /// What blocking is doing, as of the last tick. The Blocking page reads this, never the
     /// engine, whose lock the ticker holds while it talks to the helper (plan 2.1).
     blocking_status: Mutex<Option<Enforcement>>,
+    /// Set while `helper_enable` waits for the password: one `systemctl` at a time.
+    pub enabling: AtomicBool,
+    /// Reminders already sent today. In memory: a restart may repeat one, at most once.
+    pub sent: Mutex<Sent>,
+    /// The mini window's state (`mini.rs`).
+    pub mini: Mutex<Mini>,
 }
 
 impl AppState {
@@ -61,6 +70,9 @@ impl AppState {
             desktop,
             blocker: Mutex::new(blocker),
             blocking_status: Mutex::new(None),
+            enabling: AtomicBool::new(false),
+            sent: Mutex::new(Sent::default()),
+            mini: Mutex::new(Mini::default()),
         })
     }
 
@@ -99,6 +111,8 @@ impl AppState {
 /// `BOLLINGEN_FAKE_NOW` (epoch ms) shifts the clock for end-to-end tests; time still advances.
 pub fn now_ms() -> i64 {
     let real = chrono::Utc::now().timestamp_millis();
+    // Global, not in `AppState`: `AppState::open` reads the clock before the state exists,
+    // and the offset is fixed for the whole run (read once from the environment).
     static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     real + OFFSET.get_or_init(|| {
         std::env::var("BOLLINGEN_FAKE_NOW")

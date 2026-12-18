@@ -7,8 +7,6 @@
 //! Staying on top and on every workspace is up to the window manager: Tauri asks for it
 //! (works on X11, macOS, Windows), Wayland compositors need rules (README, Hyprland).
 
-use std::sync::Mutex;
-
 use bollingen_core::{sessions, settings};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -18,20 +16,29 @@ pub const LABEL: &str = "mini";
 /// Stable title so compositor rules can match it.
 pub const TITLE: &str = "Bollingen mini";
 
-#[derive(Debug, Default)]
+/// Kept in `AppState`.
+#[derive(Debug)]
 pub struct Mini {
     /// Set by a manual toggle; cleared when the session ends.
     manual: Option<bool>,
     main_focused: bool,
 }
 
-pub static STATE: Mutex<Mini> = Mutex::new(Mini {
-    manual: None,
-    main_focused: true,
-});
+impl Default for Mini {
+    fn default() -> Self {
+        Self {
+            manual: None,
+            main_focused: true,
+        }
+    }
+}
 
-fn lock() -> std::sync::MutexGuard<'static, Mini> {
-    STATE.lock().unwrap_or_else(|p| p.into_inner())
+/// Runs `f` on the mini window's state. `None` before setup has registered `AppState`: the
+/// main window's focus events can come first, and then there is nothing to show yet.
+fn with<R>(app: &AppHandle, f: impl FnOnce(&mut Mini) -> R) -> Option<R> {
+    let state = app.try_state::<AppState>()?;
+    let mut mini = state.mini.lock().unwrap_or_else(|p| p.into_inner());
+    Some(f(&mut mini))
 }
 
 /// Pure decision, unit-tested below.
@@ -68,7 +75,7 @@ fn main_in_front(app: &AppHandle) -> bool {
     };
     main.is_visible().unwrap_or(false)
         && !main.is_minimized().unwrap_or(false)
-        && lock().main_focused
+        && with(app, |m| m.main_focused).unwrap_or(true)
 }
 
 /// Bring the mini window in line with the session and the main window. Cheap; called on
@@ -95,17 +102,21 @@ pub fn sync_with(app: &AppHandle, open: bool, enabled: bool) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
-    if !open {
-        lock().manual = None;
-    }
-    let show = should_show(open, main_in_front(app), enabled, lock().manual);
+    let manual = with(app, |m| {
+        if !open {
+            m.manual = None;
+        }
+        m.manual
+    })
+    .flatten();
+    let show = should_show(open, main_in_front(app), enabled, manual);
     if show != window.is_visible().unwrap_or(false) {
         let _ = if show { window.show() } else { window.hide() };
     }
 }
 
 pub fn set_main_focused(app: &AppHandle, focused: bool) {
-    lock().main_focused = focused;
+    with(app, |m| m.main_focused = focused);
     sync(app);
 }
 
@@ -115,14 +126,14 @@ pub fn toggle(app: &AppHandle) -> bool {
         .get_webview_window(LABEL)
         .and_then(|w| w.is_visible().ok())
         .unwrap_or(false);
-    lock().manual = Some(!visible);
+    with(app, |m| m.manual = Some(!visible));
     sync(app);
     is_visible(app)
 }
 
 /// Closing the mini window (e.g. a compositor keybind) hides it for this session.
 pub fn hide_for_session(app: &AppHandle) {
-    lock().manual = Some(false);
+    with(app, |m| m.manual = Some(false));
     sync(app);
 }
 

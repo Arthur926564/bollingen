@@ -1,10 +1,9 @@
 //! Once a second: session upkeep, tray time, end-of-session notification.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::Mutex;
 use std::time::Duration;
 
-use bollingen_core::reminders::{self, Reminder, Sent};
+use bollingen_core::reminders::{self, Reminder};
 use bollingen_core::sessions::{self, OpenSession, Tick};
 use bollingen_core::settings::{self, Settings};
 use bollingen_core::shutdown;
@@ -12,12 +11,6 @@ use tauri::{AppHandle, Manager};
 
 use crate::state::{now_ms, tz, AppState};
 use crate::{events, tray};
-
-/// Reminders already sent today. In memory: a restart may repeat one, at most once.
-static SENT: Mutex<Sent> = Mutex::new(Sent {
-    shutdown: None,
-    review: None,
-});
 
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -93,7 +86,7 @@ fn upkeep(app: &AppHandle) -> Option<Tick> {
 fn remind(app: &AppHandle, s: &Settings, shutdown_done: bool) {
     let state = app.state::<AppState>();
     let due = {
-        let mut sent = SENT.lock().unwrap_or_else(|p| p.into_inner());
+        let mut sent = state.sent.lock().unwrap_or_else(|p| p.into_inner());
         reminders::check(&state.db(), s, shutdown_done, now_ms(), &tz(), &mut sent)
     };
     for reminder in due.unwrap_or_default() {

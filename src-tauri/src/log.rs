@@ -12,6 +12,8 @@ use std::sync::{Mutex, OnceLock};
 const CAP_BYTES: u64 = 1024 * 1024;
 const FILE_NAME: &str = "bollingen.log";
 
+/// Global, not in `AppState`: the panic hook writes here, and a panic can come before
+/// `AppState` exists or from a thread without the `AppHandle`.
 static FILE: OnceLock<Mutex<PathBuf>> = OnceLock::new();
 
 /// Start writing to the data folder. Does nothing on Linux, where stderr is enough.
