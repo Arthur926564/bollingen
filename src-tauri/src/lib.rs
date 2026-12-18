@@ -6,8 +6,11 @@ mod desktop;
 mod events;
 mod export;
 mod hotkeys;
+#[cfg(test)]
+mod layout_tests;
 mod log;
 mod mini;
+mod releases;
 mod state;
 mod ticker;
 mod tray;
