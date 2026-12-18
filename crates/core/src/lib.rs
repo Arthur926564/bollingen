@@ -17,3 +17,6 @@ pub mod time;
 pub mod transfer;
 
 pub use error::{Error, Result};
+
+#[cfg(test)]
+mod load_tests;

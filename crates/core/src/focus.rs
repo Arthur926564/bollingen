@@ -82,10 +82,40 @@ pub fn session_days(conn: &Connection) -> Result<BTreeSet<NaiveDate>> {
     Ok(out)
 }
 
+/// The session days `welcome_back` can look at: those from `AWAY_DAYS` + 1 before this week
+/// up to today, and the latest one before them. Any earlier day is that far away whatever it
+/// is, so the answer is the same as with every day, from two index lookups instead of a scan.
+fn session_days_near(
+    conn: &Connection,
+    today: NaiveDate,
+    first_day: chrono::Weekday,
+) -> Result<BTreeSet<NaiveDate>> {
+    let from =
+        week_start(today, first_day) - chrono::Days::new(u64::from(AWAY_DAYS.unsigned_abs()) + 1);
+    let (from, to) = (from.to_string(), today.to_string());
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT local_date FROM sessions
+         WHERE local_date >= ?1 AND local_date <= ?2 AND deleted_at IS NULL",
+    )?;
+    let near = stmt.query_map([&from, &to], |r| r.get::<_, String>(0))?;
+    let before: Option<String> = conn.query_row(
+        "SELECT max(local_date) FROM sessions WHERE local_date < ?1 AND deleted_at IS NULL",
+        [&from],
+        |r| r.get(0),
+    )?;
+    let mut out = BTreeSet::new();
+    for day in near.chain(before.map(Ok)) {
+        if let Ok(date) = day?.parse() {
+            out.insert(date);
+        }
+    }
+    Ok(out)
+}
+
 pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext> {
     let conn = db.conn();
     let scoreboard::Context { today, first_day } = scoreboard::context(conn, now, tz)?;
-    let days = session_days(conn)?;
+    let days = session_days_near(conn, today, first_day)?;
     Ok(FocusContext {
         welcome_back: welcome_back(&days, today, first_day).filter(|w| !w.returned),
         length_history: history::length_history(
@@ -179,5 +209,45 @@ mod tests {
             RETURNED,
             "an open session started today counts"
         );
+    }
+
+    /// The bounded read gives the same answer as every session day, for every day of a few
+    /// months with gaps of all lengths, and either first day of the week.
+    #[test]
+    fn welcome_back_reads_only_the_days_it_needs_and_answers_the_same() {
+        let mut db = Db::open_in_memory().unwrap();
+        let start = d("2026-01-01");
+        // Session days with gaps of 0 to 12 days between them.
+        let mut day = start;
+        for gap in [0, 1, 6, 7, 8, 2, 12, 0, 3, 9, 1, 7, 5, 11, 0, 4] {
+            day = day + chrono::Days::new(gap + 1);
+            let at = day
+                .and_hms_opt(12, 0, 0)
+                .unwrap()
+                .and_utc()
+                .timestamp_millis();
+            let new = crate::sessions::NewSession {
+                intention: "x".into(),
+                planned_minutes: 30,
+                ..Default::default()
+            };
+            crate::sessions::start(&mut db, new, at, &chrono::Utc).unwrap();
+            crate::sessions::end(&mut db, true, at + 60_000).unwrap();
+        }
+        let all = session_days(db.conn()).unwrap();
+        for first_day in [Weekday::Mon, Weekday::Sun] {
+            for offset in 0..140 {
+                let today = start + chrono::Days::new(offset);
+                assert_eq!(
+                    welcome_back(
+                        &session_days_near(db.conn(), today, first_day).unwrap(),
+                        today,
+                        first_day
+                    ),
+                    welcome_back(&all, today, first_day),
+                    "{today} {first_day}"
+                );
+            }
+        }
     }
 }
