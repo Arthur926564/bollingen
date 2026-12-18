@@ -13,20 +13,42 @@ Restart=always
 RestartSec=2
 RuntimeDirectory=bollingen-blockd
 RuntimeDirectoryMode=0755
-# Least privilege: it may write /etc/hosts and its socket directory, nothing else.
+# A write in progress is journalled here, so one cut short by a crash is finished at the next
+# start ($STATE_DIRECTORY/journal).
+StateDirectory=bollingen-blockd
+StateDirectoryMode=0700
+UMask=0077
+# Least privilege: it may write /etc/hosts and its own directories, nothing else. /etc/hosts
+# is bind-mounted, so the helper restarts if the file is replaced by a rename (it notices).
 ProtectSystem=strict
 ReadWritePaths=/etc/hosts
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
 PrivateNetwork=yes
+IPAddressDeny=any
 NoNewPrivileges=yes
-CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE
+# Root owns /etc/hosts, so no DAC override is needed; CAP_CHOWN hands the socket to the user.
+CapabilityBoundingSet=CAP_CHOWN
 RestrictAddressFamilies=AF_UNIX
 SystemCallArchitectures=native
+# @system-service keeps @chown, which the socket needs (not ~@privileged, which drops it).
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictRealtime=yes
 RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+ProcSubset=pid
+RemoveIPC=yes
 
 [Install]
 WantedBy=multi-user.target
