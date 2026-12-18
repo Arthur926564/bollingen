@@ -47,7 +47,7 @@ impl AppState {
         crate::log::init(&data_dir);
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
-        let mut db = Db::open(&path)?;
+        let mut db = Db::open(&path, now_ms())?;
         // Every setting gets a row with the value it starts at (plan 3.9): a default changed in
         // a later version then reaches new installs only. A new database starts with the mini
         // window as this desktop wants it (D30); an existing one keeps what it showed.

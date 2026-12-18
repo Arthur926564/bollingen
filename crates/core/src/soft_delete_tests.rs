@@ -139,6 +139,10 @@ fn tables(sql: &str) -> Vec<(String, String)> {
     out
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test reads the core's own sources"
+)]
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).unwrap() {
         let path = entry.unwrap().path();

@@ -556,7 +556,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("b/backup.db");
         backup(&db, &path).unwrap();
-        let copy = Db::open(&path).unwrap();
+        let copy = Db::open(&path, T).unwrap();
         assert_eq!(export_json(&copy, 1).unwrap(), export_json(&db, 1).unwrap());
     }
 
