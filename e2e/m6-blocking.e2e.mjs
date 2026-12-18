@@ -61,6 +61,10 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
     await app.type("input[name=add-site]", "not a site");
     await app.press("Enter");
     await app.waitForText("is not a site name");
+    // A program that keeps the desktop running is refused, with the reason.
+    await app.type("input[name=add-app]", "gnome-shell");
+    await app.press("Enter");
+    await app.waitForText("gnome-shell keeps your desktop running");
     await app.type("input[name=add-app]", name);
     await app.press("Enter");
     await app.waitForText("www.reddit.com", "[data-testid=list-site]");
