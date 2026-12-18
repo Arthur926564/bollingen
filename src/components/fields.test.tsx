@@ -48,6 +48,15 @@ describe("NumberField (plan 2.9)", () => {
     expect(field().form!.checkValidity()).toBe(false);
   });
 
+  it("takes a value changed without an input event when you leave it", () => {
+    render(<Minutes onSave={() => {}} />);
+    field().value = ""; // what WebDriver's clear does
+    fireEvent.blur(field());
+    expect(field().value).toBe("");
+    fireEvent.change(field(), { target: { value: "8" } });
+    expect(field().value).toBe("8");
+  });
+
   it("follows a value set from outside", () => {
     render(<Minutes onSave={() => {}} />);
     fireEvent.click(screen.getByText("90 min"));

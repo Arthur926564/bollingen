@@ -29,6 +29,14 @@ export function NumberField({ value, onChange, min, max, step, className, ...res
   // The browser's bubble on submit says the same as the tooltip.
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.setCustomValidity(problem ?? ""), [problem]);
+  const accept = (raw: string) => {
+    setText(raw);
+    const n = parseNumberField(raw, { min, max, step });
+    if (n !== undefined) {
+      setSeen(n);
+      onChange(n);
+    }
+  };
   return (
     <input
       {...rest}
@@ -42,15 +50,11 @@ export function NumberField({ value, onChange, min, max, step, className, ...res
       value={text}
       aria-invalid={invalid || undefined}
       title={invalid ? problem : rest.title}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = parseNumberField(e.target.value, { min, max, step });
-        if (n !== undefined) {
-          setSeen(n);
-          onChange(n);
-        }
-      }}
+      onChange={(e) => accept(e.target.value)}
       onBlur={(e) => {
+        // Changed without an input event (a script, WebDriver's clear): take what it holds,
+        // or this render would put the old text back.
+        if (e.target.value !== text) accept(e.target.value);
         setShown(true);
         rest.onBlur?.(e);
       }}
