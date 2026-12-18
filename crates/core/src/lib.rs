@@ -20,6 +20,17 @@ pub use error::{Error, ErrorKind, Result};
 
 #[cfg(test)]
 mod load_tests;
+
+/// Asserts that `items` holds nothing, and shows what it holds when it doesn't.
+#[cfg(test)]
+#[track_caller]
+pub(crate) fn assert_none<I: IntoIterator>(items: I)
+where
+    I::Item: std::fmt::Debug,
+{
+    let left: Vec<_> = items.into_iter().collect();
+    assert!(left.is_empty(), "expected none, found {left:#?}");
+}
 #[cfg(test)]
 mod read_only_tests;
 #[cfg(test)]

@@ -101,7 +101,7 @@ fn ta_line(start: i64, end: i64) -> (String, i64, i64, bool) {
 fn a_rule_fills_matching_days_when_they_are_first_opened() {
     let mut db = Db::open_in_memory().unwrap();
     let change = ta_rule(&mut db, Some(TUE3));
-    assert!(change.skipped.is_empty());
+    crate::assert_none(change.skipped);
     assert_eq!(
         change.rule.as_ref().unwrap().starts_on,
         TUE1,
@@ -113,8 +113,8 @@ fn a_rule_fills_matching_days_when_they_are_first_opened() {
     assert_eq!(summary(&mut db, TUE2, NOW), vec![ta_line(855, 960)]);
     assert_eq!(summary(&mut db, TUE3, NOW), vec![ta_line(855, 960)]);
     // After the last day, and on other weekdays, nothing; no plan is created either.
-    assert!(summary(&mut db, TUE4, NOW).is_empty());
-    assert!(plan(&mut db, "2026-12-16", NOW).revisions.is_empty());
+    crate::assert_none(summary(&mut db, TUE4, NOW));
+    crate::assert_none(plan(&mut db, "2026-12-16", NOW).revisions);
     // Filling is not a re-plan.
     assert_eq!(plan(&mut db, TUE2, NOW).revision_number, 1);
     assert_eq!(list(&db).unwrap().len(), 1);
@@ -130,7 +130,7 @@ fn days_already_planned_get_the_block_where_it_fits() {
 
     // TA is a commitment: it may overlap Thesis (you choose which one you attend).
     let change = ta_rule(&mut db, None);
-    assert!(change.skipped.is_empty());
+    crate::assert_none(change.skipped);
     assert_eq!(
         summary(&mut db, TUE2, NOW),
         vec![("Thesis".into(), 840, 900, false), ta_line(855, 960)]
@@ -170,7 +170,7 @@ fn changing_a_rule_moves_the_copies_you_left_alone() {
     save(&mut db, TUE1, first.clone(), NOW, &Utc).unwrap();
     let block = first[0].id.clone().unwrap();
     let change = update(&mut db, &id, TUE1, &block, weekly(&[2], None), NOW, &Utc).unwrap();
-    assert!(change.skipped.is_empty());
+    crate::assert_none(change.skipped);
 
     assert_eq!(summary(&mut db, TUE1, NOW), vec![ta_line(795, 900)]);
     assert_eq!(summary(&mut db, TUE2, NOW), vec![ta_line(795, 900)]);
@@ -269,11 +269,11 @@ fn stopping_keeps_what_already_happened() {
     let evening = at(3, 17 * 60);
     let change = stop(&mut db, &id, TUE1, evening, &Utc).unwrap();
     assert!(change.rule.is_none(), "stopped on its first day: deleted");
-    assert!(list(&db).unwrap().is_empty());
+    crate::assert_none(list(&db).unwrap());
     assert_eq!(summary(&mut db, TUE1, evening), vec![ta_line(855, 960)]);
-    assert!(summary(&mut db, TUE2, evening).is_empty());
-    assert!(summary(&mut db, TUE3, evening).is_empty());
-    assert!(summary(&mut db, TUE4, evening).is_empty());
+    crate::assert_none(summary(&mut db, TUE2, evening));
+    crate::assert_none(summary(&mut db, TUE3, evening));
+    crate::assert_none(summary(&mut db, TUE4, evening));
 }
 
 #[test]
@@ -288,8 +288,8 @@ fn this_and_later_removes_that_day_even_if_changed() {
     let change = stop(&mut db, &id, TUE2, NOW, &Utc).unwrap();
     assert_eq!(change.rule.unwrap().ends_on.as_deref(), Some("2026-12-14"));
     assert_eq!(summary(&mut db, TUE1, NOW), vec![ta_line(855, 960)]);
-    assert!(summary(&mut db, TUE2, NOW).is_empty());
-    assert!(summary(&mut db, TUE3, NOW).is_empty());
+    crate::assert_none(summary(&mut db, TUE2, NOW));
+    crate::assert_none(summary(&mut db, TUE3, NOW));
 }
 
 #[test]
@@ -298,8 +298,8 @@ fn the_past_is_never_filled_or_changed() {
     let id = rule_id(&ta_rule(&mut db, None));
     // Two weeks later, the second Tuesday was never opened: it stays empty.
     let later = at(14, 10 * 60);
-    assert!(summary(&mut db, TUE2, later).is_empty());
-    assert!(plan(&mut db, TUE2, later).revisions.is_empty());
+    crate::assert_none(summary(&mut db, TUE2, later));
+    crate::assert_none(plan(&mut db, TUE2, later).revisions);
     // Changing the rule leaves the first Tuesday as it was.
     plan(&mut db, TUE4, later);
     let mut last = drafts(&plan(&mut db, TUE4, later));
@@ -345,7 +345,7 @@ fn a_commitment_and_a_deep_rule_on_the_same_hours_both_land() {
     let block = plan(&mut db, wed, NOW).blocks[0].id.clone();
     let change = create(&mut db, wed, &block, weekly(&[2, 3], None), NOW, &Utc).unwrap();
     // The planned Tuesday has TA where Rhythm goes: a commitment may overlap it.
-    assert!(change.skipped.is_empty());
+    crate::assert_none(change.skipped);
     let mut titles = |day| -> Vec<String> {
         summary(&mut db, day, NOW)
             .into_iter()

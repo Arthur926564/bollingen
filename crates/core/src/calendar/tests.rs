@@ -126,7 +126,7 @@ fn a_new_timetable_fills_new_days_and_planned_ones_without_a_replan() {
         }]
     );
     // A preview writes nothing.
-    assert!(list(&db, NOW, &Utc).unwrap().is_empty());
+    crate::assert_none(list(&db, NOW, &Utc).unwrap());
 
     let r = import(&mut db, &file, "autumn.ics", None, NOW, &Utc).unwrap();
     assert_eq!(
@@ -156,7 +156,7 @@ fn a_new_timetable_fills_new_days_and_planned_ones_without_a_replan() {
         ]
     );
     // Days with nothing on aren't planned by opening them.
-    assert!(plan(&mut db, TUE1, NOW).revisions.is_empty());
+    crate::assert_none(plan(&mut db, TUE1, NOW).revisions);
 }
 
 #[test]
@@ -279,7 +279,7 @@ fn the_past_started_blocks_and_replanned_time_stay_as_they_were() {
         vec![("Algorithms · BC 01".into(), 555, 660, false)],
         "before the re-plan point: kept, now an ordinary block; the afternoon, ahead: gone"
     );
-    assert!(summary(&mut db, MON2, later).is_empty());
+    crate::assert_none(summary(&mut db, MON2, later));
     assert_eq!(
         summary(&mut db, "2026-12-05", later),
         vec![line("Saturday class", 480, 540)],
@@ -301,8 +301,8 @@ fn removing_a_timetable_from_today_on() {
     planner::save(&mut db, MON2, monday, NOW, &Utc).unwrap();
 
     remove(&mut db, &cal.id, NOW, &Utc).unwrap();
-    assert!(list(&db, NOW, &Utc).unwrap().is_empty());
-    assert!(summary(&mut db, MON1, NOW).is_empty());
+    crate::assert_none(list(&db, NOW, &Utc).unwrap());
+    crate::assert_none(summary(&mut db, MON1, NOW));
     assert_eq!(summary(&mut db, MON2, NOW)[0].1, 560, "moved by you: kept");
     assert!(!summary(&mut db, MON2, NOW)[0].3, "now an ordinary block");
     assert!(

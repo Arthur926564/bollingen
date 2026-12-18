@@ -331,11 +331,10 @@ mod tests {
                 .collect()
         };
         // Continued and finished: closed.
-        assert!(steps(vec![
+        crate::assert_none(steps(vec![
             at(1, "Thesis", "the base case"),
-            at(2, " thesis ", "")
-        ])
-        .is_empty());
+            at(2, " thesis ", ""),
+        ]));
         // Continued and left again: one line, the newer step.
         assert_eq!(
             steps(vec![

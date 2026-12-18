@@ -355,7 +355,7 @@ mod tests {
         let path = dir.path().join("deepwork.db");
         Db::open(&path, NOW).unwrap();
         Db::open(&path, NOW).unwrap();
-        assert!(backups(&path).is_empty());
+        crate::assert_none(backups(&path));
     }
 
     #[test]
@@ -446,7 +446,7 @@ mod tests {
             .unwrap()
             .collect::<std::result::Result<_, _>>()
             .unwrap();
-        assert!(!tables.is_empty());
+        assert!(!tables.is_empty(), "no tables");
         for table in tables {
             let columns: Vec<(String, String, bool, i64)> = db
                 .conn

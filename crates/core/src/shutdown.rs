@@ -426,6 +426,6 @@ mod tests {
         assert_eq!(s.checked, vec![first]);
         // Emptying the list does not bring the defaults back.
         set_items(&mut db, vec![], EVENING).unwrap();
-        assert!(shown(&mut db, EVENING).items.is_empty());
+        crate::assert_none(shown(&mut db, EVENING).items);
     }
 }

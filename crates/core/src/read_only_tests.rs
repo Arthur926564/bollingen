@@ -98,7 +98,10 @@ fn prepare_writes_what_the_loads_then_show_and_only_once() {
         "the first checklist"
     );
     assert!(!shutdown::prepare(&mut db, NOW, &Utc).unwrap());
-    assert!(!shutdown::state(&db, NOW, &Utc).unwrap().items.is_empty());
+    assert!(
+        !shutdown::state(&db, NOW, &Utc).unwrap().items.is_empty(),
+        "the checklist was seeded"
+    );
 
     assert!(review::prepare(&mut db, NOW, &Utc).unwrap());
     assert!(!review::prepare(&mut db, NOW, &Utc).unwrap());

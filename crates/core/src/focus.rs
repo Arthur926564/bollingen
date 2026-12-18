@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn the_start_form_shows_the_most_useful_lines_first_and_at_most_three() {
         use ContextLine::{Lengths, PickUp as Pick, Plan, WelcomeBack as Welcome};
-        assert!(shown(empty()).is_empty());
+        crate::assert_none(shown(empty()));
         let all = FocusContext {
             welcome_back: Some(WelcomeBack { returned: false }),
             length_history: Some(LengthHistory {
