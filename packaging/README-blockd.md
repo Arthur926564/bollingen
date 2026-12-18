@@ -45,10 +45,16 @@ say "Site blocking helper connected."
   in `/etc/hosts`, and only maps names to `0.0.0.0` / `::`.
 - It drops the block when the app stops renewing it (within 90 s of a crash), when it
   starts (boot) and when it stops.
-- A write cut short (power loss) is finished or undone at the next start from a journal in
-  `/var/lib/bollingen-blockd`; even without it, a cut write never leaves a site blocked or
-  loses one of your own lines.
+- A write cut short (power loss) is finished at the next start from a journal in
+  `/var/lib/bollingen-blockd`. Even without the journal (a full disk), a cut write never
+  leaves a site blocked and keeps every line of yours above Bollingen's section; lines you
+  added below it come back only through the journal.
+- A file with nothing of Bollingen's in it is never rewritten, and a file that isn't UTF-8 is
+  kept byte for byte.
 - If `/etc/hosts` is replaced by another program (a rename), it restarts on the new file.
+  A program that keeps replacing it can hit systemd's limit of 5 starts in 10 seconds: the
+  helper then stays off (nothing stays blocked) until `sudo systemctl restart
+bollingen-blockd@$(id -u)`.
 - Its socket is `0600` and owned by your UID; it also checks who connects (only you and
   root).
 - systemd confines it: read-only system except `/etc/hosts` and its own folders, no network,
@@ -66,8 +72,10 @@ so set the current one aside first.
 Before:
 
 ```sh
-mkdir -p ~/bollingen-previous
-cp packaging/arch/bollingen-*.pkg.tar.zst ~/bollingen-previous/   # the one installed now
+# Exactly one file there: the version installed now.
+rm -rf ~/bollingen-previous && mkdir ~/bollingen-previous
+cp "packaging/arch/bollingen-$(pacman -Q bollingen | cut -d' ' -f2)-x86_64.pkg.tar.zst" \
+  ~/bollingen-previous/
 ```
 
 Install (the helper restarts on the new binary by itself):
@@ -95,9 +103,19 @@ sudo pacman -U ~/bollingen-previous/bollingen-*.pkg.tar.zst   # pacman warns: do
 ```
 
 - If the new version updated the database, the older one refuses to open it and names the
-  backup folder. Quit the app and copy the newest
-  `~/.local/share/local.deepwork.app/backups/before-migration-*.db` over `deepwork.db` there
-  (backups are never deleted on a rollback; the newest 5 of each kind are kept).
+  backup folder. Quit the app first, then put the newest pre-migration backup in place. Move
+  the database's side files (`-wal`, `-shm`) aside too: left there, they would be replayed
+  onto the restored file and could corrupt it.
+
+  ```sh
+  cd ~/.local/share/local.deepwork.app
+  mkdir -p rolled-back && mv deepwork.db deepwork.db-wal deepwork.db-shm rolled-back/ 2>/dev/null
+  cp "$(ls backups/before-migration-*.db | tail -1)" deepwork.db
+  ```
+
+  `rolled-back/` keeps the newer data in case you update again later. Backups are never
+  deleted by a rollback; the newest 5 of each kind are kept.
+
 - If `/etc/hosts` still has a Bollingen section, `sudo systemctl stop
 bollingen-blockd@$(id -u)` removes it (or `sudo bollingen-blockd --clear` without systemd).
 

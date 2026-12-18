@@ -620,9 +620,17 @@ Phase 1 of `docs/review/a-plus-plan.md`, with the owner's answers Q1, Q10, Q11 a
   (synced, renamed into place), then truncates `/etc/hosts` to the part the two versions
   share and appends the rest, then syncs and drops the journal. At start (and `--clear`) a
   journal is replayed only when the file is still the old text or a prefix of the new one,
-  so a later edit by you is never undone. Without a journal, `strip_section` still removes
-  a section cut anywhere (no END line, a partial last line, NUL bytes) and keeps every line
-  of yours: tested at every byte offset. Not a rename: `ReadWritePaths` bind-mounts the file.
+  so a later edit by you is never undone; a journal left by a failed write is settled before
+  the next one. Without a journal (it can't be written on a full disk, and the write goes
+  ahead: clearing must never wait for space), `strip_section` still removes a section cut
+  anywhere (no END line, a partial last line, NUL bytes) and keeps every line of yours above
+  the section: tested at every byte offset. Lines you added below it come back only through
+  the journal. A clear that fails is retried every half second. Not a rename:
+  `ReadWritePaths` bind-mounts the file.
+- **The file stays yours:** it is read and written as bytes (a file that isn't UTF-8 works,
+  and keeps every byte), and one with nothing of ours in it is never rewritten (line endings,
+  trailing blank lines stay). A crash just after the blank line before BEGIN leaves that one
+  blank line: it can't be told from yours, and blocks nothing.
 - **A replaced hosts file** (an editor's rename) is noticed by its inode: the helper refuses
   writes and exits 75, and systemd starts it on the new file.
 - **Who may connect** is checked per connection (`SO_PEERCRED`: root or the served uid), on
@@ -634,17 +642,22 @@ Phase 1 of `docs/review/a-plus-plan.md`, with the owner's answers Q1, Q10, Q11 a
 - **Protected programs (Q1).** The app refuses to put a desktop-session program (systemd,
   dbus, display servers, compositors, shells, audio, portals, itself) or a runtime that runs
   many programs (python, node, electron, java, flatpak, wine…) on the blocklist, with the
-  reason. At stop time such an entry is ignored and a session process is never signalled,
-  whatever matched it. Apps that run inside electron under their own name (Slack) still stop.
-- **Imports keep the app's rules:** after loading, in the same transaction, the blocklist goes
-  through `normalize`, settings through `validate`, sessions, pauses and reviews through the
-  bounds the app writes; anything else rolls the import back and names the row.
-- **At most 500 sites** (`MAX_SITES`, the helper's 2000 names over 4 per site), on add and
-  import; past it the helper would refuse the whole request.
+  reason; switching one back on is refused the same way. At stop time such an entry is
+  ignored and a session process is never signalled, whatever matched it. Apps that run inside
+  electron under their own name (Slack) still stop.
+- **Imports keep the app's rules:** after loading, in the same transaction, blocklist entries
+  must be in the form the app writes, settings pass `validate`, sessions, pauses and reviews
+  stay in the bounds the app writes; anything else rolls the import back and names the row.
+  A protected program, or a site past the cap, is imported switched off and the import says
+  so (your own older export may name `java`): the file isn't refused for it.
+- **At most 500 sites switched on** (`MAX_SITES`, the helper's 2000 names over 4 per site),
+  on add and when switching one on; past it the helper would refuse the whole request.
 - **Private data:** the data folder is 0700, backups and exports 0600 (Unix). Backups of each
   kind keep the newest 5 (Q11), never the one just made. No purge of deleted rows (Q10).
-- **Robustness:** the ticker catches a panic and keeps ticking; time arithmetic on stored
-  numbers saturates; a clock set back records a heartbeat at once; cast lints are on.
+- **Robustness:** each stage of the ticker (session upkeep, reminders, blocking, display)
+  catches its own panic, so one failing never stops the others; exports stay private where
+  the drive allows it (not on FAT/NTFS, where they are still written); time arithmetic on
+  stored numbers saturates; a clock set back records a heartbeat at once; cast lints are on.
 - **Q12:** a CI job installs the helper on GitHub's throwaway VM and checks lease expiry,
   Clear, stop, SIGKILL and rename-over, each leaving `/etc/hosts` byte-for-byte unchanged.
 - The Arch package now turns the helper off before removal, like the .deb and .rpm.

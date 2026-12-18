@@ -17,8 +17,9 @@ fi
 uid=$(id -u)
 unit="bollingen-blockd@$uid.service"
 sock=/run/bollingen-blockd/blockd.sock
+# Taken once the helper is up: at start it normalises a file that held a section (a crashed
+# run's), and the checks compare against what it keeps.
 original=$(mktemp)
-sudo cat /etc/hosts >"$original"
 
 step() { echo "::group::$*"; }
 done_() { echo "::endgroup::"; }
@@ -81,7 +82,8 @@ done_
 
 step "The unit verifies cleanly and is hardened"
 # `verify` exits 0 on warnings: any output at all is a failure.
-out=$(sudo systemd-analyze verify "$unit" 2>&1 || true)
+# --recursive-errors=no: only this unit, not whatever the runner image's other units say.
+out=$(sudo systemd-analyze verify --recursive-errors=no "$unit" 2>&1 || true)
 [ -z "$out" ] || fail "systemd-analyze verify: $out"
 sudo systemd-analyze security --no-pager "$unit" | tail -1
 # The threshold is the exposure score times ten.
@@ -92,6 +94,7 @@ done_
 step "Turn on, block, lease runs out"
 sudo systemctl enable --now "$unit"
 wait_up
+sudo cat /etc/hosts >"$original"
 apply 3 | grep -q '"ok":true' || fail "apply refused"
 blocked || fail "example.com does not resolve to 0.0.0.0"
 wait_for '! blocked' 10
@@ -106,9 +109,32 @@ pristine "clear"
 done_
 
 step "Other users can't reach the socket"
-if sudo -u nobody python3 -c "import socket; socket.socket(socket.AF_UNIX).connect('$sock')" 2>/dev/null; then
-  fail "user nobody connected to the socket"
-fi
+# The socket's mode refuses them: the error must be exactly that.
+sudo -u nobody python3 - "$sock" <<'EOF' || fail "user nobody was not refused by the socket's mode"
+import socket, sys
+try:
+    socket.socket(socket.AF_UNIX).connect(sys.argv[1])
+except PermissionError:
+    sys.exit(0)
+sys.exit(1)
+EOF
+# And with the mode opened up, the helper itself refuses them (SO_PEERCRED): no answer.
+sudo chmod 666 "$sock"
+reply=$(sudo -u nobody python3 - "$sock" <<'EOF'
+import socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.settimeout(5)
+s.connect(sys.argv[1])
+try:
+    s.sendall(b'{"op":"status"}\n')
+    print(s.makefile().readline().strip())
+except (BrokenPipeError, ConnectionResetError):
+    pass  # closed on us: refused
+EOF
+)
+sudo chmod 600 "$sock"
+[ -z "$reply" ] || fail "the helper answered user nobody: $reply"
+ask '{"op":"status"}' | grep -q '"ok":true' || fail "the helper stopped answering its user"
 done_
 
 step "Killed mid-block: restarted, unblocked"
