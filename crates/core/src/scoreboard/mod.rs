@@ -76,11 +76,15 @@ pub(crate) struct Context {
 }
 
 pub(crate) fn context<Tz: TimeZone>(conn: &Connection, now: i64, tz: &Tz) -> Result<Context> {
-    let s = settings::load(conn)?;
-    Ok(Context {
+    Ok(context_from(&settings::load(conn)?, now, tz))
+}
+
+/// `context` with settings already loaded.
+pub(crate) fn context_from<Tz: TimeZone>(s: &settings::Settings, now: i64, tz: &Tz) -> Context {
+    Context {
         today: time::local_date(now, tz, s.day_start_hour),
         first_day: weekday_from_number(s.week_starts_on).unwrap_or(chrono::Weekday::Mon),
-    })
+    }
 }
 
 /// Logged deep minutes per local day, all time.

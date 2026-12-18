@@ -74,14 +74,13 @@ fn a_year() -> Db {
 }
 
 /// What the shell's ticker asks of core each second, with a session running (ticker.rs):
-/// upkeep, reminders, blocking, the tray and the mini window.
+/// upkeep, then the settings once, then reminders and blocking.
 fn one_tick(db: &mut Db, now: i64) {
-    sessions::tick(db, now).unwrap();
-    reminders::check(db, now, &Utc, &mut Sent::default()).unwrap();
-    blocking::evaluate(db, now, &Utc).unwrap();
-    sessions::current(db, now).unwrap();
-    sessions::current(db, now).unwrap();
-    settings::load(db.conn()).unwrap();
+    let tick = sessions::tick(db, now).unwrap();
+    let s = settings::load(db.conn()).unwrap();
+    reminders::check(db, &s, now, &Utc, &mut Sent::default()).unwrap();
+    blocking::evaluate(db, &s, tick.open.as_ref(), now, &Utc).unwrap();
+    // The tray and the mini window use `tick.open` and `s`: no reads of their own.
 }
 
 /// The statements `f` runs, with their parameters filled in.
@@ -159,11 +158,15 @@ fn a_tick_on_a_year_of_data() {
     let mut db = a_year();
     let statements = traced_tick(&mut db);
     let scans = scans(&db, &statements);
-    eprintln!("{} statements per tick:", statements.len());
-    for s in &statements {
-        eprintln!("  {s}");
-    }
     assert!(scans.is_empty(), "{scans:#?}");
+    // 27 before plan 2.3. Now: the upkeep's transaction (BEGIN, the open session, its pauses,
+    // its urge count, COMMIT), the settings, today's shutdown and this week's review
+    // (reminders), today's shutdown again and the blocklist (blocking).
+    assert!(
+        statements.len() <= 10,
+        "{}: {statements:#?}",
+        statements.len()
+    );
 }
 
 #[test]

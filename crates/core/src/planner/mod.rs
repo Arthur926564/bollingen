@@ -15,7 +15,6 @@ use ts_rs::TS;
 
 use crate::db::Db;
 use crate::repo::{self, entity, Meta};
-use crate::scoreboard::context;
 use crate::sessions::{self, NewSession, OpenSession, Session, SessionStatus};
 use crate::time::week_start;
 use crate::{settings, Error, Result};
@@ -116,8 +115,12 @@ pub(crate) struct Clock {
 }
 
 pub(crate) fn clock<Tz: TimeZone>(conn: &Connection, now: i64, tz: &Tz) -> Result<Clock> {
-    let ctx = context(conn, now, tz)?;
-    let s = settings::load(conn)?;
+    Ok(clock_from(&settings::load(conn)?, now, tz))
+}
+
+/// `clock` with settings already loaded.
+pub(crate) fn clock_from<Tz: TimeZone>(s: &settings::Settings, now: i64, tz: &Tz) -> Clock {
+    let ctx = crate::scoreboard::context_from(s, now, tz);
     let local = chrono::DateTime::from_timestamp_millis(now)
         .unwrap_or_default()
         .with_timezone(tz)
@@ -125,12 +128,12 @@ pub(crate) fn clock<Tz: TimeZone>(conn: &Connection, now: i64, tz: &Tz) -> Resul
     // Past midnight but before the day starts, the clock continues past 24:00.
     let days_after = (local.date() - ctx.today).num_days();
     let now_min = days_after * 1440 + i64::from(local.hour() * 60 + local.minute());
-    Ok(Clock {
+    Clock {
         today: ctx.today,
         window: Window::for_day_start(s.day_start_hour),
         first_day: ctx.first_day,
         now_min,
-    })
+    }
 }
 
 fn revisions(conn: &Connection, date: &str) -> Result<Vec<Revision>> {

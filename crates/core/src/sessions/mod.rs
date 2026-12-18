@@ -155,11 +155,13 @@ fn pauses(conn: &Connection, session_id: &str) -> Result<Vec<Pause>> {
 }
 
 fn measure(conn: &Connection, session: &Session, until: i64) -> Result<i64> {
-    let spans: Vec<_> = pauses(conn, &session.meta.id)?
-        .iter()
-        .map(|p| (p.paused_at, p.resumed_at))
-        .collect();
-    Ok(clock::focused_ms(session.started_at, until, &spans))
+    Ok(focused(session, &pauses(conn, &session.meta.id)?, until))
+}
+
+/// Focused time of `session` until `until`, given its pauses.
+fn focused(session: &Session, pauses: &[Pause], until: i64) -> i64 {
+    let spans: Vec<_> = pauses.iter().map(|p| (p.paused_at, p.resumed_at)).collect();
+    clock::focused_ms(session.started_at, until, &spans)
 }
 
 fn distraction_count(conn: &Connection, session_id: &str) -> Result<i64> {
@@ -172,13 +174,23 @@ fn distraction_count(conn: &Connection, session_id: &str) -> Result<i64> {
 
 fn view(conn: &Connection, session: Session, now: i64) -> Result<OpenSession> {
     let pauses = pauses(conn, &session.meta.id)?;
+    view_with(conn, session, &pauses, now)
+}
+
+/// `view` with the session's pauses already read.
+fn view_with(
+    conn: &Connection,
+    session: Session,
+    pauses: &[Pause],
+    now: i64,
+) -> Result<OpenSession> {
     let note = |n: &String| (!n.is_empty()).then(|| n.clone());
     let open_pause = pauses.iter().rev().find(|p| p.resumed_at.is_none());
     Ok(OpenSession {
         pause_note: pauses.iter().rev().find_map(|p| note(&p.next_step)),
         open_pause_note: open_pause.and_then(|p| note(&p.next_step)),
         paused_at: open_pause.map(|p| p.paused_at),
-        focused_ms: measure(conn, &session, now)?,
+        focused_ms: focused(&session, pauses, now),
         distraction_count: distraction_count(conn, &session.meta.id)?,
         as_of: now,
         session,
@@ -494,10 +506,11 @@ pub fn tick(db: &mut Db, now: i64) -> Result<Tick> {
             return Ok(tick);
         };
         tick.interrupted = reconcile(conn, &mut session, now)?;
+        let pauses = pauses(conn, &session.meta.id)?;
         if session.status == SessionStatus::Running {
             let planned = clock::minutes_ms(session.planned_minutes);
             tick.target_reached =
-                session.end_notified_at.is_none() && measure(conn, &session, now)? >= planned;
+                session.end_notified_at.is_none() && focused(&session, &pauses, now) >= planned;
             if tick.target_reached {
                 session.end_notified_at = Some(now);
             }
@@ -510,7 +523,7 @@ pub fn tick(db: &mut Db, now: i64) -> Result<Tick> {
                 repo::update(conn, &mut session, now)?;
             }
         }
-        tick.open = Some(view(conn, session, now)?);
+        tick.open = Some(view_with(conn, session, &pauses, now)?);
         Ok(tick)
     })
 }

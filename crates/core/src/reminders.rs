@@ -45,11 +45,17 @@ pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
     out
 }
 
-/// Reminders due now; records them in `sent` so each fires once a day.
-pub fn check<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz, sent: &mut Sent) -> Result<Vec<Reminder>> {
+/// Reminders due now; records them in `sent` so each fires once a day. `s`: the settings,
+/// loaded once a tick by the caller.
+pub fn check<Tz: TimeZone>(
+    db: &Db,
+    s: &settings::Settings,
+    now: i64,
+    tz: &Tz,
+    sent: &mut Sent,
+) -> Result<Vec<Reminder>> {
     let conn = db.conn();
-    let s = settings::load(conn)?;
-    let c = planner::clock(conn, now, tz)?;
+    let c = planner::clock_from(s, now, tz);
     let review_day =
         crate::time::weekday_from_number(s.review_weekday).unwrap_or(chrono::Weekday::Fri);
     let facts = Facts {
@@ -114,17 +120,36 @@ mod tests {
         let now = 1_796_407_200_000;
         let mut sent = Sent::default();
         assert_eq!(
-            check(&db, now, &Utc, &mut sent).unwrap(),
+            check(
+                &db,
+                &settings::load(db.conn()).unwrap(),
+                now,
+                &Utc,
+                &mut sent
+            )
+            .unwrap(),
             vec![Reminder::Shutdown, Reminder::WeeklyReview]
         );
-        assert!(check(&db, now + 60_000, &Utc, &mut sent)
-            .unwrap()
-            .is_empty());
+        assert!(check(
+            &db,
+            &settings::load(db.conn()).unwrap(),
+            now + 60_000,
+            &Utc,
+            &mut sent
+        )
+        .unwrap()
+        .is_empty());
         shutdown::complete(&mut db, now, &Utc).unwrap();
-        assert!(check(&db, now, &Utc, &mut Sent::default())
-            .unwrap()
-            .iter()
-            .all(|r| *r != Reminder::Shutdown));
+        assert!(check(
+            &db,
+            &settings::load(db.conn()).unwrap(),
+            now,
+            &Utc,
+            &mut Sent::default()
+        )
+        .unwrap()
+        .iter()
+        .all(|r| *r != Reminder::Shutdown));
     }
 
     #[test]
