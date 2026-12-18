@@ -98,7 +98,7 @@ impl<'ast> Visit<'ast> for Collector<'_> {
         let sql = lit.value();
         if ["SELECT", "UPDATE", "DELETE"]
             .iter()
-            .any(|k| words(&sql).iter().any(|w| w == k))
+            .any(|k| words(&sql).iter().any(|w| w.eq_ignore_ascii_case(k)))
         {
             self.out.push(Statement {
                 file: self.file.to_owned(),
@@ -122,12 +122,12 @@ fn tables(sql: &str) -> Vec<(String, String)> {
     let w = words(sql);
     let mut out = vec![];
     for (i, word) in w.iter().enumerate() {
-        if !["FROM", "JOIN", "UPDATE"].contains(&word.as_str()) {
+        if !["FROM", "JOIN", "UPDATE"].contains(&word.to_uppercase().as_str()) {
             continue;
         }
         let Some(table) = w.get(i + 1) else { continue };
         let mut next = i + 2;
-        if w.get(next).is_some_and(|x| x == "AS") {
+        if w.get(next).is_some_and(|x| x.eq_ignore_ascii_case("AS")) {
             next += 1;
         }
         let alias = match w.get(next) {
@@ -219,13 +219,16 @@ fn unfiltered(statements: &[Statement]) -> BTreeMap<String, Vec<String>> {
             continue;
         }
         let flat = s.sql.split_whitespace().collect::<Vec<_>>().join(" ");
-        for (table, alias) in tables(&s.sql) {
-            if !soft.contains(&table) {
+        let upper = flat.to_uppercase();
+        let named = tables(&s.sql);
+        for (table, alias) in &named {
+            if !soft.contains(table) {
                 continue;
             }
-            let qualified = format!("{alias}.deleted_at IS NULL");
-            let filtered = flat.contains(&qualified)
-                || (alias == table && flat.contains("deleted_at IS NULL"));
+            // A bare filter is only clearly this table's when the statement names no other.
+            let qualified = format!("{alias}.deleted_at IS NULL").to_uppercase();
+            let filtered = upper.contains(&qualified)
+                || (named.len() == 1 && upper.contains("DELETED_AT IS NULL"));
             if !filtered {
                 out.entry(format!("{}::{}", s.file, s.function))
                     .or_default()
@@ -259,8 +262,20 @@ fn the_check_finds_a_missing_filter() {
              WHERE b.deleted_at IS NULL",
         ),
         statement("SELECT count(*) FROM sessions WHERE deleted_at IS NULL"),
+        // The bare filter is the alias's, not the unaliased table's.
+        statement(
+            "SELECT 1 FROM plan_revisions JOIN plan_blocks b ON b.revision_id = plan_revisions.id \
+             WHERE b.deleted_at IS NULL",
+        ),
+        // Lowercase SQL is read too.
+        statement("select id from goals where statement = ?1"),
+        statement("select id from goals where deleted_at is null"),
     ]);
     let found = &missing["x.rs::f"];
-    assert_eq!(found.len(), 2, "{found:#?}");
-    assert!(found[0].starts_with("sessions:") && found[1].starts_with("plan_revisions:"));
+    let tables: Vec<_> = found.iter().map(|f| f.split(':').next().unwrap()).collect();
+    assert_eq!(
+        tables,
+        ["sessions", "plan_revisions", "plan_revisions", "goals"],
+        "{found:#?}"
+    );
 }

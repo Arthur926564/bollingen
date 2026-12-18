@@ -34,7 +34,6 @@ pub fn minutes_ms(minutes: i64) -> i64 {
     minutes.saturating_mul(60_000)
 }
 
-/// Whole minutes, rounded down: never credit time that was not worked.
 /// Time left as the timer shows it, "MM:SS" or "H:MM:SS": rounded up, so it reaches 00:00
 /// exactly when time is up. Overtime (negative) is prefixed with "+". The page's
 /// `formatClock` is the same rule (shared cases: `testdata/shared-rules.json`).
@@ -51,6 +50,7 @@ pub fn format_remaining(ms: i64) -> String {
     }
 }
 
+/// Whole minutes, rounded down: never credit time that was not worked.
 #[must_use]
 pub fn whole_minutes(ms: i64) -> i64 {
     ms.max(0) / 60_000
