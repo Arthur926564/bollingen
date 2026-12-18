@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 
@@ -76,6 +76,32 @@ test("export JSON and CSV, change things, import restores them exactly", async (
       withoutStamp(first),
       "export → import → export is lossless",
     );
+
+    // An older export naming a program protected since (D40): imported switched off, and said.
+    const older = structuredClone(first);
+    older.tables.blocklist.push({
+      id: "java-entry",
+      created_at: 1,
+      updated_at: 1,
+      deleted_at: null,
+      kind: "app",
+      value: "java",
+      enabled: 1,
+    });
+    const olderPath = join(dirname(jsonPath), "older-export.json");
+    writeFileSync(olderPath, JSON.stringify(older));
+    await app.upload("input[name=importFile]", olderPath);
+    await app.clickButton("Replace my data");
+    // Right after the first import: two in the same second once failed (backup name taken).
+    await waitFor(
+      async () =>
+        (await app.text("[data-testid=data-status]")).includes(
+          "Switched off: java runs many programs",
+        ),
+      "the java notice",
+    ).catch(async (e) => {
+      throw new Error(`${e.message}; status: ${await app.text("[data-testid=data-status]")}`);
+    });
 
     // A file that isn't an export is refused, and nothing changes.
     await app.upload("input[name=importFile]", join(csvDir, "sessions.csv"));
