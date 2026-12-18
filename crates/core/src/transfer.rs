@@ -179,9 +179,14 @@ fn csv_field(v: &Value) -> String {
 
 /// One CSV file per table into `dir` (created). Returns the files written.
 pub fn export_csv(db: &Db, dir: &Path) -> Result<Vec<String>> {
-    std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+    write_csv(dir, &csv_tables(db)?)
+}
+
+/// Each table as `(file name, CSV text)`: the part of `export_csv` that reads the database,
+/// so the shell writes the files after letting go of it.
+pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
     let conn = db.conn();
-    let mut written = Vec::new();
+    let mut tables = Vec::new();
     for t in bulk::tables(conn)? {
         let (cols, rows) = bulk::rows(conn, &t)?;
         let mut out = cols.join(",");
@@ -190,8 +195,18 @@ pub fn export_csv(db: &Db, dir: &Path) -> Result<Vec<String>> {
             out.push_str(&r.iter().map(csv_field).collect::<Vec<_>>().join(","));
             out.push('\n');
         }
-        let path = dir.join(format!("{t}.csv"));
-        std::fs::write(&path, out).map_err(|e| Error::invalid(e.to_string()))?;
+        tables.push((format!("{t}.csv"), out));
+    }
+    Ok(tables)
+}
+
+/// Write `csv_tables` into `dir`; the paths written.
+pub fn write_csv(dir: &Path, tables: &[(String, String)]) -> Result<Vec<String>> {
+    std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+    let mut written = Vec::new();
+    for (name, text) in tables {
+        let path = dir.join(name);
+        std::fs::write(&path, text).map_err(|e| Error::invalid(e.to_string()))?;
         written.push(path.display().to_string());
     }
     Ok(written)

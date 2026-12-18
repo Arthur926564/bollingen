@@ -377,13 +377,14 @@ pub fn calendar_preview(
     file_name: String,
     calendar_id: Option<String>,
 ) -> CommandResult<calendar::Preview> {
-    Ok(calendar::preview(
+    // Parsed without the database lock: a large file would hold every other command up.
+    let settings = settings::load(state.db().conn())?;
+    let file = calendar::parse_file(&settings, &content, now_ms(), &tz())?;
+    Ok(calendar::preview_parsed(
         &state.db(),
-        &content,
+        &file,
         &file_name,
         calendar_id.as_deref(),
-        now_ms(),
-        &tz(),
     )?)
 }
 
@@ -396,13 +397,14 @@ pub fn calendar_import(
     file_name: String,
     calendar_id: Option<String>,
 ) -> CommandResult<calendar::ImportResult> {
-    let result = calendar::import(
+    let settings = settings::load(state.db().conn())?;
+    let file = calendar::parse_file(&settings, &content, now_ms(), &tz())?;
+    let result = calendar::import_parsed(
         &mut state.db(),
-        &content,
+        file,
         &file_name,
         calendar_id.as_deref(),
         now_ms(),
-        &tz(),
     )?;
     touched(&app, "plan");
     Ok(result)
@@ -654,7 +656,9 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
         Ok(dir)
     })
     .map_err(io_err)?;
-    for file in transfer::export_csv(&state.db(), &dir)? {
+    // Read under the database lock, written after it (plan 2.1).
+    let tables = transfer::csv_tables(&state.db())?;
+    for file in transfer::write_csv(&dir, &tables)? {
         private(Path::new(&file));
     }
     Ok(dir.display().to_string())
