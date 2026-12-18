@@ -28,6 +28,8 @@ impl AppState {
             None => app.path().app_data_dir()?,
         };
         std::fs::create_dir_all(&data_dir)?;
+        // Only this account may read the database, its backups and logs.
+        bollingen_core::db::make_private(&data_dir)?;
         crate::log::init(&data_dir);
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
