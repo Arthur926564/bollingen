@@ -53,10 +53,15 @@ export function forFocusedControl(event: Pick<KeyLike, "key" | "target">): boole
 
 /** A mouse press on a button clicks it without taking the focus, so Space and Enter keep
  * going to the page's shortcuts afterwards (click "Urge resisted", then Space still pauses).
- * Keyboard focus (Tab) is untouched. Returns the uninstaller. */
+ * A text field you were typing in is left first, so it saves. Keyboard focus (Tab) is
+ * untouched. Returns the uninstaller. */
 export function keepFocusOffClickedButtons(doc: Document): () => void {
   const onDown = (e: MouseEvent) => {
     if (e.target instanceof Element && e.target.closest("button:not(:disabled)")) {
+      // A field that saves when you leave it (a block's title or time) still saves: leave it
+      // first, as the default would have.
+      const active = doc.activeElement;
+      if (isTyping(active)) (active as HTMLElement).blur();
       e.preventDefault();
     }
   };

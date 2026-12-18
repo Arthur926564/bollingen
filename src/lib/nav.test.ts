@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { VIEWS, forFocusedControl, viewForKey } from "./nav";
+import { describe, expect, it, vi } from "vitest";
+import { VIEWS, forFocusedControl, keepFocusOffClickedButtons, viewForKey } from "./nav";
 
 const press = (key: string, over: Partial<Parameters<typeof viewForKey>[0]> = {}) =>
   viewForKey({ key, ctrlKey: false, metaKey: false, altKey: false, target: null, ...over });
@@ -41,5 +41,25 @@ describe("forFocusedControl", () => {
     expect(key("d", button)).toBe(false);
     expect(key(" ", document.body)).toBe(false);
     expect(key("Enter", null)).toBe(false);
+  });
+});
+
+describe("keepFocusOffClickedButtons", () => {
+  it("leaves a text field first, so a field that saves on leaving still saves", () => {
+    const uninstall = keepFocusOffClickedButtons(document);
+    const title = document.createElement("input");
+    const button = document.createElement("button");
+    document.body.append(title, button);
+    const saved = vi.fn();
+    title.addEventListener("blur", saved);
+    title.focus();
+    const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    button.dispatchEvent(event);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).not.toBe(button);
+    uninstall();
+    title.remove();
+    button.remove();
   });
 });
