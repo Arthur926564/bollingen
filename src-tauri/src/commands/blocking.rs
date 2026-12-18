@@ -1,0 +1,114 @@
+//! Blocking: its status, the site helper, the blocklist.
+
+use super::{touched, CommandError, CommandResult};
+use crate::state::{now_ms, AppState};
+use bollingen_core::blocking::{self, BlockEntry, Enforcement, EntryKind, Helper};
+use tauri::{AppHandle, Manager, State};
+
+#[tauri::command]
+pub fn blocking_status(state: State<'_, AppState>) -> CommandResult<Option<Enforcement>> {
+    Ok(state.blocking_status())
+}
+
+/// One `systemctl` at a time: a second click (or the page reopened) while the password dialog
+/// is up must not start another.
+static ENABLING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Holds `ENABLING` until dropped, on every path out (errors, panics, a dropped future).
+struct Enabling;
+
+impl Enabling {
+    fn take() -> Option<Self> {
+        (!ENABLING.swap(true, std::sync::atomic::Ordering::SeqCst)).then_some(Self)
+    }
+}
+
+impl Drop for Enabling {
+    fn drop(&mut self) {
+        ENABLING.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// Turn the site-blocking helper on for this user. The system asks for the password, so
+/// this waits on a background thread; the Blocking view's poll shows the helper connect.
+/// Error kinds tell the page what to suggest: `auth` and `failed` the terminal command,
+/// `start` the helper's log, `conflict` and `busy` nothing.
+#[tauri::command]
+pub async fn helper_enable(app: AppHandle) -> CommandResult<()> {
+    let refuse = |kind: &'static str, message: &str| CommandError {
+        kind,
+        message: message.into(),
+    };
+    {
+        let state = app.state::<AppState>();
+        let mut blocker = state.blocker();
+        if state.dev || !blocker.can_enable_helper() {
+            return Err(refuse(
+                "conflict",
+                "Only the installed app turns the system's helper on.",
+            ));
+        }
+        // Checked here, not only in the page: never enable it next to another account's.
+        // Asked afresh, not from the published status (up to 1.5 s old): this is the guard.
+        // An async command runs on the pool, so only the ticker waits here, not the window.
+        if blocker.helper() != Helper::Off {
+            return Err(refuse(
+                "conflict",
+                "Site blocking isn't off: there is nothing to turn on.",
+            ));
+        }
+    }
+    let Some(_enabling) = Enabling::take() else {
+        return Err(refuse("busy", "Already waiting for the password."));
+    };
+    tauri::async_runtime::spawn_blocking(crate::blocker::enable_helper)
+        .await
+        .map_err(|e| CommandError {
+            kind: "internal",
+            message: e.to_string(),
+        })?
+        .map_err(|e| CommandError {
+            kind: e.kind,
+            message: e.message,
+        })
+}
+
+#[tauri::command]
+pub fn blocklist_list(state: State<'_, AppState>) -> CommandResult<Vec<BlockEntry>> {
+    Ok(blocking::list(&state.db())?)
+}
+
+#[tauri::command]
+pub fn blocklist_add(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    kind: EntryKind,
+    value: String,
+) -> CommandResult<BlockEntry> {
+    let entry = blocking::add(&mut state.db(), kind, &value, now_ms())?;
+    touched(&app, "blocking");
+    Ok(entry)
+}
+
+#[tauri::command]
+pub fn blocklist_set_enabled(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> CommandResult<()> {
+    blocking::set_enabled(&mut state.db(), &id, enabled, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}
+
+#[tauri::command]
+pub fn blocklist_remove(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    blocking::remove(&mut state.db(), &id, now_ms())?;
+    touched(&app, "blocking");
+    Ok(())
+}

@@ -4,6 +4,7 @@ mod blocker;
 mod commands;
 mod desktop;
 mod events;
+mod export;
 mod hotkeys;
 mod log;
 mod mini;
