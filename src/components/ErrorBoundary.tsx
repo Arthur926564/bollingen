@@ -31,9 +31,16 @@ export class ErrorBoundary extends Component<
     if (error === undefined) return this.props.children;
     if (this.props.compact) {
       return (
-        <p role="alert" className="text-alert truncate px-3 py-3 text-sm" title={error}>
-          Something went wrong: {error}
-        </p>
+        // The mini window is only ever hidden, never closed: a click reloads it.
+        <button
+          type="button"
+          role="alert"
+          className="text-alert block h-full w-full cursor-pointer truncate px-3 text-left text-sm"
+          title={`${error}. Click to reload.`}
+          onClick={() => window.location.reload()}
+        >
+          Something went wrong: {error}. Click to reload.
+        </button>
       );
     }
     return (

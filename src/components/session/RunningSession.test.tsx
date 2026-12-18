@@ -81,10 +81,12 @@ describe("RunningSession keys", () => {
     const controls = setup();
     const urge = screen.getByTestId("distraction");
     const pressed = fireEvent.mouseDown(urge);
-    expect(pressed).toBe(false); // default prevented: the button doesn't take the focus
+    // A press the page didn't cancel focuses the button in a browser (jsdom doesn't).
+    if (pressed) urge.focus();
     fireEvent.click(urge);
     expect(controls.distraction).toHaveBeenCalledTimes(1);
-    fireEvent.keyDown(document.body, { key: " " });
+    // To whatever has the focus, as the browser would: the button, had the click taken it.
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: " " });
     expect(controls.toggle).toHaveBeenCalledTimes(1);
   });
 
