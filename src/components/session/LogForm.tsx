@@ -3,6 +3,7 @@ import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
 import { formatMinutes } from "../../lib/session";
 import { ErrorNote } from "../Page";
+import { NumberField } from "../NumberField";
 
 const QUALITY = ["Scattered", "Shallow", "Steady", "Focused", "Absorbed"] as const;
 
@@ -52,14 +53,12 @@ export function LogForm({
       </div>
       <label className="grid max-w-xs gap-1.5">
         Deep minutes to count
-        <input
+        <NumberField
           name="minutes"
-          type="number"
           min={0}
           max={ended.maxMinutes}
-          className="field"
           value={entry.minutes}
-          onChange={(e) => set({ minutes: Number(e.target.value) })}
+          onChange={(n) => set({ minutes: n })}
         />
         {entry.minutes !== measured && (
           <span className="text-muted text-sm" data-testid="counted-hint">

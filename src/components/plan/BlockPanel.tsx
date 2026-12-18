@@ -5,7 +5,15 @@ import type { PlanBlock } from "../../bindings/PlanBlock";
 import type { Recurring } from "../../bindings/Recurring";
 import { describeRule } from "../../lib/recurring";
 import { formatMinutes } from "../../lib/session";
-import { KINDS, KIND_LABEL, clockLabel, duration, parseClock, totals } from "../../lib/timeline";
+import {
+  KINDS,
+  KIND_LABEL,
+  clockLabel,
+  duration,
+  parseClock,
+  totals,
+  type Bounds,
+} from "../../lib/timeline";
 import { RepeatSection } from "./RepeatSection";
 import { keyLabel } from "../../lib/platform";
 
@@ -84,7 +92,9 @@ export function BlockPanel({
           disabled={locked}
           onCommit={(text) => {
             const m = parseClock(text, bounds);
-            if (m !== undefined && m < block.endMin) onChange({ ...block, startMin: m });
+            if (m === undefined) return notInDay(bounds);
+            if (m >= block.endMin) return `Starts before it ends (${clockLabel(block.endMin)}).`;
+            onChange({ ...block, startMin: m });
           }}
         />
         <TimeField
@@ -94,7 +104,9 @@ export function BlockPanel({
           disabled={locked}
           onCommit={(text) => {
             const m = parseClock(text, bounds);
-            if (m !== undefined && m > block.startMin) onChange({ ...block, endMin: m });
+            if (m === undefined) return notInDay(bounds);
+            if (m <= block.startMin) return `Ends after it starts (${clockLabel(block.startMin)}).`;
+            onChange({ ...block, endMin: m });
           }}
         />
       </div>
@@ -147,7 +159,12 @@ export function BlockPanel({
   );
 }
 
-function TimeField({
+const notInDay = (b: Bounds) =>
+  `Not a time in this day: ${clockLabel(b.start)} to ${clockLabel(b.end)}, like 9:30.`;
+
+/** A time typed as text, applied on Enter or leaving the field; a refused one stays on
+ * screen, marked, with the reason (plan 2.9). */
+export function TimeField({
   label,
   name,
   value,
@@ -158,26 +175,36 @@ function TimeField({
   name: string;
   value: number;
   disabled: boolean;
-  onCommit: (text: string) => void;
+  /** Applies the text; returns why it can't, if it can't. */
+  onCommit: (text: string) => string | undefined;
 }) {
   const [text, setText] = useState(clockLabel(value));
   const [seen, setSeen] = useState(value);
+  const [problem, setProblem] = useState<string>();
   if (seen !== value) {
     setSeen(value);
     setText(clockLabel(value));
+    setProblem(undefined);
   }
   return (
     <label className="grid gap-1.5 text-sm">
       {label}
       <input
         name={name}
-        className="field"
+        className={`field ${problem ? "border-alert" : ""}`}
         value={text}
         disabled={disabled}
+        aria-invalid={problem !== undefined || undefined}
+        aria-describedby={problem ? `${name}-problem` : undefined}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => onCommit(text)}
+        onBlur={() => setProblem(text === clockLabel(value) ? undefined : onCommit(text))}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
+      {problem && (
+        <span id={`${name}-problem`} className="text-alert text-xs">
+          {problem}
+        </span>
+      )}
     </label>
   );
 }

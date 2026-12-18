@@ -13,6 +13,7 @@ import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import type { Theme } from "../bindings/Theme";
 import { PLATFORM } from "../lib/platform";
+import { NumberField } from "../components/NumberField";
 
 export function SettingsView({
   section,
@@ -142,14 +143,12 @@ function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }
         </label>
         <label className="grid gap-1.5">
           New sessions last (minutes)
-          <input
+          <NumberField
             name="defaultSessionMinutes"
-            type="number"
             min={1}
             max={720}
-            className="field"
             value={draft.defaultSessionMinutes}
-            onChange={(e) => set({ defaultSessionMinutes: Number(e.target.value) })}
+            onChange={(n) => set({ defaultSessionMinutes: n })}
           />
         </label>
       </fieldset>

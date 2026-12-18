@@ -4,6 +4,7 @@ import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
+import { NumberField } from "../NumberField";
 
 export function StartForm({
   defaultMinutes,
@@ -123,14 +124,13 @@ export function StartForm({
             </button>
           ))}
           <label className="text-muted ml-2 flex items-center gap-2">
-            <input
+            <NumberField
               name="plannedMinutes"
-              type="number"
               min={1}
               max={720}
               className="field w-20"
               value={draft.plannedMinutes}
-              onChange={(e) => set({ plannedMinutes: Number(e.target.value) })}
+              onChange={(n) => set({ plannedMinutes: n })}
             />
             minutes
           </label>
