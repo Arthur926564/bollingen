@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
 import { api } from "./lib/api";
-import { useChanged } from "./lib/useChanged";
 import { useQuery } from "./lib/useQuery";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
@@ -37,11 +36,15 @@ export function App() {
   const [help, setHelp] = useState(false);
   const [startSignal, setStartSignal] = useState(0);
   const [endRequested, setEndRequested] = useState(false);
-  useChanged(["focus-start", "focus-end"], (topic) => {
-    setView("focus");
-    if (topic === "focus-start") setStartSignal((n) => n + 1);
-    else setEndRequested(true);
-  });
+  useEffect(
+    () =>
+      api.onRequest((request) => {
+        setView("focus");
+        if (request === "focusStart") setStartSignal((n) => n + 1);
+        else setEndRequested(true);
+      }),
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

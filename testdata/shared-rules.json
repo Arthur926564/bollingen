@@ -1,0 +1,30 @@
+{
+  "_about": "Rules both the core (Rust) and the page (TypeScript) run, with cases both test against (plan 3.4): crates/core/src/sessions/shared_rules_tests.rs and src/lib/sharedRules.test.ts.",
+  "timerMinutes": [
+    [null, null],
+    [0, 0],
+    [59999, 0],
+    [60000, 1],
+    [3719999, 61],
+    [-5000, 0]
+  ],
+  "sameWork": [
+    ["Thesis", "thesis", true],
+    ["  Thesis ", "THESIS", true],
+    ["Thesis", "Thesis draft", false],
+    ["", " ", true],
+    ["Écrire", "écrire", true]
+  ],
+  "formatRemaining": [
+    [0, "00:00"],
+    [1, "00:01"],
+    [1000, "00:01"],
+    [1001, "00:02"],
+    [61000, "01:01"],
+    [3599001, "1:00:00"],
+    [3725000, "1:02:05"],
+    [-1, "+00:00"],
+    [-5000, "+00:05"],
+    [-3725000, "+1:02:05"]
+  ]
+}

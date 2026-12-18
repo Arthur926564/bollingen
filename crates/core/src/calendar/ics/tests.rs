@@ -1,5 +1,6 @@
 use super::*;
 use chrono_tz::Europe::Zurich;
+use std::fmt::Write as _;
 
 /// Monday 14 Sep 2026, the first day of term.
 fn day(d: &str) -> NaiveDate {
@@ -79,14 +80,15 @@ fn a_weekly_series_with_an_exception_a_moved_and_a_cancelled_lecture() {
     );
     assert_eq!(moved.end, at("2026-10-06", 15, 45));
     assert_eq!(p.skipped.cancelled, 1);
-    assert!(p.warnings.is_empty());
+    crate::assert_none(p.warnings);
 }
 
 #[test]
 fn a_university_export_lists_every_lecture_on_its_own() {
     let mut events = String::new();
     for (i, d) in ["20260915", "20260922", "20260929"].iter().enumerate() {
-        events += &format!(
+        let _ = write!(
+            events,
             "BEGIN:VEVENT\r\nUID:lecture-{i}@isa\r\nDTSTART:{d}T120000Z\r\nDTEND:{d}T134500Z\r\nSUMMARY:Linear algebra\r\nLOCATION:CE 1 1\r\nEND:VEVENT\r\n"
         );
     }
@@ -144,7 +146,7 @@ END:VEVENT\r
         vec!["Wed 16 Sep 10:00 Seminar", "Thu 17 Sep 08:00 Floating"]
     );
     assert_eq!(p.occurrences[0].end, at("2026-09-16", 11, 30));
-    assert!(p.warnings.is_empty());
+    crate::assert_none(p.warnings);
 }
 
 #[test]
@@ -175,7 +177,7 @@ SUMMARY:Blip\r
 END:VEVENT\r
 ");
     let p = parse_zh(&ics);
-    assert!(p.occurrences.is_empty());
+    crate::assert_none(p.occurrences);
     assert_eq!(
         p.skipped,
         Skipped {

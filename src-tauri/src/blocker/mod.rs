@@ -9,6 +9,7 @@
 
 #[cfg(target_os = "linux")]
 mod linux;
+mod running;
 
 use std::collections::VecDeque;
 use std::fs::OpenOptions;
@@ -17,6 +18,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use bollingen_core::blocking::{procs, Enforcement, Helper, Plan, StoppedApp};
+use bollingen_core::ErrorKind;
 
 #[cfg(target_os = "linux")]
 pub use linux::enable_helper;
@@ -27,14 +29,14 @@ pub use linux::enable_helper;
 /// (anything else: the command).
 #[derive(Debug, PartialEq)]
 pub struct EnableError {
-    pub kind: &'static str,
+    pub kind: ErrorKind,
     pub message: String,
 }
 
 #[cfg(not(target_os = "linux"))]
 pub fn enable_helper() -> Result<(), EnableError> {
     Err(EnableError {
-        kind: "conflict",
+        kind: ErrorKind::Conflict,
         message: "Site blocking works on Linux only for now.".into(),
     })
 }
@@ -154,14 +156,8 @@ impl Engine {
     /// `dev_log`: a dev build defaults to a dry run so it never touches the real helper (whose
     /// block belongs to the installed app) or closes your apps.
     pub fn from_env(dev_log: Option<PathBuf>) -> Self {
-        let lease_secs = std::env::var("BOLLINGEN_BLOCK_LEASE_SECS")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(90);
-        let dry_run = std::env::var("BOLLINGEN_BLOCKER")
-            .ok()
-            .and_then(|v| v.strip_prefix("dry-run:").map(PathBuf::from))
-            .or(dev_log.clone());
+        let lease_secs = crate::env::block_lease_secs().unwrap_or(90);
+        let dry_run = crate::env::dry_run_log().or(dev_log.clone());
         // Off Linux only a dry run (tests, dev builds) acts on sites, by logging them.
         let sites_supported = cfg!(target_os = "linux") || dry_run.is_some();
         #[cfg(target_os = "linux")]
@@ -239,9 +235,9 @@ impl Engine {
 
         if !plan.apps.is_empty() && self.next_scan.is_none_or(|t| now >= t) {
             self.next_scan = Some(now + Duration::from_secs(2));
-            if let Some(uid) = procs::own_uid() {
+            if let Some(uid) = running::own_uid() {
                 let me = std::process::id() as i32;
-                for (pid, app) in procs::select(&procs::list(uid), &plan.apps, uid, me) {
+                for (pid, app) in procs::select(&running::list(uid), &plan.apps, uid, me) {
                     if self.apps.stop(pid, &app).is_ok() {
                         self.stopped.push_front(StoppedApp { app, at: now_ms });
                         self.stopped.truncate(20);

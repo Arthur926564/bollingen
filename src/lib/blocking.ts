@@ -1,5 +1,6 @@
 import type { Enforcement } from "../bindings/Enforcement";
 import { clockLabel } from "./timeline";
+import type { ErrorKind } from "../bindings/ErrorKind";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -50,7 +51,7 @@ export const ENABLE_COMMAND = "sudo systemctl enable --now bollingen-blockd@$(id
 export const LOG_COMMAND = "journalctl -u bollingen-blockd@$(id -u).service";
 
 /** After "Turn on site blocking" failed: what to try next, by the error's kind. */
-export function turnOnNext(kind: string | undefined): { hint: string; command: string } | null {
+export function turnOnNext(kind: ErrorKind | undefined): { hint: string; command: string } | null {
   switch (kind) {
     case "start":
       return { hint: "The helper didn't start. Its log says why:", command: LOG_COMMAND };

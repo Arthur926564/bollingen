@@ -3,10 +3,15 @@ mod autostart;
 mod blocker;
 mod commands;
 mod desktop;
+mod env;
 mod events;
+mod export;
 mod hotkeys;
+#[cfg(test)]
+mod layout_tests;
 mod log;
 mod mini;
+mod releases;
 mod state;
 mod ticker;
 mod tray;
@@ -20,7 +25,7 @@ use actions::Action;
 /// `BOLLINGEN_FAKE_PLATFORM` (macos, windows) lets e2e tests show those screens on Linux;
 /// only the page changes, not what the shell does.
 fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    let fake = std::env::var("BOLLINGEN_FAKE_PLATFORM").ok();
+    let fake = env::fake_platform();
     let platform = match fake.as_deref() {
         Some(p @ ("linux" | "macos" | "windows")) => p,
         _ => std::env::consts::OS,
@@ -121,63 +126,7 @@ pub fn run() {
                 _ => {}
             }
         })
-        .invoke_handler(tauri::generate_handler![
-            commands::app_info,
-            commands::get_settings,
-            commands::settings_update,
-            commands::session_current,
-            commands::session_start,
-            commands::session_pause,
-            commands::session_resume,
-            commands::session_end,
-            commands::session_log,
-            commands::session_awaiting_log,
-            commands::session_recent,
-            commands::session_delete,
-            commands::distraction_record,
-            commands::focus_context,
-            commands::session_pause_note,
-            commands::scoreboard_load,
-            commands::goal_set,
-            commands::goal_history,
-            commands::target_set,
-            commands::plan_load,
-            commands::plan_save,
-            commands::plan_replan,
-            commands::plan_start_block,
-            commands::plan_add_block,
-            commands::plan_remove_block,
-            commands::calendar_list,
-            commands::calendar_preview,
-            commands::calendar_import,
-            commands::calendar_remove,
-            commands::recurring_list,
-            commands::recurring_create,
-            commands::recurring_update,
-            commands::recurring_stop,
-            commands::shutdown_state,
-            commands::shutdown_check,
-            commands::shutdown_complete,
-            commands::shutdown_reopen,
-            commands::shutdown_set_items,
-            commands::review_load,
-            commands::review_save,
-            commands::blocking_status,
-            commands::helper_enable,
-            commands::blocklist_list,
-            commands::blocklist_add,
-            commands::blocklist_set_enabled,
-            commands::blocklist_remove,
-            commands::data_export_json,
-            commands::data_export_csv,
-            commands::data_import_json,
-            commands::mini_toggle,
-            commands::mini_visible,
-            commands::show_main,
-            commands::open_releases,
-            commands::autostart_get,
-            commands::autostart_set,
-        ])
+        .invoke_handler(commands::handlers!())
         .build(tauri::generate_context!())
         .expect("error while building Bollingen")
         .run(|app, event| match event {

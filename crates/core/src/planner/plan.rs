@@ -51,6 +51,7 @@ pub struct Window {
 }
 
 impl Window {
+    #[must_use]
     pub fn for_day_start(day_start_hour: u32) -> Self {
         let start = i64::from(day_start_hour) * 60;
         Self {
@@ -63,6 +64,11 @@ impl Window {
 /// Blocks must sit inside the day and have positive length. Deep, shallow, admin and break
 /// blocks can't overlap each other; commitments (a lecture, an imported event) may overlap
 /// anything, since they are fixed and you choose which one you attend (D29).
+///
+/// # Errors
+///
+/// The message to show for a block that is empty, too short, outside the day, or overlapping
+/// another it may not overlap.
 pub fn validate(blocks: &[Draft], window: Window) -> Result<(), String> {
     let mut sorted: Vec<&Draft> = blocks.iter().collect();
     sorted.sort_by_key(|b| b.start_min);
@@ -98,6 +104,7 @@ fn label(b: &Draft) -> &str {
 /// Split a revision's blocks at `now` for a re-plan. Returns `(kept, to_redraw)`:
 /// blocks over before `now` are kept as they were, a block in progress is cut in two
 /// (both halves keep its key), later blocks are copied for redrawing.
+#[must_use]
 pub fn replan(blocks: &[Draft], now: i64) -> (Vec<Draft>, Vec<Draft>) {
     let mut kept = Vec::new();
     let mut redraw = Vec::new();
@@ -121,6 +128,10 @@ pub fn replan(blocks: &[Draft], now: i64) -> (Vec<Draft>, Vec<Draft>) {
 }
 
 /// Locked blocks must come through an edit unchanged.
+///
+/// # Errors
+///
+/// The message to show when a locked block was changed, removed or added.
 pub fn check_locked_unchanged(locked: &[Draft], submitted: &[Draft]) -> Result<(), String> {
     for l in locked {
         let same = submitted.iter().any(|s| {
@@ -142,11 +153,16 @@ pub fn check_locked_unchanged(locked: &[Draft], submitted: &[Draft]) -> Result<(
 
 /// Blocks entirely before `cutoff` are locked. A block crossing it stays editable,
 /// but its start may not move earlier than the cutoff (enforced by `validate_edit`).
+#[must_use]
 pub fn is_locked(block: &Draft, cutoff: Option<i64>) -> bool {
     cutoff.is_some_and(|c| block.end_min <= c)
 }
 
 /// Editable blocks may not reach back before the cutoff.
+///
+/// # Errors
+///
+/// The message to show when a block changes time that has already passed.
 pub fn validate_edit(editable: &[Draft], cutoff: Option<i64>) -> Result<(), String> {
     if let Some(c) = cutoff {
         if let Some(b) = editable.iter().find(|b| b.start_min < c) {

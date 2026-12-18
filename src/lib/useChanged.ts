@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
-import { api, type ChangeTopic } from "./api";
+import { api } from "./api";
+import type { Topic } from "../bindings/Topic";
 
 /** Run `handler` whenever the backend reports a change on one of `topics`. */
-export function useChanged(topics: ChangeTopic[], handler: (topic: ChangeTopic) => void) {
+export function useChanged(topics: Topic[], handler: (topic: Topic) => void) {
   const latest = useRef(handler);
   const key = topics.join(",");
   useEffect(() => {

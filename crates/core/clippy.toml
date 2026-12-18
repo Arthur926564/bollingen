@@ -1,0 +1,14 @@
+# The core does no platform I/O beyond its own files (plan 3.6): it takes the time and any
+# setting from its caller, and never lists folders except to prune its own backups.
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "take `now` (epoch ms) as an argument" },
+  { path = "std::time::Instant::now", reason = "take `now` (epoch ms) as an argument" },
+  { path = "chrono::Utc::now", reason = "take `now` (epoch ms) as an argument" },
+  { path = "chrono::Local::now", reason = "take `now` and a time zone as arguments" },
+  { path = "std::env::var", reason = "the shell reads the environment" },
+  { path = "std::env::var_os", reason = "the shell reads the environment" },
+  { path = "std::fs::read_dir", reason = "platform I/O belongs in the shell" },
+]
+
+# Names the docs use as words; ".." keeps clippy's own list.
+doc-valid-idents = ["SQLite", ".."]

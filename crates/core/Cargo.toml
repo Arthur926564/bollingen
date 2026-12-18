@@ -23,8 +23,20 @@ uuid = { version = "1.29.3", features = ["v7"] }
 # `trace`: tests count and explain the statements a tick runs (load_tests.rs).
 rusqlite = { version = "0.43", features = ["bundled", "trace"] }
 tempfile = "3.27.0"
+# The soft-delete check reads the core's own SQL (soft_delete_tests.rs).
+syn = { version = "2", features = ["full", "visit"] }
 
 [lints.clippy]
+# Pedantic, minus the lints below, each declined with why (plan 3.8).
+pedantic = { level = "warn", priority = -1 }
+# `a = b.clone()` reads better than `a.clone_from(&b)`; the strings are short.
+assigning_clones = "allow"
+# Commands hand over what they deserialised: taking it by value keeps the shell thin.
+needless_pass_by_value = "allow"
+# Minutes and counts stay far below 2^52, where f64 is exact.
+cast_precision_loss = "allow"
+# `planned`/`planner`, `start`/`starts`: the names say what they are.
+similar_names = "allow"
 # Casts that can wrap or truncate are written as checked conversions (review 2026-12-17).
 cast_possible_wrap = "warn"
 cast_possible_truncation = "warn"

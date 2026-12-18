@@ -364,6 +364,10 @@ fn shown(
 }
 
 /// Imported calendars, oldest first.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn list<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Vec<Calendar>> {
     let conn = db.conn();
     let c = clock(conn, now, tz)?;
@@ -381,6 +385,10 @@ pub struct ParsedFile {
 }
 
 /// Read `text` for today, as `s` (the settings) places today and the day's window.
+///
+/// # Errors
+///
+/// `Invalid` when the file is too large or isn't a calendar Bollingen can read.
 pub fn parse_file<Tz: TimeZone>(
     s: &settings::Settings,
     text: &str,
@@ -394,6 +402,11 @@ pub fn parse_file<Tz: TimeZone>(
 
 /// What importing `text` would do: as a new calendar, or (with `calendar_id`) as an update
 /// of one. Writes nothing.
+///
+/// # Errors
+///
+/// `Invalid` as `parse_file`; `NotFound` for an unknown calendar to update; `Storage` if the
+/// database can't be read.
 pub fn preview<Tz: TimeZone>(
     db: &Db,
     text: &str,
@@ -407,6 +420,10 @@ pub fn preview<Tz: TimeZone>(
 }
 
 /// `preview` of a file already parsed.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown calendar to update; `Storage` if the database can't be read.
 pub fn preview_parsed(
     db: &Db,
     file: &ParsedFile,
@@ -440,6 +457,11 @@ pub fn preview_parsed(
 /// Import `text` as a new calendar, or (with `calendar_id`) update one from it: from today
 /// on, matched occurrences change in place, missing ones go, new ones come. Planned days
 /// follow (see `planner::events::sync`). One transaction.
+///
+/// # Errors
+///
+/// `Invalid` as `parse_file`; `NotFound` for an unknown calendar to update; `Storage` if the
+/// database fails.
 pub fn import<Tz: TimeZone>(
     db: &mut Db,
     text: &str,
@@ -453,6 +475,10 @@ pub fn import<Tz: TimeZone>(
 }
 
 /// `import` of a file already parsed.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown calendar to update; `Storage` if the database fails.
 pub fn import_parsed(
     db: &mut Db,
     file: ParsedFile,
@@ -462,27 +488,24 @@ pub fn import_parsed(
 ) -> Result<ImportResult> {
     let ParsedFile { clock: c, read } = file;
     db.transaction(|conn| {
-        let mut row = match calendar_id {
-            Some(id) => {
-                let mut row = calendar_row(conn, id)?;
-                if let Some(n) = &read.name {
-                    row.name.clone_from(n);
-                }
-                row.file_name = file_name.to_owned();
-                row.imported_at = now;
-                repo::update(conn, &mut row, now)?;
-                row
+        let mut row = if let Some(id) = calendar_id {
+            let mut row = calendar_row(conn, id)?;
+            if let Some(n) = &read.name {
+                row.name.clone_from(n);
             }
-            None => {
-                let row = CalendarRow {
-                    meta: Meta::new(now),
-                    name: read.name.clone().unwrap_or_else(|| file_stem(file_name)),
-                    file_name: file_name.to_owned(),
-                    imported_at: now,
-                };
-                repo::insert(conn, &row)?;
-                row
-            }
+            row.file_name = file_name.to_owned();
+            row.imported_at = now;
+            repo::update(conn, &mut row, now)?;
+            row
+        } else {
+            let row = CalendarRow {
+                meta: Meta::new(now),
+                name: read.name.clone().unwrap_or_else(|| file_stem(file_name)),
+                file_name: file_name.to_owned(),
+                imported_at: now,
+            };
+            repo::insert(conn, &row)?;
+            row
         };
         let old = match calendar_id {
             Some(id) => stored(conn, id, c.today, c.window)?,
@@ -544,6 +567,10 @@ pub fn import_parsed(
 
 /// Remove a calendar from today on: its upcoming events go, and so do their copies in planned
 /// days that you haven't changed and that haven't started. The past stays.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown calendar; `Storage` if the database fails.
 pub fn remove<Tz: TimeZone>(db: &mut Db, calendar_id: &str, now: i64, tz: &Tz) -> Result<()> {
     db.transaction(|conn| {
         let c = clock(conn, now, tz)?;

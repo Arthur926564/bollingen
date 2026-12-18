@@ -85,6 +85,23 @@ pub struct PlanBlock {
     pub sessions: Vec<BlockSession>,
 }
 
+/// The block as it would be saved again unchanged: same id and key, still the rule's or the
+/// timetable's copy.
+impl From<&PlanBlock> for Draft {
+    fn from(b: &PlanBlock) -> Self {
+        Draft {
+            id: Some(b.id.clone()),
+            key: Some(b.key.clone()),
+            kind: b.kind,
+            title: b.title.clone(),
+            start_min: b.start_min,
+            end_min: b.end_min,
+            recurring_id: b.recurring_id.clone(),
+            event_id: b.event_id.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -206,7 +223,46 @@ fn parse_date(date: &str) -> Result<NaiveDate> {
     date.parse().map_err(|_| Error::invalid("Invalid date."))
 }
 
-/// The plan for `date` (default today), showing `revision` (default latest).
+/// Plans `date` (default today) from the weekly rules and the imported timetable if it has no
+/// plan yet and is today or later: what opening a day used to do inside `load`. Commands call
+/// it before `load`, which only reads (plan 3.3). Whether it wrote.
+///
+/// # Errors
+///
+/// `Invalid` for a date that isn't YYYY-MM-DD; `Storage` if the database fails.
+pub fn prepare<Tz: TimeZone>(db: &mut Db, date: Option<&str>, now: i64, tz: &Tz) -> Result<bool> {
+    db.transaction(|conn| {
+        let c = clock(conn, now, tz)?;
+        let day = match date {
+            Some(d) => parse_date(d)?,
+            None => c.today,
+        };
+        fill_days(conn, &c, &[day], now)
+    })
+}
+
+/// `prepare` for several days, inside the caller's transaction.
+pub(crate) fn fill_days(
+    conn: &Connection,
+    c: &Clock,
+    days: &[NaiveDate],
+    now: i64,
+) -> Result<bool> {
+    let mut wrote = false;
+    for &day in days {
+        if day >= c.today && revisions(conn, &day.to_string())?.is_empty() {
+            wrote |= recurring::fill(conn, day, c, now)?;
+        }
+    }
+    Ok(wrote)
+}
+
+/// The plan for `date` (default today), showing `revision` (default latest). Only reads: a day
+/// not yet planned from its rules shows empty until `prepare` runs.
+///
+/// # Errors
+///
+/// `Invalid` for a date that isn't YYYY-MM-DD; `Storage` if the database can't be read.
 pub fn load<Tz: TimeZone>(
     db: &Db,
     date: Option<&str>,
@@ -221,12 +277,7 @@ pub fn load<Tz: TimeZone>(
         None => c.today,
     };
     let date = day.to_string();
-    let mut revs = revisions(conn, &date)?;
-    if revs.is_empty() && day >= c.today {
-        // Opening a day plans it from your weekly rules, once.
-        recurring::fill(conn, day, &c, now)?;
-        revs = revisions(conn, &date)?;
-    }
+    let revs = revisions(conn, &date)?;
     let latest = revs.last().map_or(0, |r| r.number);
     let shown = revision.unwrap_or(latest).clamp(0, latest);
     let rev = revs.iter().find(|r| r.number == shown);
@@ -277,6 +328,12 @@ pub fn load<Tz: TimeZone>(
 }
 
 /// Replace the editable blocks of the latest revision with `blocks` (the whole day).
+///
+/// # Errors
+///
+/// `Invalid` for a bad date or blocks that overlap, leave the day or change what has already
+/// happened; `Conflict` for a past day, or when the plan changed since it was loaded; `Storage`
+/// if the database fails.
 pub fn save<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -332,31 +389,28 @@ pub fn save<Tz: TimeZone>(
             .chain(locked.iter().filter_map(|l| l.id.as_deref()))
             .collect();
         for d in &editable {
-            match resolve(d) {
-                Some(old) => {
-                    let mut b = old.clone();
-                    let changed = (b.kind, &b.title, b.start_min, b.end_min)
-                        != (d.kind, &d.title.trim().to_owned(), d.start_min, d.end_min);
-                    if changed {
-                        b.kind = d.kind;
-                        b.title = d.title.trim().to_owned();
-                        b.start_min = d.start_min;
-                        b.end_min = d.end_min;
-                        repo::update(conn, &mut b, now)?;
-                    }
+            if let Some(old) = resolve(d) {
+                let mut b = old.clone();
+                let changed = (b.kind, &b.title, b.start_min, b.end_min)
+                    != (d.kind, &d.title.trim().to_owned(), d.start_min, d.end_min);
+                if changed {
+                    b.kind = d.kind;
+                    b.title = d.title.trim().to_owned();
+                    b.start_min = d.start_min;
+                    b.end_min = d.end_min;
+                    repo::update(conn, &mut b, now)?;
                 }
-                None => {
-                    if d.id.is_some() {
-                        return Err(Error::conflict("The plan changed elsewhere. Reload it."));
-                    }
-                    // Only rules and imports link blocks to themselves.
-                    let fresh = Draft {
-                        recurring_id: None,
-                        event_id: None,
-                        ..(*d).clone()
-                    };
-                    insert_block(conn, &rev.meta.id, &fresh, now)?;
+            } else {
+                if d.id.is_some() {
+                    return Err(Error::conflict("The plan changed elsewhere. Reload it."));
                 }
+                // Only rules and imports link blocks to themselves.
+                let fresh = Draft {
+                    recurring_id: None,
+                    event_id: None,
+                    ..(*d).clone()
+                };
+                insert_block(conn, &rev.meta.id, &fresh, now)?;
             }
         }
         for old in &existing {
@@ -369,6 +423,10 @@ pub fn save<Tz: TimeZone>(
 }
 
 /// Add one block to a day's latest plan (used by the weekly review to plan next week).
+///
+/// # Errors
+///
+/// As `save`.
 pub fn add_block<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -376,21 +434,10 @@ pub fn add_block<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<()> {
+    // Keep what the day's rules give it: unplanned, it would load empty.
+    prepare(db, Some(date), now, tz)?;
     let plan = load(db, Some(date), None, now, tz)?;
-    let mut blocks: Vec<Draft> = plan
-        .blocks
-        .iter()
-        .map(|b| Draft {
-            id: Some(b.id.clone()),
-            key: Some(b.key.clone()),
-            kind: b.kind,
-            title: b.title.clone(),
-            start_min: b.start_min,
-            end_min: b.end_min,
-            recurring_id: b.recurring_id.clone(),
-            event_id: b.event_id.clone(),
-        })
-        .collect();
+    let mut blocks: Vec<Draft> = plan.blocks.iter().map(Draft::from).collect();
     blocks.push(Draft {
         id: None,
         key: None,
@@ -402,6 +449,10 @@ pub fn add_block<Tz: TimeZone>(
 }
 
 /// Remove one block from a day's latest plan.
+///
+/// # Errors
+///
+/// As `save`.
 pub fn remove_block<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -409,26 +460,22 @@ pub fn remove_block<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<()> {
+    prepare(db, Some(date), now, tz)?;
     let plan = load(db, Some(date), None, now, tz)?;
     let blocks: Vec<Draft> = plan
         .blocks
         .iter()
         .filter(|b| b.id != block_id)
-        .map(|b| Draft {
-            id: Some(b.id.clone()),
-            key: Some(b.key.clone()),
-            kind: b.kind,
-            title: b.title.clone(),
-            start_min: b.start_min,
-            end_min: b.end_min,
-            recurring_id: b.recurring_id.clone(),
-            event_id: b.event_id.clone(),
-        })
+        .map(Draft::from)
         .collect();
     save(db, date, blocks, now, tz)
 }
 
 /// Start a new revision of today's plan from the current minute.
+///
+/// # Errors
+///
+/// `Conflict` when today has no plan yet; `Storage` if the database fails.
 pub fn replan<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<i64> {
     db.transaction(|conn| {
         let c = clock(conn, now, tz)?;
@@ -453,6 +500,11 @@ pub fn replan<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<i64> {
 
 /// Start a deep session from a block of today's latest plan: its title is the intention,
 /// its remaining length the planned duration.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown block; `Conflict` unless it is a deep block of today's plan that
+/// hasn't ended; otherwise as `sessions::start`.
 pub fn start_block<Tz: TimeZone>(
     db: &mut Db,
     block_id: &str,
@@ -491,6 +543,10 @@ pub fn start_block<Tz: TimeZone>(
 /// Deep minutes planned per day in each day's first revision: the plan as drawn before any
 /// re-plan (a re-plan copies what already happened into the next revision). Read-only: unlike
 /// `load`, it never fills a day from your weekly rules, so days never opened are absent.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn first_plan_deep_minutes(
     conn: &Connection,
     from: NaiveDate,

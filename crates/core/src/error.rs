@@ -1,3 +1,33 @@
+use serde::Serialize;
+use ts_rs::TS;
+
+/// What went wrong, for the page to choose what to say or suggest. Core errors give the first
+/// five; the shell adds the rest, for turning the blocking helper on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum ErrorKind {
+    /// The database failed.
+    Storage,
+    /// The input or a file's contents.
+    Invalid,
+    /// It can't be done in the current state.
+    Conflict,
+    NotFound,
+    /// Reading or writing a file failed (disk full, permission).
+    Io,
+    /// No password given for the helper.
+    Auth,
+    /// The helper's command failed.
+    Failed,
+    /// The helper didn't start.
+    Start,
+    /// Already waiting for the password.
+    Busy,
+    /// A bug.
+    Internal,
+}
+
 /// Errors surfaced by the core. `kind` is stable and safe for the UI to switch on.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -13,16 +43,25 @@ pub enum Error {
     Conflict(String),
     #[error("{0} not found")]
     NotFound(&'static str),
+    #[error("{0}")]
+    Io(String),
 }
 
 impl Error {
-    pub fn kind(&self) -> &'static str {
+    #[must_use]
+    pub fn kind(&self) -> ErrorKind {
         match self {
-            Error::Db(_) | Error::Migration(_) => "storage",
-            Error::Json(_) | Error::Invalid(_) => "invalid",
-            Error::Conflict(_) => "conflict",
-            Error::NotFound(_) => "notFound",
+            Error::Db(_) | Error::Migration(_) => ErrorKind::Storage,
+            Error::Json(_) | Error::Invalid(_) => ErrorKind::Invalid,
+            Error::Conflict(_) => ErrorKind::Conflict,
+            Error::NotFound(_) => ErrorKind::NotFound,
+            Error::Io(_) => ErrorKind::Io,
         }
+    }
+
+    /// A file couldn't be read or written; `msg` says which and why.
+    pub fn io(msg: impl Into<String>) -> Self {
+        Error::Io(msg.into())
     }
 
     pub fn invalid(msg: impl Into<String>) -> Self {

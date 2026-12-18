@@ -120,7 +120,7 @@ fn param<'a>(p: &'a Property<'a>, key: &str) -> Option<&'a str> {
     p.params
         .iter()
         .find(|x| x.key.as_str().eq_ignore_ascii_case(key))
-        .and_then(|x| x.val.as_ref().map(|v| v.as_str()))
+        .and_then(|x| x.val.as_ref().map(icalendar::parser::ParseString::as_str))
 }
 
 fn text(c: &Component<'_>, name: &str) -> String {
@@ -164,21 +164,19 @@ impl Times {
             return Some(When::Zoned(chrono_tz::UTC.from_utc_datetime(&n)));
         }
         let n = NaiveDateTime::parse_from_str(raw, "%Y%m%dT%H%M%S").ok()?;
-        match tzid {
-            None => Some(When::Floating(n)),
-            Some(name) => match zone(name) {
-                // In a clock change's gap, the first valid instant after it.
-                Some(z) => Some(When::Zoned(
-                    z.from_local_datetime(&n)
-                        .earliest()
-                        .unwrap_or_else(|| z.from_utc_datetime(&(n - z_offset(z, n)))),
-                )),
-                None => {
-                    self.unknown_zones.insert(name.trim_matches('"').to_owned());
-                    Some(When::Floating(n))
-                }
-            },
-        }
+        let Some(name) = tzid else {
+            return Some(When::Floating(n));
+        };
+        let Some(z) = zone(name) else {
+            self.unknown_zones.insert(name.trim_matches('"').to_owned());
+            return Some(When::Floating(n));
+        };
+        // In a clock change's gap, the first valid instant after it.
+        Some(When::Zoned(
+            z.from_local_datetime(&n)
+                .earliest()
+                .unwrap_or_else(|| z.from_utc_datetime(&(n - z_offset(z, n)))),
+        ))
     }
 
     /// All values of a property (EXDATE and RDATE may list several, comma separated).
@@ -379,6 +377,15 @@ fn title(c: &Component<'_>) -> String {
 }
 
 /// Every timed occurrence in `ics` whose local start lies in `[from, to)` (app zone).
+///
+/// # Errors
+///
+/// `ParseError::NotACalendar` when the text isn't iCalendar; `ParseError::TooLarge` when it
+/// unfolds into too many occurrences.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one pass over the file's events; split, its steps would pass the same state around"
+)]
 pub fn parse<Tz: TimeZone>(
     ics: &str,
     tz: &Tz,

@@ -20,28 +20,38 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0011_indexes.sql")),
 ];
 
+#[must_use]
 pub fn migrations() -> Migrations<'static> {
     Migrations::from_slice(MIGRATIONS)
 }
 
-/// Owner of the single SQLite connection.
+/// Owner of the single `SQLite` connection.
 pub struct Db {
     pub(crate) conn: Connection,
 }
 
 impl Db {
     /// Open (or create) the database at `path` and bring its schema up to date. An existing
-    /// database that needs migrating is first copied to `backups/` next to it.
-    pub fn open(path: &Path) -> Result<Self> {
+    /// database that needs migrating is first copied to `backups/` next to it, named with
+    /// `now` (epoch ms): the core never reads the clock (plan 3.6).
+    ///
+    /// # Errors
+    ///
+    /// `Io` if the backup before a migration can't be written; `Invalid` if a newer version
+    /// wrote the database; `Storage` if it can't be opened or migrated.
+    pub fn open(path: &Path, now: i64) -> Result<Self> {
         let existed = path.exists();
         let conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         if existed {
-            backup_before_migrating(&conn, path)?;
+            backup_before_migrating(&conn, path, now)?;
         }
         Self::init(conn)
     }
 
+    /// # Errors
+    ///
+    /// `Storage` if SQLite can't create the database or migrate it.
     pub fn open_in_memory() -> Result<Self> {
         Self::init(Connection::open_in_memory()?)
     }
@@ -58,6 +68,11 @@ impl Db {
     }
 
     /// Run `f` atomically: commit on `Ok`, roll back on `Err`.
+    ///
+    /// # Errors
+    ///
+    /// Whatever `f` returns, after rolling back; `Storage` if the transaction can't begin or
+    /// commit.
     pub fn transaction<T>(&mut self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let tx = self.conn.transaction()?;
         let out = f(&tx)?;
@@ -73,6 +88,14 @@ pub const KEEP_BACKUPS: usize = 5;
 /// Delete all but the newest `KEEP_BACKUPS` files in `dir` whose name starts with `prefix`.
 /// Names carry a sortable timestamp, so name order is age order. `keep_too` is never deleted
 /// (the backup just made). Other files are left alone.
+///
+/// # Errors
+///
+/// The I/O error of listing `dir` or deleting a file.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the backups are the database's own files: pruning them belongs next to making them"
+)]
 pub fn prune_backups(dir: &Path, prefix: &str, keep_too: &Path) -> std::io::Result<()> {
     let mut old: Vec<_> = std::fs::read_dir(dir)?
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -92,6 +115,10 @@ pub fn prune_backups(dir: &Path, prefix: &str, keep_too: &Path) -> std::io::Resu
 
 /// Owner-only access to a file holding the user's data (a backup, an export). No-op where
 /// Unix modes don't apply.
+///
+/// # Errors
+///
+/// The permission change's I/O error (Unix only).
 pub fn make_private(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {
@@ -104,7 +131,7 @@ pub fn make_private(path: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
+fn backup_before_migrating(conn: &Connection, path: &Path, now: i64) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let latest = crate::time::count(MIGRATIONS.len());
     let dir = path.parent().unwrap_or(Path::new(".")).join("backups");
@@ -118,11 +145,11 @@ fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
     if version == 0 || version == latest {
         return Ok(());
     }
-    let io = |e: std::io::Error| Error::invalid(format!("Could not back up before updating: {e}"));
+    let io = |e: std::io::Error| Error::io(format!("Could not back up before updating: {e}"));
     std::fs::create_dir_all(&dir).map_err(io)?;
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
+    // Whole seconds, as backups have always been named: `prune_backups` sorts by name, and
+    // the folder already holds such names.
+    let stamp = now.max(0) / 1000;
     let target = dir.join(format!(
         "before-migration-{stamp}-v{version}-to-v{latest}.db"
     ));
@@ -137,6 +164,8 @@ fn backup_before_migrating(conn: &Connection, path: &Path) -> Result<()> {
 mod tests {
     use super::*;
 
+    const NOW: i64 = 1_796_428_800_000;
+
     #[test]
     fn migrations_are_valid() {
         migrations().validate().unwrap();
@@ -146,7 +175,7 @@ mod tests {
     fn reopening_a_database_keeps_data() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("t.db");
-        Db::open(&path)
+        Db::open(&path, NOW)
             .unwrap()
             .conn
             .execute(
@@ -154,7 +183,7 @@ mod tests {
                 [],
             )
             .unwrap();
-        let again = Db::open(&path).unwrap();
+        let again = Db::open(&path, NOW).unwrap();
         let n: i64 = again
             .conn
             .query_row("SELECT count(*) FROM settings", [], |r| r.get(0))
@@ -175,6 +204,10 @@ mod tests {
         .unwrap();
     }
 
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test looks at the backups made"
+    )]
     fn backups(path: &Path) -> Vec<std::path::PathBuf> {
         std::fs::read_dir(path.parent().unwrap().join("backups"))
             .map(|d| d.map(|e| e.unwrap().path()).collect())
@@ -186,13 +219,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
         old_database(&path, 3);
-        Db::open(&path).unwrap();
+        Db::open(&path, 1_796_428_800_999).unwrap();
         let made = backups(&path);
         assert_eq!(made.len(), 1);
         let name = made[0].file_name().unwrap().to_str().unwrap().to_owned();
-        assert!(
-            name.ends_with(&format!("-v3-to-v{}.db", MIGRATIONS.len())),
-            "{name}"
+        assert_eq!(
+            name,
+            format!("before-migration-1796428800-v3-to-v{}.db", MIGRATIONS.len()),
+            "seconds, as before"
         );
         // The backup is the old database, data included.
         let copy = Connection::open(&made[0]).unwrap();
@@ -204,7 +238,7 @@ mod tests {
             .unwrap();
         assert_eq!((v, rows), (3, 1));
         // Up to date now: opening again makes no new backup.
-        Db::open(&path).unwrap();
+        Db::open(&path, NOW).unwrap();
         assert_eq!(backups(&path).len(), 1);
     }
 
@@ -221,7 +255,7 @@ mod tests {
                 [],
             )
             .unwrap();
-        let db = Db::open(&path).unwrap();
+        let db = Db::open(&path, NOW).unwrap();
         let row: (String, String, String, Option<String>) = db
             .conn
             .query_row(
@@ -253,7 +287,7 @@ mod tests {
                    resumed_at) VALUES ('p', 1, 1, 's', 1, 2);",
             )
             .unwrap();
-        let db = Db::open(&path).unwrap();
+        let db = Db::open(&path, NOW).unwrap();
         let session: (String, String) = db
             .conn
             .query_row("SELECT accomplished, next_step FROM sessions", [], |r| {
@@ -281,7 +315,7 @@ mod tests {
                  INSERT INTO plan_blocks VALUES ('c', 1, 3, 9, 'r', 'k2', 'admin', 'Mail', 600, 615);",
             )
             .unwrap();
-        let db = Db::open(&path).unwrap();
+        let db = Db::open(&path, NOW).unwrap();
         let rows: Vec<(String, String, Option<i64>, Option<String>)> = db
             .conn
             .prepare("SELECT id, kind, deleted_at, recurring_id FROM plan_blocks ORDER BY id")
@@ -319,22 +353,22 @@ mod tests {
     fn new_databases_need_no_backup() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
-        Db::open(&path).unwrap();
-        Db::open(&path).unwrap();
-        assert!(backups(&path).is_empty());
+        Db::open(&path, NOW).unwrap();
+        Db::open(&path, NOW).unwrap();
+        crate::assert_none(backups(&path));
     }
 
     #[test]
     fn data_from_a_newer_version_is_refused_untouched() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
-        Db::open(&path).unwrap();
+        Db::open(&path, NOW).unwrap();
         let future = crate::time::count(MIGRATIONS.len()) + 1;
         Connection::open(&path)
             .unwrap()
             .pragma_update(None, "user_version", future)
             .unwrap();
-        let err = Db::open(&path).err().unwrap().to_string();
+        let err = Db::open(&path, NOW).err().unwrap().to_string();
         assert!(err.contains("newer version"), "{err}");
         let v: i64 = Connection::open(&path)
             .unwrap()
@@ -354,7 +388,7 @@ mod tests {
         }
         std::fs::write(b.join("before-import-x.db"), "").unwrap();
         old_database(&path, 2);
-        Db::open(&path).unwrap();
+        Db::open(&path, NOW).unwrap();
         let left = backups(&path);
         assert_eq!(
             left.len(),
@@ -366,12 +400,16 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test looks at the backups left"
+    )]
     fn backups_are_private_and_pruning_spares_the_newest() {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
         old_database(&path, 2);
-        Db::open(&path).unwrap();
+        Db::open(&path, NOW).unwrap();
         let made = backups(&path).into_iter().next().unwrap();
         let mode = std::fs::metadata(&made).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600, "{}", made.display());
@@ -408,7 +446,7 @@ mod tests {
             .unwrap()
             .collect::<std::result::Result<_, _>>()
             .unwrap();
-        assert!(!tables.is_empty());
+        assert!(!tables.is_empty(), "no tables");
         for table in tables {
             let columns: Vec<(String, String, bool, i64)> = db
                 .conn

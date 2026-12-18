@@ -91,7 +91,7 @@ fn logging_requires_an_ended_session_and_honest_numbers() {
     assert!(log(&mut db, &id, bad, T0 + 21 * MIN).is_err());
     let saved = log(&mut db, &id, entry(18), T0 + 21 * MIN).unwrap();
     assert_eq!(saved.logged_minutes, Some(18));
-    assert!(awaiting_log(&db).unwrap().is_empty());
+    crate::assert_none(awaiting_log(&db).unwrap());
 }
 
 #[test]
@@ -211,7 +211,7 @@ fn a_pause_can_note_where_you_stopped() {
         set_pause_note(&mut db, &"x".repeat(NEXT_STEP_MAX_CHARS + 1), T0 + 3 * MIN)
             .unwrap_err()
             .kind(),
-        "invalid"
+        crate::ErrorKind::Invalid
     );
 
     assert_eq!(

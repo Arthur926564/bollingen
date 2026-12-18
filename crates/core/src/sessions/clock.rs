@@ -23,21 +23,41 @@ pub fn focused_ms(start: i64, until: i64, pauses: &[(i64, Option<i64>)]) -> i64 
     total.saturating_sub(paused).max(0)
 }
 
+#[must_use]
 pub fn is_stale(last_seen: i64, now: i64) -> bool {
     now.saturating_sub(last_seen) > STALE_AFTER_MS
 }
 
 /// Minutes as milliseconds, saturating (a planned length comes from stored data).
+#[must_use]
 pub fn minutes_ms(minutes: i64) -> i64 {
     minutes.saturating_mul(60_000)
 }
 
+/// Time left as the timer shows it, "MM:SS" or "H:MM:SS": rounded up, so it reaches 00:00
+/// exactly when time is up. Overtime (negative) is prefixed with "+". The page's
+/// `formatClock` is the same rule (shared cases: `testdata/shared-rules.json`).
+#[must_use]
+pub fn format_remaining(ms: i64) -> String {
+    let shown = if ms > 0 { ms.saturating_add(999) } else { ms };
+    let secs = shown.unsigned_abs() / 1000;
+    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
+    let sign = if ms < 0 { "+" } else { "" };
+    if h > 0 {
+        format!("{sign}{h}:{m:02}:{s:02}")
+    } else {
+        format!("{sign}{m:02}:{s:02}")
+    }
+}
+
 /// Whole minutes, rounded down: never credit time that was not worked.
+#[must_use]
 pub fn whole_minutes(ms: i64) -> i64 {
     ms.max(0) / 60_000
 }
 
 /// The most minutes a log may claim: the full span of the session, rounded up.
+#[must_use]
 pub fn loggable_minutes(start: i64, end: i64) -> i64 {
     end.saturating_sub(start).max(0).saturating_add(59_999) / 60_000
 }

@@ -48,12 +48,14 @@ fn algorithms(start: &str, end: &str) -> String {
     )
 }
 
-fn plan(db: &Db, date: &str, now: i64) -> DayPlan {
+/// The day as a command shows it: prepared, then loaded.
+fn plan(db: &mut Db, date: &str, now: i64) -> DayPlan {
+    planner::prepare(db, Some(date), now, &Utc).unwrap();
     planner::load(db, Some(date), None, now, &Utc).unwrap()
 }
 
 /// (title, start, end, from an event) for each block of a day.
-fn summary(db: &Db, date: &str, now: i64) -> Vec<(String, i64, i64, bool)> {
+fn summary(db: &mut Db, date: &str, now: i64) -> Vec<(String, i64, i64, bool)> {
     plan(db, date, now)
         .blocks
         .iter()
@@ -124,7 +126,7 @@ fn a_new_timetable_fills_new_days_and_planned_ones_without_a_replan() {
         }]
     );
     // A preview writes nothing.
-    assert!(list(&db, NOW, &Utc).unwrap().is_empty());
+    crate::assert_none(list(&db, NOW, &Utc).unwrap());
 
     let r = import(&mut db, &file, "autumn.ics", None, NOW, &Utc).unwrap();
     assert_eq!(
@@ -140,21 +142,21 @@ fn a_new_timetable_fills_new_days_and_planned_ones_without_a_replan() {
 
     // An unplanned day gets it when first opened.
     assert_eq!(
-        summary(&db, MON1, NOW),
+        summary(&mut db, MON1, NOW),
         vec![line("Algorithms · BC 01", 555, 660)]
     );
     // A planned day gets it next to your deep block: commitments may overlap.
-    let monday = plan(&db, MON2, NOW);
+    let monday = plan(&mut db, MON2, NOW);
     assert_eq!(monday.revision_number, 1, "never a re-plan");
     assert_eq!(
-        summary(&db, MON2, NOW),
+        summary(&mut db, MON2, NOW),
         vec![
             ("Thesis".into(), 540, 660, false),
             line("Algorithms · BC 01", 555, 660)
         ]
     );
     // Days with nothing on aren't planned by opening them.
-    assert!(plan(&db, TUE1, NOW).revisions.is_empty());
+    crate::assert_none(plan(&mut db, TUE1, NOW).revisions);
 }
 
 #[test]
@@ -172,10 +174,10 @@ fn an_update_moves_renames_removes_and_adds_but_keeps_what_you_changed() {
         .unwrap()
         .calendar;
     for day in [MON1, TUE1, WED1, MON2, MON3] {
-        plan(&db, day, NOW);
+        plan(&mut db, day, NOW);
     }
     // You rename one Monday's copy, and delete the seminar's.
-    let mut monday = drafts(&plan(&db, MON2, NOW));
+    let mut monday = drafts(&plan(&mut db, MON2, NOW));
     monday[0].title = "Algorithms (skipping)".into();
     planner::save(&mut db, MON2, monday, NOW, &Utc).unwrap();
     planner::save(&mut db, WED1, vec![], NOW, &Utc).unwrap();
@@ -208,25 +210,29 @@ fn an_update_moves_renames_removes_and_adds_but_keeps_what_you_changed() {
     assert_eq!(r.calendar.upcoming, 5);
 
     assert_eq!(
-        summary(&db, MON1, NOW),
+        summary(&mut db, MON1, NOW),
         vec![line("Algorithms · BC 01", 615, 720)]
     );
     assert_eq!(
-        summary(&db, MON2, NOW),
+        summary(&mut db, MON2, NOW),
         vec![line("Algorithms (skipping)", 555, 660)],
         "your edit stays"
     );
     assert_eq!(
-        summary(&db, MON3, NOW),
+        summary(&mut db, MON3, NOW),
         vec![line("Algorithms · BC 01", 615, 720)]
     );
-    assert!(summary(&db, TUE1, NOW).is_empty(), "the lab went");
+    assert!(summary(&mut db, TUE1, NOW).is_empty(), "the lab went");
     assert!(
-        summary(&db, WED1, NOW).is_empty(),
+        summary(&mut db, WED1, NOW).is_empty(),
         "you deleted it: it stays deleted"
     );
-    assert_eq!(summary(&db, THU1, NOW), vec![line("Exam", 480, 600)]);
-    assert_eq!(plan(&db, MON1, NOW).revision_number, 1, "never a re-plan");
+    assert_eq!(summary(&mut db, THU1, NOW), vec![line("Exam", 480, 600)]);
+    assert_eq!(
+        plan(&mut db, MON1, NOW).revision_number,
+        1,
+        "never a re-plan"
+    );
 }
 
 #[test]
@@ -250,12 +256,12 @@ fn the_past_started_blocks_and_replanned_time_stay_as_they_were() {
         .unwrap()
         .calendar;
     assert_eq!(
-        summary(&db, "2026-12-05", NOW).len(),
+        summary(&mut db, "2026-12-05", NOW).len(),
         1,
         "today, earlier: added"
     );
-    plan(&db, MON1, NOW);
-    plan(&db, MON2, NOW);
+    plan(&mut db, MON1, NOW);
+    plan(&mut db, MON2, NOW);
 
     // Monday 09:30: Algorithms has started. A re-plan at 12:00 locks the morning.
     let noon = at(2, 12 * 60);
@@ -269,13 +275,13 @@ fn the_past_started_blocks_and_replanned_time_stay_as_they_were() {
         "from today on: three Algorithms and the afternoon"
     );
     assert_eq!(
-        summary(&db, MON1, later),
+        summary(&mut db, MON1, later),
         vec![("Algorithms · BC 01".into(), 555, 660, false)],
         "before the re-plan point: kept, now an ordinary block; the afternoon, ahead: gone"
     );
-    assert!(summary(&db, MON2, later).is_empty());
+    crate::assert_none(summary(&mut db, MON2, later));
     assert_eq!(
-        summary(&db, "2026-12-05", later),
+        summary(&mut db, "2026-12-05", later),
         vec![line("Saturday class", 480, 540)],
         "the past"
     );
@@ -288,19 +294,19 @@ fn removing_a_timetable_from_today_on() {
     let cal = import(&mut db, &file, "t.ics", None, NOW, &Utc)
         .unwrap()
         .calendar;
-    plan(&db, MON1, NOW);
-    plan(&db, MON2, NOW);
-    let mut monday = drafts(&plan(&db, MON2, NOW));
+    plan(&mut db, MON1, NOW);
+    plan(&mut db, MON2, NOW);
+    let mut monday = drafts(&plan(&mut db, MON2, NOW));
     monday[0].start_min = 560;
     planner::save(&mut db, MON2, monday, NOW, &Utc).unwrap();
 
     remove(&mut db, &cal.id, NOW, &Utc).unwrap();
-    assert!(list(&db, NOW, &Utc).unwrap().is_empty());
-    assert!(summary(&db, MON1, NOW).is_empty());
-    assert_eq!(summary(&db, MON2, NOW)[0].1, 560, "moved by you: kept");
-    assert!(!summary(&db, MON2, NOW)[0].3, "now an ordinary block");
+    crate::assert_none(list(&db, NOW, &Utc).unwrap());
+    crate::assert_none(summary(&mut db, MON1, NOW));
+    assert_eq!(summary(&mut db, MON2, NOW)[0].1, 560, "moved by you: kept");
+    assert!(!summary(&mut db, MON2, NOW)[0].3, "now an ordinary block");
     assert!(
-        summary(&db, MON3, NOW).is_empty(),
+        summary(&mut db, MON3, NOW).is_empty(),
         "not planned yet: never added"
     );
 }
@@ -323,12 +329,12 @@ fn new_uids_for_the_same_lectures_change_nothing() {
     let cal = import(&mut db, &file("x1"), "t.ics", None, NOW, &Utc)
         .unwrap()
         .calendar;
-    plan(&db, MON1, NOW);
-    let before = plan(&db, MON1, NOW).blocks[0].clone();
+    plan(&mut db, MON1, NOW);
+    let before = plan(&mut db, MON1, NOW).blocks[0].clone();
     let p = preview(&db, &file("y2"), "t.ics", Some(&cal.id), NOW, &Utc).unwrap();
     assert_eq!(p.change, Some(Change::default()));
     import(&mut db, &file("y2"), "t.ics", Some(&cal.id), NOW, &Utc).unwrap();
-    let after = plan(&db, MON1, NOW).blocks[0].clone();
+    let after = plan(&mut db, MON1, NOW).blocks[0].clone();
     assert_eq!((after.id, after.event_id), (before.id, before.event_id));
     // A second update with the same file finds them by the new UIDs.
     let r = import(&mut db, &file("y2"), "t.ics", Some(&cal.id), NOW, &Utc).unwrap();
@@ -364,7 +370,7 @@ fn late_lectures_belong_to_the_evening_before_and_too_long_ones_are_left_out() {
     assert_eq!(p.groups[0].weekday, 1, "Monday's plan");
     import(&mut db, &file, "t.ics", None, NOW, &Utc).unwrap();
     assert_eq!(
-        summary(&db, MON1, NOW),
+        summary(&mut db, MON1, NOW),
         vec![line("Observatory", 1470, 1530)]
     );
 }
@@ -374,7 +380,7 @@ fn a_timetable_block_doesnt_become_a_weekly_rule() {
     let mut db = Db::open_in_memory().unwrap();
     let file = ics("T", &[algorithms(ALGO.0, ALGO.1)]);
     import(&mut db, &file, "t.ics", None, NOW, &Utc).unwrap();
-    let block = plan(&db, MON1, NOW).blocks[0].id.clone();
+    let block = plan(&mut db, MON1, NOW).blocks[0].id.clone();
     let repeat = recurring::Repeat {
         weekdays: vec![1],
         ends_on: None,
@@ -387,7 +393,7 @@ fn a_timetable_block_doesnt_become_a_weekly_rule() {
 fn files_that_arent_timetables_are_refused() {
     let mut db = Db::open_in_memory().unwrap();
     let err = import(&mut db, "{\"not\": \"ics\"}", "x.json", None, NOW, &Utc).unwrap_err();
-    assert_eq!(err.kind(), "invalid");
+    assert_eq!(err.kind(), crate::ErrorKind::Invalid);
     assert!(list(&db, NOW, &Utc).unwrap().is_empty(), "nothing written");
     let named = preview(
         &db,

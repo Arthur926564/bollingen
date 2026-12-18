@@ -117,6 +117,9 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// # Errors
+    ///
+    /// `Invalid`, saying which setting is out of range or which shortcuts repeat.
     pub fn validate(&self) -> Result<()> {
         if self.day_start_hour > 12 {
             return Err(Error::invalid(
@@ -165,6 +168,7 @@ impl Settings {
 }
 
 /// Minutes after midnight for "HH:MM".
+#[must_use]
 pub fn parse_hhmm(text: &str) -> Option<u32> {
     let (h, m) = text.trim().split_once(':')?;
     let (h, m): (u32, u32) = (h.parse().ok()?, m.parse().ok()?);
@@ -184,6 +188,10 @@ fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
 ///
 /// Read every second: all rows are applied and parsed once. Only when some row doesn't fit
 /// are they tried one by one, to keep the rest.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read. Unusable rows are left out, never an error.
 pub fn load(conn: &Connection) -> Result<Settings> {
     let defaults = as_map(&Settings::default())?;
     let rows: Vec<(String, Value)> = repo::find::<SettingRow>(conn, "", &[])?
@@ -217,6 +225,10 @@ fn fits(map: &Map<String, Value>) -> bool {
 
 /// The stored rows `load` leaves out, each with the reason: logged at startup, since `load`
 /// runs every second and can't say. Unknown keys included (an older version's settings).
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
     Ok(left_out(conn)?.into_iter().map(|(row, _)| row).collect())
 }
@@ -225,6 +237,11 @@ pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
 /// them together pass `validate` (two shortcuts the same, say). An import checks this, so a
 /// file the app would partly ignore is refused instead. Unknown keys pass: an older version
 /// may have written them.
+///
+/// # Errors
+///
+/// `Invalid`, naming the rows `load` would leave out, or saying how the values together fail
+/// `validate`; `Storage` if the database can't be read.
 pub fn check_stored(conn: &Connection) -> Result<()> {
     let unusable: Vec<String> = left_out(conn)?
         .into_iter()
@@ -268,6 +285,9 @@ fn left_out(conn: &Connection) -> Result<Vec<(String, bool)>> {
     Ok(out)
 }
 
+/// # Errors
+///
+/// `Invalid` as `Settings::validate`; `Storage` if the database fails.
 pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
     settings.validate()?;
     db.transaction(|conn| write_changes(conn, settings, now))
@@ -276,6 +296,11 @@ pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
 /// Change only the fields in `patch` (camelCase names, as the UI knows them), on top of what
 /// is stored, in one transaction: two screens saving different fields at once can't undo each
 /// other's change. Unknown fields and values of the wrong type are refused. Returns the result.
+///
+/// # Errors
+///
+/// `Invalid` for an unknown setting, a value of the wrong kind, or a result `validate` refuses;
+/// `Storage` if the database fails.
 pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Settings> {
     db.transaction(|conn| {
         let mut map = as_map(&load(conn)?)?;
@@ -297,15 +322,48 @@ pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Setti
     })
 }
 
-/// Store the fields of `settings` that differ from what is stored.
+/// Stores a row for each setting that has none, with its value in `defaults`: the values an
+/// install starts with, so a default changed in a later version changes new installs only
+/// (plan 3.9; D30 had to work around this once). Rows already there are kept as they are,
+/// unusable ones too (`ignored_rows` reports them). Run at every start and after an import.
+/// How many rows it wrote.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
+pub fn fill_missing(conn: &Connection, defaults: &Settings, now: i64) -> Result<usize> {
+    let mut written = 0;
+    for (key, value) in as_map(defaults)? {
+        if repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])?.is_none() {
+            repo::insert(
+                conn,
+                &SettingRow {
+                    meta: Meta::new(now),
+                    key,
+                    value: value.to_string(),
+                },
+            )?;
+            written += 1;
+        }
+    }
+    Ok(written)
+}
+
+/// Store the fields of `settings` that differ from their row, or, without one, from what
+/// `load` gives. A row `load` leaves out is replaced even by the value `load` shows instead.
 fn write_changes(conn: &Connection, settings: &Settings, now: i64) -> Result<()> {
     let current = as_map(&load(conn)?)?;
     for (key, value) in as_map(settings)? {
-        if current.get(&key) == Some(&value) {
+        let row = repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])?;
+        let unchanged = match &row {
+            Some(r) => serde_json::from_str::<Value>(&r.value).ok().as_ref() == Some(&value),
+            None => current.get(&key) == Some(&value),
+        };
+        if unchanged {
             continue;
         }
         let value = value.to_string();
-        match repo::find_one::<SettingRow>(conn, "key = ?1", &[&key])? {
+        match row {
             Some(mut row) => {
                 row.value = value;
                 repo::update(conn, &mut row, now)?;
@@ -449,6 +507,62 @@ mod tests {
     }
 
     #[test]
+    fn saving_the_value_shown_replaces_a_row_that_was_left_out() {
+        let mut db = Db::open_in_memory().unwrap();
+        let bad = SettingRow {
+            meta: Meta::new(1),
+            key: "dayStartHour".into(),
+            value: "20".into(),
+        };
+        repo::insert(db.conn(), &bad).unwrap();
+        let shown = load(db.conn()).unwrap().day_start_hour;
+        let patch = serde_json::json!({ "dayStartHour": shown });
+        update(&mut db, patch.as_object().unwrap(), 2).unwrap();
+        assert!(
+            ignored_rows(db.conn()).unwrap().is_empty(),
+            "no longer logged at start"
+        );
+        assert_eq!(load(db.conn()).unwrap().day_start_hour, shown);
+    }
+
+    fn fill(db: &mut Db, defaults: &Settings, now: i64) -> usize {
+        db.transaction(|c| fill_missing(c, defaults, now)).unwrap()
+    }
+
+    #[test]
+    fn an_install_keeps_the_defaults_it_started_with() {
+        let mut db = Db::open_in_memory().unwrap();
+        let then = Settings::default();
+        let keys = as_map(&then).unwrap().len();
+        assert_eq!(fill(&mut db, &then, 1), keys, "a row for every setting");
+        // A later version changes two defaults: this install keeps what it had.
+        let later = Settings {
+            mini_window: !then.mini_window,
+            day_start_hour: then.day_start_hour + 1,
+            ..then.clone()
+        };
+        assert_eq!(fill(&mut db, &later, 2), 0);
+        assert_eq!(load(db.conn()).unwrap(), then);
+    }
+
+    #[test]
+    fn an_existing_database_is_filled_with_what_it_showed() {
+        let mut db = Db::open_in_memory().unwrap();
+        // Stored before rows were filled: only what differed from the defaults.
+        let before = Settings {
+            theme: Theme::Dark,
+            ..Settings::default()
+        };
+        save(&mut db, &before, 1).unwrap();
+        assert_eq!(load(db.conn()).unwrap(), before);
+        let keys = as_map(&before).unwrap().len();
+        assert_eq!(fill(&mut db, &Settings::default(), 2), keys - 1);
+        assert_eq!(load(db.conn()).unwrap(), before, "nothing visible changes");
+        // A row left out stays as it is: filling never overwrites.
+        assert_eq!(fill(&mut db, &Settings::default(), 3), 0);
+    }
+
+    #[test]
     fn patches_change_only_their_fields_and_never_undo_each_other() {
         let mut db = Db::open_in_memory().unwrap();
         let patch = |v: Value| v.as_object().unwrap().clone();
@@ -472,7 +586,7 @@ mod tests {
         ] {
             assert_eq!(
                 update(&mut db, &patch(bad.clone()), 3).unwrap_err().kind(),
-                "invalid",
+                crate::ErrorKind::Invalid,
                 "{bad}"
             );
         }

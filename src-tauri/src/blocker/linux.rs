@@ -11,6 +11,8 @@ use bollingen_blockproto::{Request, Response, DEFAULT_SOCKET};
 use bollingen_core::blocking::Helper;
 
 use super::{AppStopper, DryRun, EnableError, SiteBlocker};
+// `Kind`: std's `io::ErrorKind` is in use here too.
+use bollingen_core::ErrorKind as Kind;
 
 /// The helper's systemd unit, as the packages and packaging/README-blockd.md install it.
 const UNIT_FILE: &str = "bollingen-blockd@.service";
@@ -140,15 +142,12 @@ pub(super) fn blockers(
     dry_run: Option<PathBuf>,
     dev: bool,
 ) -> (Box<dyn SiteBlocker>, Box<dyn AppStopper>, bool) {
-    let blocker_env = std::env::var_os("BOLLINGEN_BLOCKER");
-    let socket_env = std::env::var_os("BOLLINGEN_BLOCKD_SOCKET");
+    let blocker_env = crate::env::blocker();
+    let socket_env = crate::env::blockd_socket();
     let real_helper = is_real_helper(blocker_env.as_deref(), socket_env.as_deref(), dev);
     // SAFETY: getuid(2) cannot fail and has no side effects.
     let uid = unsafe { libc::getuid() };
-    let (unit_dirs, wants_dirs) = helper_dirs(
-        real_helper,
-        std::env::var_os("BOLLINGEN_BLOCKD_UNIT_DIR").map(PathBuf::from),
-    );
+    let (unit_dirs, wants_dirs) = helper_dirs(real_helper, crate::env::blockd_unit_dir());
     match dry_run {
         Some(log) => {
             let d = DryRun { log };
@@ -223,7 +222,7 @@ fn systemctl_output(args: &[String]) -> Result<std::process::Output, EnableError
         .env_remove("LD_PRELOAD")
         .output()
         .map_err(|e| EnableError {
-            kind: "failed",
+            kind: Kind::Failed,
             message: format!("Could not run systemctl: {e}"),
         })
 }
@@ -242,7 +241,7 @@ fn enable_helper_for(uid: u32) -> Result<(), EnableError> {
     let listed = systemctl_output(&list_args())?;
     if let Some(unit) = other_instance(&String::from_utf8_lossy(&listed.stdout), uid) {
         return Err(EnableError {
-            kind: "conflict",
+            kind: Kind::Conflict,
             message: format!(
                 "Site blocking is set up for another account on this computer ({unit}), so \
                  Bollingen won't take it over."
@@ -300,7 +299,7 @@ fn enable_failure(stderr: &str) -> EnableError {
     };
     if let Some(reason) = auth {
         return EnableError {
-            kind: "auth",
+            kind: Kind::Auth,
             message: if enabled {
                 format!("{reason} Site blocking is enabled, though, and starts when the computer restarts.")
             } else {
@@ -321,7 +320,7 @@ fn enable_failure(stderr: &str) -> EnableError {
     // Enabled, then the start failed: the helper itself is the problem, and its log says why.
     let started = enabled || lower.contains("job for");
     EnableError {
-        kind: if started { "start" } else { "failed" },
+        kind: if started { Kind::Start } else { Kind::Failed },
         message,
     }
 }
@@ -541,12 +540,12 @@ mod tests {
     #[test]
     fn systemctl_failures_become_short_reasons_and_what_to_try_next() {
         let e = enable_failure("Failed to enable unit: Interactive authentication required.\n");
-        assert_eq!(e.kind, "auth");
+        assert_eq!(e.kind, Kind::Auth);
         assert!(e.message.contains("no password dialog"));
         assert_eq!(
             enable_failure("Failed to start unit: Access denied\n"),
             EnableError {
-                kind: "auth",
+                kind: Kind::Auth,
                 message: "The password request was cancelled or refused.".into()
             }
         );
@@ -556,16 +555,16 @@ mod tests {
              Job for bollingen-blockd@1000.service failed because the control process exited with error code.\n\
              See \"systemctl status bollingen-blockd@1000.service\" for details.\n",
         );
-        assert_eq!(crashed.kind, "start");
+        assert_eq!(crashed.kind, Kind::Start);
         assert!(crashed
             .message
             .starts_with("Job for bollingen-blockd@1000.service failed"));
         assert!(!crashed.message.contains("restarts"));
         // Enabled, then the start's password prompt was cancelled: it starts at boot.
         let half = enable_failure("Created symlink …\nFailed to start unit: Access denied\n");
-        assert_eq!(half.kind, "auth");
+        assert_eq!(half.kind, Kind::Auth);
         assert!(half.message.contains("enabled, though"));
-        assert_eq!(enable_failure("Unit file is masked.\n").kind, "failed");
+        assert_eq!(enable_failure("Unit file is masked.\n").kind, Kind::Failed);
         assert_eq!(enable_failure("one\ntwo\n").message, "two");
         assert_eq!(enable_failure("").message, "systemctl failed.");
     }

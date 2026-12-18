@@ -724,6 +724,57 @@ Phase 2 of `docs/review/a-plus-plan.md`.
   lock, the helper asked twice at startup, setuid programs skipped by the scan) are fixed
   above, with tests.
 
+## D42 — Architecture pass: one contract, writes that announce themselves, rules in one place (2026-12-18)
+
+Phase 3 of `docs/review/a-plus-plan.md`; the working plan, reviewed before starting, is
+`docs/review/phase-3-plan.md`.
+
+- **The IPC contract is generated** from the commands' Rust signatures (Q2, option C).
+  `src-tauri/contract.rs`, run by `build.rs`, parses `src/commands/*.rs` with `syn` and writes
+  the `generate_handler!` list and a ts-rs `Commands` type: each command's arguments and
+  result. `src/lib/ipc.ts`'s `call` takes a command name and checks its arguments and result
+  against that type, so renaming an argument in Rust fails `tsc`; a type test pins it. The
+  generator refuses what it can't describe (a private, generic or cfg-gated command,
+  `rename_all`, or a command outside the top level of a module file). Errors carry an `ErrorKind` (ten kinds, exported), so the page tells "refused"
+  from "the database failed" without reading the message.
+- **A write says what it changed.** The shell's database handle is a `Reader`: it gives no
+  `&mut Db`, so no transaction, and every core function that writes takes one. (Raw SQL on
+  its `&Connection` could still write; none does.) Writing goes through
+  `AppState::write(app, &[Topic], f)`, which then emits those topics and refreshes the tray
+  and the mini window. Topics are an exported type, so `tsc` refuses a page that subscribes to
+  a topic that doesn't exist. Requests to a window (`WindowRequest`) have their own event.
+- **Reads are reads.** Loading the plan, the shutdown checklist or the review no longer fills
+  in today's copies of repeating blocks or the default checklist: each has a `prepare` the
+  command calls first, through the same write path. A test opens the database with
+  `query_only` and runs every load.
+- **Settings keep their defaults.** Every key is stored once (`fill_missing` at each start and
+  in import), so a default changed in a later version no longer changes an existing install,
+  and D30's special case for the mini window is gone. Saving the value shown replaces a row
+  the app had set aside (2.4) instead of leaving it there.
+- **Rules both sides need live in core.** The focus context's lines, the review's planned vs
+  logged table and its change (`ReviewChange`: free text or an if-then plan) come from core.
+  The three rules both sides still run (the timer's minutes, "same work", the remaining time
+  the tray and the page show) are checked against one file of cases,
+  `testdata/shared-rules.json`, by Rust and by Vitest.
+- **Soft delete checked.** A test parses core's sources with `syn` and fails on a statement
+  that reads a table without `deleted_at IS NULL` for it (qualified by its alias when the
+  statement names more than one table); the repository's own and the export's are allowed
+  by name.
+- **Core reads no clock, environment or process list.** Listing processes moved to the shell
+  (`blocker/running.rs`); `Db::open` takes `now` (backup names keep their seconds format, so
+  pruning still sorts them). `crates/core/clippy.toml` forbids the clock, the environment
+  and listing folders; pruning backups says why it may. Core still writes its own files:
+  the database, its backups and exports.
+- **Smaller files.** `commands.rs` (817 lines) is a folder of six modules; the export helpers
+  and the releases opener have their own files; the mini window's and the enabling flag's
+  statics live in `AppState` (the log file and the fake clock stay global, each with a
+  comment). A test fails when a shell file passes 400 lines before its tests.
+- **Idiom.** Core passes `clippy::pedantic`: every public function returning `Result` says
+  which error kinds it gives and when; four lints are declined in `Cargo.toml`, each with
+  why. A plan block becomes a draft through one `From`.
+- **Environment variables listed once**, in `src-tauri/src/env.rs`, the only file that reads
+  them; a test writes the list into `docs/development.md`, and `make check` diffs it.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

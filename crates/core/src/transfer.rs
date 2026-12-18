@@ -18,6 +18,9 @@ pub const FORMAT: &str = "bollingen-export";
 /// still import.
 const LEGACY_FORMATS: [&str; 2] = ["deepwork-export", "cloister-export"];
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn schema_version(db: &Db) -> Result<i64> {
     Ok(db
         .conn()
@@ -25,6 +28,10 @@ pub fn schema_version(db: &Db) -> Result<i64> {
 }
 
 /// Every table and every row (including soft-deleted ones), as one JSON document.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
     let conn = db.conn();
     let mut tables = Map::new();
@@ -54,6 +61,12 @@ pub struct Imported {
 }
 
 /// Replace all data with an export.
+///
+/// # Errors
+///
+/// `Invalid` for a file that isn't a Bollingen export, comes from a newer version, or holds
+/// data the app would never write; `Storage` if the database fails. Nothing changes on any
+/// error.
 pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
     let format = doc.get("format").and_then(Value::as_str);
     if !format.is_some_and(|f| f == FORMAT || LEGACY_FORMATS.contains(&f)) {
@@ -78,6 +91,9 @@ pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
         let rows = bulk::replace_all(conn, tables)?;
         validate(conn)?;
         let notes = blocking::settle_imported(conn, now)?;
+        // An older export lacks the settings added since: they start at today's defaults,
+        // which is what the app that wrote it showed for them (plan 3.9).
+        settings::fill_missing(conn, &settings::Settings::default(), now)?;
         Ok(Imported { rows, notes })
     })
 }
@@ -151,14 +167,19 @@ fn validate(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// A consistent copy of the whole database at `path` (SQLite `VACUUM INTO`).
+/// A consistent copy of the whole database at `path` (`SQLite` `VACUUM INTO`).
+///
+/// # Errors
+///
+/// `Io` if the folder can't be made or the copy made private; `Storage` if SQLite can't write
+/// the copy.
 pub fn backup(db: &Db, path: &Path) -> Result<()> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+        std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     }
     db.conn()
         .execute("VACUUM INTO ?1", [path.display().to_string()])?;
-    crate::db::make_private(path).map_err(|e| Error::invalid(e.to_string()))?;
+    crate::db::make_private(path).map_err(|e| Error::io(e.to_string()))?;
     Ok(())
 }
 
@@ -176,12 +197,20 @@ fn csv_field(v: &Value) -> String {
 }
 
 /// One CSV file per table into `dir` (created). Returns the files written.
+///
+/// # Errors
+///
+/// `Io` if a file can't be written; `Storage` if the database can't be read.
 pub fn export_csv(db: &Db, dir: &Path) -> Result<Vec<String>> {
     write_csv(dir, &csv_tables(db)?)
 }
 
 /// Each table as `(file name, CSV text)`: the part of `export_csv` that reads the database,
 /// so the shell writes the files after letting go of it.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
     let conn = db.conn();
     let mut tables = Vec::new();
@@ -199,12 +228,16 @@ pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
 }
 
 /// Write `csv_tables` into `dir`; the paths written.
+///
+/// # Errors
+///
+/// `Io` if the folder or a file can't be written.
 pub fn write_csv(dir: &Path, tables: &[(String, String)]) -> Result<Vec<String>> {
-    std::fs::create_dir_all(dir).map_err(|e| Error::invalid(e.to_string()))?;
+    std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     let mut written = Vec::new();
     for (name, text) in tables {
         let path = dir.join(name);
-        std::fs::write(&path, text).map_err(|e| Error::invalid(e.to_string()))?;
+        std::fs::write(&path, text).map_err(|e| Error::io(e.to_string()))?;
         written.push(path.display().to_string());
     }
     Ok(written)
@@ -223,6 +256,10 @@ mod tests {
     const T: i64 = 1_796_464_800_000;
 
     /// A database with rows in every table, soft-deleted ones included.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a fixture: one row of each kind, in order"
+    )]
     fn populated() -> Db {
         let mut db = Db::open_in_memory().unwrap();
         let s = settings::Settings {
@@ -230,6 +267,9 @@ mod tests {
             ..Default::default()
         };
         settings::save(&mut db, &s, T).unwrap();
+        // As the app does at every start: every setting has its row.
+        db.transaction(|c| settings::fill_missing(c, &settings::Settings::default(), T))
+            .unwrap();
         planner::save(
             &mut db,
             "2026-12-05",
@@ -273,7 +313,7 @@ mod tests {
             DTSTART:20261207T091500\r\nDTEND:20261207T110000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n\
             SUMMARY:Algorithms\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         crate::calendar::import(&mut db, timetable, "autumn.ics", None, T, &Utc).unwrap();
-        planner::load(&db, Some("2026-12-07"), None, T, &Utc).unwrap();
+        planner::prepare(&mut db, Some("2026-12-07"), T, &Utc).unwrap();
         let id = sessions::start(
             &mut db,
             NewSession {
@@ -308,7 +348,8 @@ mod tests {
         .unwrap();
         scoreboard::set_goal(&mut db, "Ship it", T, &Utc).unwrap();
         scoreboard::set_target(&mut db, 720, None, T, &Utc).unwrap();
-        let st = shutdown::state(&mut db, T, &Utc).unwrap();
+        shutdown::prepare(&mut db, T, &Utc).unwrap();
+        let st = shutdown::state(&db, T, &Utc).unwrap();
         shutdown::set_checked(&mut db, &st.items[0].meta.id, true, T, &Utc).unwrap();
         shutdown::complete(&mut db, T + 1, &Utc).unwrap();
         review::save(
@@ -316,10 +357,11 @@ mod tests {
             review::ReviewInput {
                 week_start: "2026-11-30".into(),
                 went_well: "x".into(),
-                to_change: "y".into(),
+                change: review::ReviewChange::Plan {
+                    plan_if: "it's 14:00 and I want chat".into(),
+                    plan_then: "I note the urge".into(),
+                },
                 next_target_minutes: Some(600),
-                plan_if: Some("it's 14:00 and I want chat".into()),
-                plan_then: Some("I note the urge".into()),
                 previous_plan_outcome: Some(review::PlanOutcome::Partly),
             },
             true,
@@ -352,7 +394,7 @@ mod tests {
         let text = serde_json::to_string_pretty(&first).unwrap();
         let mut fresh = Db::open_in_memory().unwrap();
         // The fresh database already has rows of its own (defaults) that must disappear.
-        shutdown::state(&mut fresh, T, &Utc).unwrap();
+        shutdown::prepare(&mut fresh, T, &Utc).unwrap();
         let n = import_json(&mut fresh, &serde_json::from_str(&text).unwrap(), T).unwrap();
         assert!(n.rows > 15 && n.notes.is_empty());
         assert_eq!(export_json(&fresh, 1).unwrap(), first);
@@ -523,12 +565,32 @@ mod tests {
     }
 
     #[test]
+    fn an_older_export_gets_rows_for_the_settings_added_since() {
+        let mut doc = export_json(&populated(), 1).unwrap();
+        let rows = doc["tables"]["settings"].as_array_mut().unwrap();
+        let before = rows.len();
+        rows.retain(|r| r["key"] != "miniWindow");
+        assert_eq!(rows.len(), before - 1);
+        let mut fresh = Db::open_in_memory().unwrap();
+        import_json(&mut fresh, &doc, T).unwrap();
+        let again = export_json(&fresh, 1).unwrap();
+        let keys: Vec<&str> = again["tables"]["settings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|r| r["key"].as_str())
+            .collect();
+        assert!(keys.contains(&"miniWindow"), "{keys:?}");
+        assert_eq!(keys.len(), before);
+    }
+
+    #[test]
     fn backup_is_a_complete_database() {
         let db = populated();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("b/backup.db");
         backup(&db, &path).unwrap();
-        let copy = Db::open(&path).unwrap();
+        let copy = Db::open(&path, T).unwrap();
         assert_eq!(export_json(&copy, 1).unwrap(), export_json(&db, 1).unwrap());
     }
 

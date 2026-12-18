@@ -4,17 +4,21 @@
 //! Wayland session runs under XWayland, where shortcut grabs and "keep above" still fail.
 
 use serde::Serialize;
+use ts_rs::TS;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+// Renamed in TypeScript: core has a `Session` (a focus session).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export, rename = "DesktopSession")]
 pub enum Session {
     X11,
     Wayland,
     Unknown,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(export, rename = "DesktopName")]
 pub enum Name {
     Gnome,
     Kde,
@@ -23,7 +27,8 @@ pub enum Name {
     Other,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(export)]
 pub struct Desktop {
     pub session: Session,
     pub name: Name,

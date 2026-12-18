@@ -29,6 +29,7 @@ pub struct Facts {
 }
 
 /// Reminders due now. Each fires at most once per day, and never after the thing is done.
+#[must_use]
 pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
     let mut out = Vec::new();
     if let Some(at) = f.shutdown_min {
@@ -47,6 +48,10 @@ pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
 
 /// Reminders due now; records them in `sent` so each fires once a day. `s` and
 /// `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn check<Tz: TimeZone>(
     db: &Db,
     s: &settings::Settings,
@@ -104,7 +109,7 @@ mod tests {
     #[test]
     fn fires_once_after_the_time() {
         let none = Sent::default();
-        assert!(due(&facts(800), &none).is_empty());
+        crate::assert_none(due(&facts(800), &none));
         assert_eq!(due(&facts(950), &none), vec![Reminder::WeeklyReview]);
         assert_eq!(
             due(&facts(1100), &none),
@@ -114,7 +119,7 @@ mod tests {
             shutdown: Some(facts(0).today),
             review: Some(facts(0).today),
         };
-        assert!(due(&facts(1100), &sent).is_empty());
+        crate::assert_none(due(&facts(1100), &sent));
     }
 
     #[test]
@@ -134,7 +139,7 @@ mod tests {
             run(&db, now, &mut sent),
             vec![Reminder::Shutdown, Reminder::WeeklyReview]
         );
-        assert!(run(&db, now + 60_000, &mut sent).is_empty());
+        crate::assert_none(run(&db, now + 60_000, &mut sent));
         shutdown::complete(&mut db, now, &Utc).unwrap();
         assert!(run(&db, now, &mut Sent::default())
             .iter()
@@ -148,14 +153,14 @@ mod tests {
         let input = review::ReviewInput {
             week_start: week.to_string(),
             went_well: String::new(),
-            to_change: String::new(),
+            change: review::ReviewChange::FreeText {
+                text: String::new(),
+            },
             next_target_minutes: None,
-            plan_if: None,
-            plan_then: None,
             previous_plan_outcome: None,
         };
         review::save(&mut db, input, true, now, &Utc).unwrap();
-        assert!(run(&db, now, &mut Sent::default()).is_empty());
+        crate::assert_none(run(&db, now, &mut Sent::default()));
     }
 
     #[test]
@@ -163,10 +168,10 @@ mod tests {
         let mut f = facts(1100);
         f.shutdown_done = true;
         f.review_done = true;
-        assert!(due(&f, &Sent::default()).is_empty());
+        crate::assert_none(due(&f, &Sent::default()));
         let mut f = facts(1100);
         f.shutdown_min = None;
         f.review_weekday = 1;
-        assert!(due(&f, &Sent::default()).is_empty());
+        crate::assert_none(due(&f, &Sent::default()));
     }
 }

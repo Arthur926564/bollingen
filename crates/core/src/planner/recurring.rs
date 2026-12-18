@@ -67,6 +67,7 @@ pub struct RecurringChange {
 
 impl Recurring {
     /// Whether the rule puts its block on `day`.
+    #[must_use]
     pub fn applies(&self, day: NaiveDate) -> bool {
         let weekday = crate::time::weekday_number(&day);
         let starts = self.starts_on.parse::<NaiveDate>().ok();
@@ -171,14 +172,18 @@ fn rules(conn: &Connection, order: &'static str) -> Result<Vec<Recurring>> {
 }
 
 /// Every rule that has not been deleted, ended ones included, earliest in the day first.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn list(db: &Db) -> Result<Vec<Recurring>> {
     rules(db.conn(), "1 ORDER BY start_min, created_at")
 }
 
 /// Plan an unplanned day (today or later) from the imported timetable and the rules, in one
 /// step. Commitments may overlap anything; when two other rules collide, the older one wins.
-/// Does nothing when no event or rule applies.
-pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<()> {
+/// Does nothing when no event or rule applies. Whether it wrote.
+pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<bool> {
     let mut drafts: Vec<Draft> = super::events::drafts_on(conn, day, c.window)?;
     let mut applying: Vec<Recurring> = rules(conn, "1 ORDER BY created_at, id")?
         .into_iter()
@@ -192,9 +197,9 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
         }
     }
     if drafts.is_empty() {
-        return Ok(());
+        return Ok(false);
     }
-    // `load` only borrows the database, and may run inside a caller's transaction.
+    // All or nothing, inside whatever transaction the caller holds.
     conn.execute_batch("SAVEPOINT fill_day")?;
     let result = (|| {
         let rev = new_revision(conn, &day.to_string(), 1, None, now)?;
@@ -207,7 +212,7 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
         Ok(()) => conn.execute_batch("RELEASE fill_day")?,
         Err(_) => conn.execute_batch("ROLLBACK TO fill_day; RELEASE fill_day")?,
     }
-    result
+    result.map(|()| true)
 }
 
 /// The earliest minute a rule may still change on `day`: nothing before now today, nothing
@@ -321,6 +326,12 @@ fn source_block(conn: &Connection, date: &str, block_id: &str) -> Result<Block> 
 
 /// Make a block of `date`'s plan repeat weekly from that day. Days already planned get it
 /// too where it fits; other days get it when you first open them.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown block; `Invalid` for a bad date or repeat; `Conflict` for a past
+/// day, a block that already repeats, or one from the imported timetable; `Storage` if the
+/// database fails.
 pub fn create<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -385,6 +396,11 @@ pub fn create<Tz: TimeZone>(
 /// Edited on the rule's first day, or today: the rule changes in place. Edited on a later
 /// day: the rule splits, so earlier days keep what they had. The old rule ends the day
 /// before, and a new one starts on the block's day with its copies moved over.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown rule or block; `Invalid` for a bad date or repeat; `Conflict` for
+/// a past day, or a block that isn't that rule's; `Storage` if the database fails.
 pub fn update<Tz: TimeZone>(
     db: &mut Db,
     rule_id: &str,
@@ -487,6 +503,10 @@ pub fn update<Tz: TimeZone>(
 /// Stop a rule from `from` on: its last day becomes the day before (a rule stopped on or
 /// before its first day is deleted). Upcoming copies nobody changed go, and so does the
 /// copy on `from` itself, changed or not, unless it is locked by a re-plan.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown rule; `Invalid` for a bad date; `Storage` if the database fails.
 pub fn stop<Tz: TimeZone>(
     db: &mut Db,
     rule_id: &str,
