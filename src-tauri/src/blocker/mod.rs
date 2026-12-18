@@ -226,7 +226,7 @@ impl Engine {
             self.next_scan = Some(now + Duration::from_secs(2));
             if let Some(uid) = procs::own_uid() {
                 let me = std::process::id() as i32;
-                for (pid, app) in procs::select(&procs::list(), &plan.apps, uid, me) {
+                for (pid, app) in procs::select(&procs::list(uid), &plan.apps, uid, me) {
                     if self.apps.stop(pid, &app).is_ok() {
                         self.stopped.push_front(StoppedApp { app, at: now_ms });
                         self.stopped.truncate(20);

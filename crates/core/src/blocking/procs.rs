@@ -14,15 +14,31 @@ pub struct Proc {
 const COMM_LEN: usize = 15;
 
 pub fn matches(app: &str, p: &Proc) -> bool {
-    let app = app.trim().to_lowercase();
+    matches_lower(&app.trim().to_lowercase(), &Lower::of(p))
+}
+
+/// A process's names in lowercase, computed once per process rather than once per app.
+struct Lower {
+    comm: String,
+    exe: Option<String>,
+}
+
+impl Lower {
+    fn of(p: &Proc) -> Self {
+        Self {
+            comm: p.comm.to_lowercase(),
+            exe: p.exe.as_ref().map(|e| e.to_lowercase()),
+        }
+    }
+}
+
+/// `matches` with both sides already lowercased (and the app trimmed).
+fn matches_lower(app: &str, p: &Lower) -> bool {
     if app.is_empty() {
         return false;
     }
-    let comm = p.comm.to_lowercase();
     let short: String = app.chars().take(COMM_LEN).collect();
-    comm == app
-        || (app.len() > COMM_LEN && comm == short)
-        || p.exe.as_ref().is_some_and(|e| e.to_lowercase() == app)
+    p.comm == app || (app.len() > COMM_LEN && p.comm == short) || p.exe.as_deref() == Some(app)
 }
 
 /// Processes to stop: owned by `uid`, never `self_pid` or PID 1, matching an app. A blocklist
@@ -32,16 +48,22 @@ pub fn matches(app: &str, p: &Proc) -> bool {
 /// name on the list, not the process.) Returns `(pid, app)` pairs.
 pub fn select(procs: &[Proc], apps: &[String], uid: u32, self_pid: i32) -> Vec<(i32, String)> {
     use super::{protected, Protected};
-    let apps: Vec<&String> = apps.iter().filter(|a| protected(a).is_none()).collect();
+    // Lowercased once per sweep.
+    let apps: Vec<(&String, String)> = apps
+        .iter()
+        .filter(|a| protected(a).is_none())
+        .map(|a| (a, a.trim().to_lowercase()))
+        .collect();
     let session = |name: &str| protected(name) == Some(Protected::Session);
     let keeps_desktop = |p: &Proc| session(&p.comm) || p.exe.as_deref().is_some_and(session);
     procs
         .iter()
         .filter(|p| p.uid == uid && p.pid != self_pid && p.pid > 1 && !keeps_desktop(p))
         .filter_map(|p| {
+            let names = Lower::of(p);
             apps.iter()
-                .find(|a| matches(a, p))
-                .map(|a| (p.pid, (*a).clone()))
+                .find(|(_, lower)| matches_lower(lower, &names))
+                .map(|(app, _)| (p.pid, (*app).clone()))
         })
         .collect()
 }
@@ -59,14 +81,21 @@ pub fn own_uid() -> Option<u32> {
         .ok()
 }
 
+/// The processes whose `/proc` entry `owner` owns, with their real uid. Other users' are
+/// skipped on a `stat` alone, without reading their files (the scan runs every few seconds
+/// while apps are blocked).
 #[cfg(target_os = "linux")]
-pub fn list() -> Vec<Proc> {
+pub fn list(owner: u32) -> Vec<Proc> {
+    use std::os::unix::fs::MetadataExt;
     let Ok(dir) = std::fs::read_dir("/proc") else {
         return Vec::new();
     };
     dir.filter_map(|e| {
         let e = e.ok()?;
         let pid: i32 = e.file_name().to_str()?.parse().ok()?;
+        if e.metadata().ok()?.uid() != owner {
+            return None;
+        }
         let base = e.path();
         let status = std::fs::read_to_string(base.join("status")).ok()?;
         let uid = status
@@ -104,7 +133,7 @@ pub fn own_uid() -> Option<u32> {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub fn list() -> Vec<Proc> {
+pub fn list(_owner: u32) -> Vec<Proc> {
     Vec::new()
 }
 
@@ -178,10 +207,11 @@ mod tests {
         std::os::unix::fs::symlink("/usr/bin/sleep", &link).unwrap();
         let mut child = std::process::Command::new(&link).arg("30").spawn().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(100));
+        let uid = own_uid().unwrap();
         let found = select(
-            &list(),
+            &list(uid),
             &[name],
-            own_uid().unwrap(),
+            uid,
             i32::try_from(std::process::id()).unwrap(),
         );
         child.kill().unwrap();
