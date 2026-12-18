@@ -115,7 +115,7 @@ fn sweep_only_clears_expired_leases() {
 /// Every state a write can be cut short in: the old file, then the new one cut after the
 /// shared part at each byte.
 fn cut_states(old: &str, new: &str) -> Vec<String> {
-    let keep = bollingen_blockproto::common_prefix(old, new);
+    let keep = bollingen_blockproto::common_prefix(old.as_bytes(), new.as_bytes());
     std::iter::once(old.to_owned())
         .chain((keep..=new.len()).map(|k| new[..k].to_owned()))
         .collect()
@@ -152,7 +152,14 @@ fn without_a_journal_a_cut_write_still_fails_open() {
     for state in cut_states(ORIGINAL, &new) {
         std::fs::write(&config.hosts, &state).unwrap();
         Daemon::new(config.clone()).unwrap();
-        assert_eq!(hosts(&config), ORIGINAL, "{state:?}");
+        // Cut right after the blank line that goes before BEGIN: nothing of ours is there to
+        // see, and a trailing blank line could be the user's, so it stays (it blocks nothing).
+        let expected = if state == format!("{ORIGINAL}\n") {
+            &state
+        } else {
+            ORIGINAL
+        };
+        assert_eq!(hosts(&config), expected, "{state:?}");
     }
 }
 
@@ -221,4 +228,63 @@ fn the_socket_belongs_to_the_served_user_and_refuses_others() {
     let daemon = Daemon::new(other).unwrap();
     assert!(daemon.allowed(1234) && daemon.allowed(0));
     assert!(!daemon.allowed(1235));
+}
+
+#[test]
+fn a_file_with_nothing_of_ours_is_never_rewritten() {
+    let (_dir, config) = setup();
+    // CRLF, no final newline, trailing blank lines, a byte that is not UTF-8.
+    let theirs: &[u8] = b"127.0.0.1 localhost\r\n10.0.0.2 caf\xe9.lan\r\n\r\n\r\n# end";
+    std::fs::write(&config.hosts, theirs).unwrap();
+    let d = Daemon::new(config.clone()).unwrap();
+    assert_eq!(std::fs::read(&config.hosts).unwrap(), theirs);
+    // A block and its clear give back the same bytes up to our section, and keep the byte.
+    d.handle(Request::Apply {
+        domains: vec!["a.com".into()],
+        lease_secs: 60,
+    });
+    let blocked = std::fs::read(&config.hosts).unwrap();
+    assert!(blocked.windows(4).any(|w| w == b"caf\xe9"));
+    assert!(d.handle(Request::Clear).ok);
+    let cleared = std::fs::read(&config.hosts).unwrap();
+    assert!(!bollingen_blockproto::has_section(
+        &String::from_utf8_lossy(&cleared)
+    ));
+    assert!(cleared.windows(4).any(|w| w == b"caf\xe9"));
+}
+
+#[test]
+fn a_clear_that_fails_is_retried_until_it_works() {
+    let (_dir, config) = setup();
+    let d = Daemon::new(config.clone()).unwrap();
+    d.handle(Request::Apply {
+        domains: vec!["a.com".into()],
+        lease_secs: 1,
+    });
+    // The file can't be written for now (as on a full disk, or a read-only remount).
+    let mode = |m| {
+        std::fs::set_permissions(
+            &config.hosts,
+            std::os::unix::fs::PermissionsExt::from_mode(m),
+        )
+        .unwrap();
+    };
+    mode(0o444);
+    if std::fs::OpenOptions::new()
+        .write(true)
+        .open(&config.hosts)
+        .is_ok()
+    {
+        mode(0o644);
+        eprintln!("skipped: running as root, the file stays writable");
+        return;
+    }
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    assert!(!d.sweep(), "the write fails");
+    assert!(hosts(&config).contains("a.com"));
+    assert!(!d.sweep(), "and is tried again");
+    mode(0o644);
+    assert!(d.sweep(), "then works");
+    assert!(!hosts(&config).contains("a.com"));
+    assert!(!d.handle(Request::Status).active);
 }

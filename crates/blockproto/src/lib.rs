@@ -177,12 +177,31 @@ fn is_block_line(t: &str) -> bool {
         })
 }
 
-/// Bytes `old` and `new` share at the start, cut at a character boundary.
-pub fn common_prefix(old: &str, new: &str) -> usize {
-    old.char_indices()
-        .zip(new.chars())
-        .find(|((_, a), b)| a != b)
-        .map_or(old.len().min(new.len()), |((i, _), _)| i)
+/// Bytes `old` and `new` share at the start. (The helper works on the file's bytes: a hosts
+/// file need not be UTF-8.)
+pub fn common_prefix(old: &[u8], new: &[u8]) -> usize {
+    old.iter().zip(new).take_while(|(a, b)| a == b).count()
+}
+
+/// Whether `hosts` holds anything of ours: a section, whole or cut short by a crash (its BEGIN
+/// line, or the start of one after a blank line at the very end), or the NUL bytes a cut write
+/// can leave. Without one there is nothing to clear, and the file is left exactly as its owner
+/// wrote it (line endings, trailing blank lines), which `strip_section` would normalise. No
+/// BEGIN line means no block lines of ours: `render` writes BEGIN before them.
+pub fn has_section(hosts: &str) -> bool {
+    if hosts.contains('\0') {
+        return true;
+    }
+    let begins = || std::iter::once(BEGIN).chain(LEGACY.iter().map(|(begin, _)| *begin));
+    let lines: Vec<&str> = hosts.lines().collect();
+    let cut_begin = match lines.as_slice() {
+        [.., blank, last] if !hosts.ends_with('\n') && blank.trim().is_empty() => {
+            let t = last.trim();
+            !t.is_empty() && begins().any(|b| b.starts_with(t))
+        }
+        _ => false,
+    };
+    cut_begin || lines.iter().any(|l| begins().any(|b| l.trim() == b))
 }
 
 /// `hosts` with our section replaced by one blocking `domains` (already validated).
@@ -324,10 +343,42 @@ mod tests {
 
     #[test]
     fn common_prefix_stops_where_the_texts_differ() {
-        assert_eq!(common_prefix("abcd", "abxy"), 2);
-        assert_eq!(common_prefix("ab", "abcd"), 2);
-        assert_eq!(common_prefix("abcd", "ab"), 2);
-        assert_eq!(common_prefix("é1", "é2"), 2, "a character boundary");
+        assert_eq!(common_prefix(b"abcd", b"abxy"), 2);
+        assert_eq!(common_prefix(b"ab", b"abcd"), 2);
+        assert_eq!(common_prefix(b"abcd", b"ab"), 2);
+        assert_eq!(
+            common_prefix(b"\xe91", b"\xe92"),
+            1,
+            "bytes, not characters"
+        );
+    }
+
+    #[test]
+    fn has_section_finds_ours_whole_or_cut_and_nothing_else() {
+        for user in [
+            "a\n\n",
+            "a",
+            "a\r\nb\r\n",
+            "",
+            "# BEGIN something else\n",
+            "a\n# BEG",
+        ] {
+            assert!(!has_section(user), "{user:?}");
+        }
+        let full = render("127.0.0.1 localhost\n", &["a.com".into()]);
+        assert!(has_section(&full));
+        assert!(has_section("a\n\n# BEG"), "a BEGIN line cut short");
+        assert!(has_section("a\n\0\0"), "NULs");
+        assert!(has_section(
+            "a\n\n# BEGIN cloister-blockd (managed, do not edit)\n"
+        ));
+        // Every state a write can be cut in that holds a block line holds the BEGIN line.
+        for k in 0..=full.len() {
+            let cut = &full[..k];
+            if cut.contains("0.0.0.0") {
+                assert!(has_section(cut), "{cut:?}");
+            }
+        }
     }
 
     #[test]

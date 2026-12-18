@@ -15,7 +15,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use bollingen_blockproto::{
-    common_prefix, normalize_domain, render, Request, Response, MAX_DOMAINS, MAX_LEASE_SECS,
+    common_prefix, has_section, normalize_domain, render, Request, Response, MAX_DOMAINS,
+    MAX_LEASE_SECS,
 };
 
 #[derive(Debug, Clone)]
@@ -35,38 +36,71 @@ pub struct Config {
 #[derive(Default)]
 struct Block {
     domains: Vec<String>,
+    /// When the lease ends. A clear that failed (a full disk, say) leaves it set, in the past,
+    /// so the sweeper tries again every half second until the section is gone.
     until: Option<Instant>,
+    /// The last clear failed: logged once, not every retry.
+    clear_failing: bool,
 }
 
 pub struct Daemon {
     config: Config,
     state: Mutex<Block>,
-    /// The inode the hosts path had at start, when the directory agrees with it (D18 note: a
-    /// file bind-mounted by systemd keeps its old inode if someone renames a new one over it).
+    /// The inode the hosts path had at start, when the directory agrees with it. systemd's
+    /// `ReadWritePaths` bind-mounts the file; once a program renames a new file over it, the
+    /// helper sees the old inode or (Linux ≥ 3.18 detaches the mount) the new file read-only.
+    /// Either way its writes would go wrong, so it compares the directory's entry with this
+    /// and restarts on a mismatch.
     pinned: Option<u64>,
 }
 
-/// Replace `old` with `new` in place: no rename, so only the file itself must be writable.
+/// The hosts file as text, byte for byte: each byte is one character (Latin-1), so a file
+/// that is not UTF-8 still reads, and every byte of the user's is written back as it was. Our
+/// own lines are ASCII, the same either way.
+fn read_hosts(path: &Path) -> io::Result<String> {
+    Ok(fs::read(path)?.into_iter().map(char::from).collect())
+}
+
+/// The bytes `read_hosts` read. Every character came from a byte or is ASCII (validated
+/// names, markers), so none is lost.
+fn bytes(text: &str) -> Vec<u8> {
+    text.chars()
+        .map(|c| u8::try_from(c).unwrap_or(b'?'))
+        .collect()
+}
+
+/// Replace `old` with `new` (texts from `read_hosts`) in place: no rename, so only the file
+/// itself must be writable.
 ///
-/// The file is first cut to what both texts share, then the rest of `new` is appended. A crash
+/// The file is first cut to the bytes both share, then the rest of `new` is appended. A crash
 /// at any point leaves `old`, or `new` cut somewhere after the shared part: the user's lines
-/// (which come first) and at most an unfinished section, which `strip_section` removes, so a
+/// before our section and at most an unfinished section, which `strip_section` removes, so a
 /// crash never leaves sites blocked. Lines the user added *after* our section are not in the
-/// shared part; the journal, written first, lets the next start finish the write.
+/// shared part: only the journal, written first, brings them back (the next start finishes
+/// the write). If the journal can't be written (a full disk), the write goes ahead without
+/// it: cutting the file needs no space, and clearing a block must never wait for any.
 pub fn replace_in_place(
     path: &Path,
     journal: Option<&Path>,
     old: &str,
     new: &str,
 ) -> io::Result<()> {
-    if let Some(j) = journal {
-        write_journal(j, old, new)?;
-    }
-    let keep = common_prefix(old, new);
+    let journal = journal.filter(|j| match write_journal(j, old, new) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("bollingen-blockd: writing without a journal: {e}");
+            // A stale journal must not be replayed over this write later.
+            let _ = fs::remove_file(j.with_extension("tmp"));
+            let _ = fs::remove_file(j);
+            false
+        }
+    });
+    let (old, new) = (bytes(old), bytes(new));
+    let keep = common_prefix(&old, &new);
     let mut f = OpenOptions::new().write(true).open(path)?;
     f.set_len(keep as u64)?;
     f.seek(SeekFrom::Start(keep as u64))?;
-    f.write_all(&new.as_bytes()[keep..])?;
+    f.write_all(&new[keep..])?;
     f.sync_all()?;
     if let Some(j) = journal {
         fs::remove_file(j)?;
@@ -106,10 +140,10 @@ fn recover(config: &Config) -> io::Result<()> {
         eprintln!("bollingen-blockd: unreadable journal, ignored");
         return fs::remove_file(journal);
     };
-    let current = fs::read_to_string(&config.hosts)?;
+    let current = read_hosts(&config.hosts)?;
     let current = current.trim_end_matches('\0');
-    let mid_write =
-        current == old || (new.starts_with(current) && current.len() >= common_prefix(old, new));
+    let shared = common_prefix(&bytes(old), &bytes(new));
+    let mid_write = current == old || (new.starts_with(current) && bytes(current).len() >= shared);
     if mid_write {
         replace_in_place(&config.hosts, None, current, new)?;
     } else {
@@ -118,8 +152,18 @@ fn recover(config: &Config) -> io::Result<()> {
     fs::remove_file(journal)
 }
 
+/// Make our section block `domains` (none: remove it). A journal left by an earlier write
+/// (a crash, or a write error in this process) is settled first, so this write starts from
+/// the file that write meant to leave. Settling is best effort: it must never stop a clear.
+/// A file with nothing of ours is not rewritten to clear it.
 fn write_hosts(config: &Config, domains: &[String]) -> io::Result<()> {
-    let current = fs::read_to_string(&config.hosts)?;
+    if let Err(e) = recover(config) {
+        eprintln!("bollingen-blockd: could not finish an earlier write: {e}");
+    }
+    let current = read_hosts(&config.hosts)?;
+    if domains.is_empty() && !has_section(&current) {
+        return Ok(());
+    }
     let next = render(&current, domains);
     if next == current {
         return Ok(());
@@ -130,7 +174,6 @@ fn write_hosts(config: &Config, domains: &[String]) -> io::Result<()> {
 /// Finish any write a crash cut short, then remove our section: what `--clear`, every start
 /// and systemd's `ExecStopPost` do.
 pub fn clear(config: &Config) -> io::Result<()> {
-    recover(config)?;
     write_hosts(config, &[])
 }
 
@@ -214,11 +257,18 @@ impl Daemon {
                 Err("the hosts file was replaced; the helper restarts".to_owned())
             }
             Request::Status => Ok(()),
-            Request::Clear => {
-                b.domains.clear();
-                b.until = None;
-                write_hosts(&self.config, &[]).map_err(|e| e.to_string())
-            }
+            Request::Clear => match write_hosts(&self.config, &[]) {
+                Ok(()) => {
+                    b.domains.clear();
+                    b.until = None;
+                    Ok(())
+                }
+                Err(e) => {
+                    // Still blocked: let the sweeper retry until it is not.
+                    b.until = Some(Instant::now());
+                    Err(e.to_string())
+                }
+            },
             Request::Apply {
                 domains,
                 lease_secs,
@@ -261,18 +311,29 @@ impl Daemon {
         }
     }
 
-    /// Clear the block if its lease ran out. Returns whether it did.
+    /// Clear the block if its lease ran out. Returns whether it did; on failure the lease
+    /// stays expired, so the next sweep tries again.
     pub fn sweep(&self) -> bool {
         let mut b = self.lock();
-        if b.until.is_some_and(|u| Instant::now() >= u) {
-            b.domains.clear();
-            b.until = None;
-            if let Err(e) = write_hosts(&self.config, &[]) {
-                eprintln!("bollingen-blockd: could not clear hosts: {e}");
-            }
-            return true;
+        if b.until.is_none_or(|u| Instant::now() < u) {
+            return false;
         }
-        false
+        match write_hosts(&self.config, &[]) {
+            Ok(()) => {
+                if b.clear_failing {
+                    eprintln!("bollingen-blockd: hosts cleared after all");
+                }
+                *b = Block::default();
+                true
+            }
+            Err(e) => {
+                if !b.clear_failing {
+                    eprintln!("bollingen-blockd: could not clear hosts, retrying: {e}");
+                }
+                b.clear_failing = true;
+                false
+            }
+        }
     }
 
     pub fn bind(&self) -> io::Result<UnixListener> {
