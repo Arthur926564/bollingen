@@ -25,16 +25,23 @@ pub fn matches(app: &str, p: &Proc) -> bool {
         || p.exe.as_ref().is_some_and(|e| e.to_lowercase() == app)
 }
 
-/// Processes to stop: owned by `uid`, never `self_pid` or PID 1, matching an app name.
-/// Returns `(pid, app)` pairs.
+/// Processes to stop: owned by `uid`, never `self_pid` or PID 1, matching an app. A blocklist
+/// saved before the denylist (or imported) can name a protected program: such an entry is
+/// ignored, and a desktop-session process is never stopped whatever matched it. (An app such
+/// as Slack runs as `electron` with its own executable name: the runtime rule is about the
+/// name on the list, not the process.) Returns `(pid, app)` pairs.
 pub fn select(procs: &[Proc], apps: &[String], uid: u32, self_pid: i32) -> Vec<(i32, String)> {
+    use super::{protected, Protected};
+    let apps: Vec<&String> = apps.iter().filter(|a| protected(a).is_none()).collect();
+    let session = |name: &str| protected(name) == Some(Protected::Session);
+    let keeps_desktop = |p: &Proc| session(&p.comm) || p.exe.as_deref().is_some_and(session);
     procs
         .iter()
-        .filter(|p| p.uid == uid && p.pid != self_pid && p.pid > 1)
+        .filter(|p| p.uid == uid && p.pid != self_pid && p.pid > 1 && !keeps_desktop(p))
         .filter_map(|p| {
             apps.iter()
                 .find(|a| matches(a, p))
-                .map(|a| (p.pid, a.clone()))
+                .map(|a| (p.pid, (*a).clone()))
         })
         .collect()
 }
@@ -140,6 +147,24 @@ mod tests {
         assert_eq!(
             select(&procs, &apps, 1000, 44),
             vec![(42, "discord".to_owned())]
+        );
+    }
+
+    #[test]
+    fn protected_names_and_session_processes_are_never_selected() {
+        let procs = [
+            p(10, 1000, "gnome-shell", Some("gnome-shell")),
+            p(11, 1000, "python3", Some("python3.12")),
+            p(12, 1000, "electron", Some("slack")),
+            p(13, 1000, "Xwayland", None),
+        ];
+        // An old blocklist naming protected programs: those entries are ignored.
+        let apps: Vec<String> = ["gnome-shell", "python3", "slack", "xwayland"]
+            .map(String::from)
+            .to_vec();
+        assert_eq!(
+            select(&procs, &apps, 1000, 1),
+            vec![(12, "slack".to_owned())]
         );
     }
 

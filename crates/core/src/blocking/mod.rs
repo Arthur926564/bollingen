@@ -36,6 +36,131 @@ pub fn list(db: &Db) -> Result<Vec<BlockEntry>> {
     repo::find(db.conn(), "1 ORDER BY kind DESC, value", &[])
 }
 
+/// Why an app may not be stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Protected {
+    /// Part of the desktop session: stopping it would end or break the session.
+    Session,
+    /// Runs many programs (an interpreter, a runtime, a sandbox): stopping it stops them all.
+    Runtime,
+}
+
+/// Linux program names that are never stopped (Q1). A trailing `*` matches a prefix. Names are
+/// compared without case. The macOS and Windows ports add their own lists.
+const PROTECTED_SESSION: &[&str] = &[
+    // The app itself, its renderer, and the helper.
+    "bollingen*",
+    "webkit*",
+    // Init, login, privilege and remote access.
+    "systemd*",
+    "init",
+    "login",
+    "agetty",
+    "dbus*",
+    "polkit*",
+    "sudo",
+    "su",
+    "doas",
+    "pkexec",
+    "ssh*",
+    "gnome-keyring*",
+    "kwalletd*",
+    // Shells and terminals' multiplexers.
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "dash",
+    "ksh",
+    "tcsh",
+    "nu",
+    "tmux",
+    "screen",
+    // Display managers, display servers and compositors.
+    "gdm*",
+    "sddm*",
+    "lightdm*",
+    "greetd",
+    "xorg",
+    "x",
+    "xwayland",
+    "gnome-shell",
+    "gnome-session*",
+    "mutter",
+    "plasmashell",
+    "kwin*",
+    "ksmserver",
+    "startplasma*",
+    "xfwm4",
+    "xfce4-session",
+    "cinnamon*",
+    "budgie*",
+    "sway",
+    "swaybg",
+    "hyprland",
+    "river",
+    "niri",
+    "labwc",
+    "wayfire",
+    "weston",
+    "cage",
+    "i3",
+    "openbox",
+    "awesome",
+    "bspwm",
+    // Session services: audio, portals, input, accessibility, network, files.
+    "pipewire*",
+    "wireplumber",
+    "pulseaudio",
+    "xdg-desktop-portal*",
+    "xdg-document-portal",
+    "xdg-permission-store",
+    "at-spi*",
+    "ibus*",
+    "fcitx*",
+    "networkmanager",
+    "gvfs*",
+];
+const PROTECTED_RUNTIME: &[&str] = &[
+    "python*",
+    "node",
+    "nodejs",
+    "deno",
+    "bun",
+    "electron*",
+    "java",
+    "ruby",
+    "perl",
+    "php",
+    "dotnet",
+    "mono",
+    "wine*",
+    "bwrap",
+    "flatpak*",
+    "snap*",
+    "appimage*",
+    "env",
+    "xdg-open",
+];
+
+/// Whether `name` (a program name, as on the blocklist) is one Bollingen never stops.
+pub fn protected(name: &str) -> Option<Protected> {
+    let name = name.trim().to_lowercase();
+    let hit = |list: &[&str]| {
+        list.iter().any(|p| match p.strip_suffix('*') {
+            Some(prefix) => name.starts_with(prefix),
+            None => name == *p,
+        })
+    };
+    if hit(PROTECTED_SESSION) {
+        Some(Protected::Session)
+    } else if hit(PROTECTED_RUNTIME) {
+        Some(Protected::Runtime)
+    } else {
+        None
+    }
+}
+
 /// Normalise a site to a host name, an app to its program name.
 pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
     match kind {
@@ -51,7 +176,16 @@ pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
             if name.is_empty() || name.len() > 64 || name.contains(char::is_whitespace) {
                 return Err(Error::invalid("Give the app's program name, e.g. discord."));
             }
-            Ok(name)
+            match protected(&name) {
+                Some(Protected::Session) => Err(Error::invalid(format!(
+                    "{name} keeps your desktop running, so Bollingen never stops it."
+                ))),
+                Some(Protected::Runtime) => Err(Error::invalid(format!(
+                    "{name} runs many programs at once. Block the app by its own name \
+                     instead, e.g. discord."
+                ))),
+                None => Ok(name),
+            }
         }
     }
 }
@@ -225,6 +359,45 @@ mod tests {
         );
         remove(&mut db, &app.meta.id, MON_10).unwrap();
         assert_eq!(list(&db).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn programs_that_keep_the_desktop_running_are_refused() {
+        for name in [
+            "gnome-shell",
+            "/usr/bin/Xwayland",
+            "systemd",
+            "systemd-logind",
+            "plasmashell",
+            "pipewire-pulse",
+            "WebKitWebProcess",
+            "bollingen",
+            "Hyprland",
+            "bash",
+            "sshd",
+        ] {
+            let e = normalize(EntryKind::App, name).unwrap_err();
+            assert_eq!(e.kind(), "invalid", "{name}");
+            assert!(e.to_string().contains("never stops it"), "{name}: {e}");
+        }
+        for name in [
+            "python3",
+            "python3.12",
+            "node",
+            "electron",
+            "electron32",
+            "flatpak",
+            "java",
+        ] {
+            let e = normalize(EntryKind::App, name).unwrap_err();
+            assert!(e.to_string().contains("by its own name"), "{name}: {e}");
+        }
+        // Ordinary apps, including ones whose names merely contain a protected word.
+        for name in [
+            "discord", "steam", "slack", "Spotify", "firefox", "bashtop", "nodepad",
+        ] {
+            assert!(normalize(EntryKind::App, name).is_ok(), "{name}");
+        }
     }
 
     #[test]
