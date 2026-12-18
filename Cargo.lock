@@ -362,6 +362,7 @@ dependencies = [
  "rusqlite_migration",
  "serde",
  "serde_json",
+ "syn 2.0.119",
  "tempfile",
  "thiserror 2.0.21",
  "ts-rs",
