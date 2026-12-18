@@ -66,17 +66,15 @@ pub struct SavedSettings {
     hotkey_errors: Vec<String>,
 }
 
+/// Change only the fields in `patch` (plan 2.10): screens never write back a copy of the
+/// whole settings, so none undoes another's change.
 #[tauri::command]
-pub fn save_settings(
+pub fn settings_update(
     app: AppHandle,
     state: State<'_, AppState>,
-    settings: Settings,
+    patch: serde_json::Map<String, serde_json::Value>,
 ) -> CommandResult<SavedSettings> {
-    let saved = {
-        let mut db = state.db();
-        settings::save(&mut db, &settings, now_ms())?;
-        settings::load(db.conn())?
-    };
+    let saved = settings::update(&mut state.db(), &patch, now_ms())?;
     let hotkey_errors = hotkeys::apply(&app, &saved);
     events::changed(&app, "settings");
     Ok(SavedSettings {

@@ -124,7 +124,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::get_settings,
-            commands::save_settings,
+            commands::settings_update,
             commands::session_current,
             commands::session_start,
             commands::session_pause,
