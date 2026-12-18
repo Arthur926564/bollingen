@@ -101,6 +101,11 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
     await app.clickButton("Save schedule");
     await app.waitForText("Blocking 2 sites and 1 app until 12:30, your next internet window.");
     await waitFor(() => readLog(log).at(-1)?.op !== "clear", "scheduled block applied");
+    // The save reloads the settings: the editor stays (with its message), and saved only the
+    // schedule (plan 2.10).
+    await app.waitForText("Schedule saved");
+    await sleep(1500);
+    await app.waitForText("Schedule saved");
     await app.screenshot("m6-blocking-schedule");
   } finally {
     await app.quit();
