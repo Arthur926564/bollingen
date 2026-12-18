@@ -102,6 +102,10 @@ fn items(conn: &Connection) -> Result<Vec<ShutdownItem>> {
 /// What `state` shows, written if missing: the default checklist the first time, and
 /// tomorrow's plan from its rules. Commands call it before `state`, which only reads (plan
 /// 3.3). Whether it wrote.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
     db.transaction(|conn| {
         let c = planner::clock(conn, now, tz)?;
@@ -121,6 +125,10 @@ fn checked_ids(row: Option<&Shutdown>) -> Vec<String> {
 }
 
 /// Today's ritual and tomorrow's plan. Only reads: see `prepare`.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn state<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ShutdownState> {
     let conn = db.conn();
     let today = context(conn, now, tz)?.today;
@@ -182,6 +190,9 @@ fn upsert_today<Tz: TimeZone>(
     }
 }
 
+/// # Errors
+///
+/// `NotFound` for an unknown item; `Storage` if the database fails.
 pub fn set_checked<Tz: TimeZone>(
     db: &mut Db,
     item_id: &str,
@@ -203,6 +214,10 @@ pub fn set_checked<Tz: TimeZone>(
 }
 
 /// Record the end of the workday. Unticked items are allowed: the ritual is yours to keep.
+///
+/// # Errors
+///
+/// `Conflict` while a session is open; `Storage` if the database fails.
 pub fn complete<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     db.transaction(|conn| {
         let open: i64 = conn.query_row(
@@ -221,6 +236,10 @@ pub fn complete<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
 }
 
 /// Leave the calm state. The completed shutdown is kept, marked as reopened.
+///
+/// # Errors
+///
+/// `Conflict` if today wasn't shut down; `Storage` if the database fails.
 pub fn reopen<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     db.transaction(|conn| {
         let date = context(conn, now, tz)?.today.to_string();
@@ -233,6 +252,10 @@ pub fn reopen<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
 }
 
 /// Replace the checklist with `texts`, in order. Existing ids keep their ticks.
+///
+/// # Errors
+///
+/// `Storage` if the database fails. Empty items are left out.
 pub fn set_items(db: &mut Db, texts: Vec<ItemText>, now: i64) -> Result<Vec<ShutdownItem>> {
     db.transaction(|conn| {
         seed_items(conn, now)?;
@@ -274,12 +297,19 @@ pub fn set_items(db: &mut Db, texts: Vec<ItemText>, now: i64) -> Result<Vec<Shut
     })
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn done_today(conn: &Connection, date: &str) -> Result<bool> {
     Ok(today_row(conn, date)?.is_some_and(|r| r.completed_at.is_some()))
 }
 
 /// Whether today's shutdown is done, today as `s` (the settings) places it. Read once a tick
 /// and handed to reminders and blocking, which both need it.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn done_now<Tz: chrono::TimeZone>(
     conn: &Connection,
     s: &crate::settings::Settings,

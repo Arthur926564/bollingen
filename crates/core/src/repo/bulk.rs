@@ -8,6 +8,10 @@ use serde_json::{Map, Number, Value as Json};
 use crate::{Error, Result};
 
 /// User tables in a stable order.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn tables(conn: &Connection) -> Result<Vec<String>> {
     let mut stmt = conn.prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
@@ -16,6 +20,9 @@ pub fn tables(conn: &Connection) -> Result<Vec<String>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn columns(conn: &Connection, table: &str) -> Result<Vec<String>> {
     let mut stmt = conn.prepare("SELECT name FROM pragma_table_info(?1) ORDER BY cid")?;
     let rows = stmt.query_map([table], |r| r.get(0))?;
@@ -46,6 +53,10 @@ fn from_json(v: &Json) -> Result<Value> {
 }
 
 /// Every row of `table`, soft-deleted ones included, ordered by id.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn rows(conn: &Connection, table: &str) -> Result<(Vec<String>, Vec<Vec<Json>>)> {
     let cols = columns(conn, table)?;
     // `table` comes from sqlite_master, never from input.
@@ -57,6 +68,11 @@ pub fn rows(conn: &Connection, table: &str) -> Result<(Vec<String>, Vec<Vec<Json
 
 /// Delete everything and load `data` (table -> list of row objects). Unknown tables or
 /// columns are refused; columns missing from a row get the column's default.
+///
+/// # Errors
+///
+/// `Invalid` for an unknown table or column, or a row that isn't an object or doesn't fit its
+/// table; `Storage` if the database fails.
 pub fn replace_all(conn: &Connection, data: &Map<String, Json>) -> Result<usize> {
     let known = tables(conn)?;
     for name in data.keys() {

@@ -34,6 +34,11 @@ impl Db {
     /// Open (or create) the database at `path` and bring its schema up to date. An existing
     /// database that needs migrating is first copied to `backups/` next to it, named with
     /// `now` (epoch ms): the core never reads the clock (plan 3.6).
+    ///
+    /// # Errors
+    ///
+    /// `Io` if the backup before a migration can't be written; `Invalid` if a newer version
+    /// wrote the database; `Storage` if it can't be opened or migrated.
     pub fn open(path: &Path, now: i64) -> Result<Self> {
         let existed = path.exists();
         let conn = Connection::open(path)?;
@@ -44,6 +49,9 @@ impl Db {
         Self::init(conn)
     }
 
+    /// # Errors
+    ///
+    /// `Storage` if SQLite can't create the database or migrate it.
     pub fn open_in_memory() -> Result<Self> {
         Self::init(Connection::open_in_memory()?)
     }
@@ -60,6 +68,11 @@ impl Db {
     }
 
     /// Run `f` atomically: commit on `Ok`, roll back on `Err`.
+    ///
+    /// # Errors
+    ///
+    /// Whatever `f` returns, after rolling back; `Storage` if the transaction can't begin or
+    /// commit.
     pub fn transaction<T>(&mut self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let tx = self.conn.transaction()?;
         let out = f(&tx)?;
@@ -75,6 +88,10 @@ pub const KEEP_BACKUPS: usize = 5;
 /// Delete all but the newest `KEEP_BACKUPS` files in `dir` whose name starts with `prefix`.
 /// Names carry a sortable timestamp, so name order is age order. `keep_too` is never deleted
 /// (the backup just made). Other files are left alone.
+///
+/// # Errors
+///
+/// The I/O error of listing `dir` or deleting a file.
 #[expect(
     clippy::disallowed_methods,
     reason = "the backups are the database's own files: pruning them belongs next to making them"
@@ -98,6 +115,10 @@ pub fn prune_backups(dir: &Path, prefix: &str, keep_too: &Path) -> std::io::Resu
 
 /// Owner-only access to a file holding the user's data (a backup, an export). No-op where
 /// Unix modes don't apply.
+///
+/// # Errors
+///
+/// The permission change's I/O error (Unix only).
 pub fn make_private(path: &Path) -> std::io::Result<()> {
     #[cfg(unix)]
     {

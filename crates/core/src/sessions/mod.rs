@@ -198,6 +198,10 @@ fn view_with(
 }
 
 /// Read the open session without changing anything.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn current(db: &Db, now: i64) -> Result<Option<OpenSession>> {
     open_row(db.conn())?
         .map(|s| view(db.conn(), s, now))
@@ -242,6 +246,10 @@ fn with_open<T>(
     })
 }
 
+/// # Errors
+///
+/// `Invalid` without an intention or with a length outside 1–720 minutes; `Conflict` if a
+/// session is already open; `Storage` if the database fails.
 pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> Result<OpenSession> {
     let intention = new.intention.trim().to_owned();
     if intention.is_empty() {
@@ -282,6 +290,9 @@ pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> R
     })
 }
 
+/// # Errors
+///
+/// `Conflict` if no session is open; `Storage` if the database fails.
 pub fn pause(db: &mut Db, now: i64) -> Result<OpenSession> {
     with_open(db, now, |conn, mut session| {
         if session.status == SessionStatus::Running {
@@ -291,6 +302,9 @@ pub fn pause(db: &mut Db, now: i64) -> Result<OpenSession> {
     })
 }
 
+/// # Errors
+///
+/// `Conflict` if no session is open; `Storage` if the database fails.
 pub fn resume(db: &mut Db, now: i64) -> Result<OpenSession> {
     with_open(db, now, |conn, mut session| {
         if session.status == SessionStatus::Paused {
@@ -312,6 +326,11 @@ pub fn resume(db: &mut Db, now: i64) -> Result<OpenSession> {
 /// Note where you stopped on the session's latest pause: the open one, or the one just
 /// resumed (a resume from the tray or a shortcut can land before the paused screen saves).
 /// An empty note clears it.
+///
+/// # Errors
+///
+/// `Conflict` if no session is open, or it has no pause to note; `Invalid` for a note that is
+/// too long; `Storage` if the database fails.
 pub fn set_pause_note(db: &mut Db, text: &str, now: i64) -> Result<OpenSession> {
     let text = next_step_text(text)?;
     with_open(db, now, |conn, session| {
@@ -329,6 +348,11 @@ pub fn set_pause_note(db: &mut Db, text: &str, now: i64) -> Result<OpenSession> 
 /// Note where you stopped on session `id`, wherever it is now: open (see `set_pause_note`), or
 /// ended and not yet logged, when the note goes on the pause that was open at the end. The
 /// paused screen saves as it goes away, which can land after an end from the tray or a shortcut.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown session; `Conflict` if it is logged already, or ended while
+/// running; `Invalid` for a note that is too long; `Storage` if the database fails.
 pub fn note_where_stopped(db: &mut Db, id: &str, text: &str, now: i64) -> Result<()> {
     let session: Session = repo::get(db.conn(), id)?;
     let Some(ended_at) = session.ended_at else {
@@ -351,6 +375,9 @@ pub fn note_where_stopped(db: &mut Db, id: &str, text: &str, now: i64) -> Result
     })
 }
 
+/// # Errors
+///
+/// `Conflict` if no session is open; `Storage` if the database fails.
 pub fn toggle_pause(db: &mut Db, now: i64) -> Result<OpenSession> {
     match current(db, now)? {
         // A silent "running" session is reconciled to paused by `resume`, which then resumes it.
@@ -365,6 +392,10 @@ pub fn toggle_pause(db: &mut Db, now: i64) -> Result<OpenSession> {
 }
 
 /// Close the open session. `abandoned` records that you gave up on it.
+///
+/// # Errors
+///
+/// `Conflict` if no session is open; `Storage` if the database fails.
 pub fn end(db: &mut Db, abandoned: bool, now: i64) -> Result<EndedSession> {
     with_open(db, now, |conn, mut session| {
         let ended_at = now.max(session.started_at);
@@ -412,6 +443,11 @@ fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
 }
 
 /// Write (or correct) the log of an ended session.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown session; `Conflict` if it hasn't ended; `Invalid` for minutes
+/// beyond its length or a quality outside 1–5; `Storage` if the database fails.
 pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session> {
     db.transaction(|conn| {
         let mut session: Session = repo::get(conn, id)?;
@@ -439,6 +475,10 @@ pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session
 }
 
 /// Ended sessions still waiting for their log, oldest first.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn awaiting_log(db: &Db) -> Result<Vec<EndedSession>> {
     repo::find::<Session>(
         db.conn(),
@@ -451,6 +491,10 @@ pub fn awaiting_log(db: &Db) -> Result<Vec<EndedSession>> {
 }
 
 /// Most recent ended sessions, newest first.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn recent(db: &Db, limit: i64) -> Result<Vec<Session>> {
     repo::find(
         db.conn(),
@@ -459,11 +503,18 @@ pub fn recent(db: &Db, limit: i64) -> Result<Vec<Session>> {
     )
 }
 
+/// # Errors
+///
+/// `NotFound` for an unknown session; `Storage` if the database fails.
 pub fn delete(db: &mut Db, id: &str, now: i64) -> Result<()> {
     db.transaction(|conn| repo::soft_delete::<Session>(conn, id, now))
 }
 
 /// Tally one urge, attached to the open session if there is one.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn record_distraction<Tz: TimeZone>(
     db: &mut Db,
     note: &str,
@@ -495,6 +546,10 @@ pub struct Tick {
 }
 
 /// Periodic upkeep, also run at startup: heartbeat, crash/sleep recovery, planned end.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn tick(db: &mut Db, now: i64) -> Result<Tick> {
     db.transaction(|conn| {
         let mut tick = Tick {

@@ -377,6 +377,15 @@ fn title(c: &Component<'_>) -> String {
 }
 
 /// Every timed occurrence in `ics` whose local start lies in `[from, to)` (app zone).
+///
+/// # Errors
+///
+/// `ParseError::NotACalendar` when the text isn't iCalendar; `ParseError::TooLarge` when it
+/// unfolds into too many occurrences.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one pass over the file's events; split, its steps would pass the same state around"
+)]
 pub fn parse<Tz: TimeZone>(
     ics: &str,
     tz: &Tz,

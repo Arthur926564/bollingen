@@ -48,6 +48,10 @@ pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
 
 /// Reminders due now; records them in `sent` so each fires once a day. `s` and
 /// `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn check<Tz: TimeZone>(
     db: &Db,
     s: &settings::Settings,

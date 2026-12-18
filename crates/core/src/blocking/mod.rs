@@ -32,6 +32,9 @@ entity! {
     }
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn list(db: &Db) -> Result<Vec<BlockEntry>> {
     repo::find(db.conn(), "1 ORDER BY kind DESC, value", &[])
 }
@@ -187,6 +190,11 @@ pub fn protected(name: &str) -> Option<Protected> {
 }
 
 /// Normalise a site to a host name, an app to its program name.
+///
+/// # Errors
+///
+/// `Invalid` for an empty entry, a site that isn't a domain, or an app Bollingen never stops
+/// (the desktop itself, or a runtime many programs share).
 pub fn normalize(kind: EntryKind, value: &str) -> Result<String> {
     match kind {
         EntryKind::Site => normalize_domain(value).ok_or_else(|| {
@@ -236,6 +244,10 @@ fn check_room_for_a_site(conn: &rusqlite::Connection) -> Result<()> {
     Ok(())
 }
 
+/// # Errors
+///
+/// `Invalid` as `normalize`, or when the sites switched on are at their limit; `Conflict` if
+/// the entry is already on the list; `Storage` if the database fails.
 pub fn add(db: &mut Db, kind: EntryKind, value: &str, now: i64) -> Result<BlockEntry> {
     let value = normalize(kind, value)?;
     db.transaction(|conn| {
@@ -260,6 +272,11 @@ pub fn add(db: &mut Db, kind: EntryKind, value: &str, now: i64) -> Result<BlockE
 
 /// Switching an entry on holds it to the rules for adding one: an import may have brought in
 /// a protected program or more sites than fit, switched off (`settle_imported`).
+///
+/// # Errors
+///
+/// `NotFound` for an unknown entry; `Invalid` when switching on an entry `normalize` refuses,
+/// or a site past the limit; `Storage` if the database fails.
 pub fn set_enabled(db: &mut Db, id: &str, enabled: bool, now: i64) -> Result<()> {
     db.transaction(|conn| {
         let mut e: BlockEntry = repo::get(conn, id)?;
@@ -277,6 +294,10 @@ pub fn set_enabled(db: &mut Db, id: &str, enabled: bool, now: i64) -> Result<()>
 /// After an import: entries the app would refuse to switch on now are switched off instead of
 /// refusing the file (your own older export may name a program protected since, D40), and so
 /// are sites past `MAX_SITES`. Returns a line for each, to show. A malformed entry is an error.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn settle_imported(conn: &rusqlite::Connection, now: i64) -> Result<Vec<String>> {
     let mut notes = Vec::new();
     let mut on = 0;
@@ -303,6 +324,9 @@ pub fn settle_imported(conn: &rusqlite::Connection, now: i64) -> Result<Vec<Stri
     Ok(notes)
 }
 
+/// # Errors
+///
+/// `NotFound` for an unknown entry; `Storage` if the database fails.
 pub fn remove(db: &mut Db, id: &str, now: i64) -> Result<()> {
     db.transaction(|conn| repo::soft_delete::<BlockEntry>(conn, id, now))
 }
@@ -361,6 +385,10 @@ pub struct Plan {
 }
 
 /// `s`, `open` and `shutdown_done` (`shutdown::done_now`): read once a tick by the caller.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn evaluate<Tz: TimeZone>(
     db: &Db,
     s: &settings::Settings,

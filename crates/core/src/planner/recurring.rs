@@ -172,6 +172,10 @@ fn rules(conn: &Connection, order: &'static str) -> Result<Vec<Recurring>> {
 }
 
 /// Every rule that has not been deleted, ended ones included, earliest in the day first.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn list(db: &Db) -> Result<Vec<Recurring>> {
     rules(db.conn(), "1 ORDER BY start_min, created_at")
 }
@@ -322,6 +326,12 @@ fn source_block(conn: &Connection, date: &str, block_id: &str) -> Result<Block> 
 
 /// Make a block of `date`'s plan repeat weekly from that day. Days already planned get it
 /// too where it fits; other days get it when you first open them.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown block; `Invalid` for a bad date or repeat; `Conflict` for a past
+/// day, a block that already repeats, or one from the imported timetable; `Storage` if the
+/// database fails.
 pub fn create<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -386,6 +396,11 @@ pub fn create<Tz: TimeZone>(
 /// Edited on the rule's first day, or today: the rule changes in place. Edited on a later
 /// day: the rule splits, so earlier days keep what they had. The old rule ends the day
 /// before, and a new one starts on the block's day with its copies moved over.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown rule or block; `Invalid` for a bad date or repeat; `Conflict` for
+/// a past day, or a block that isn't that rule's; `Storage` if the database fails.
 pub fn update<Tz: TimeZone>(
     db: &mut Db,
     rule_id: &str,
@@ -488,6 +503,10 @@ pub fn update<Tz: TimeZone>(
 /// Stop a rule from `from` on: its last day becomes the day before (a rule stopped on or
 /// before its first day is deleted). Upcoming copies nobody changed go, and so does the
 /// copy on `from` itself, changed or not, unless it is locked by a re-plan.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown rule; `Invalid` for a bad date; `Storage` if the database fails.
 pub fn stop<Tz: TimeZone>(
     db: &mut Db,
     rule_id: &str,

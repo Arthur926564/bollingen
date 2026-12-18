@@ -226,6 +226,10 @@ fn parse_date(date: &str) -> Result<NaiveDate> {
 /// Plans `date` (default today) from the weekly rules and the imported timetable if it has no
 /// plan yet and is today or later: what opening a day used to do inside `load`. Commands call
 /// it before `load`, which only reads (plan 3.3). Whether it wrote.
+///
+/// # Errors
+///
+/// `Invalid` for a date that isn't YYYY-MM-DD; `Storage` if the database fails.
 pub fn prepare<Tz: TimeZone>(db: &mut Db, date: Option<&str>, now: i64, tz: &Tz) -> Result<bool> {
     db.transaction(|conn| {
         let c = clock(conn, now, tz)?;
@@ -255,6 +259,10 @@ pub(crate) fn fill_days(
 
 /// The plan for `date` (default today), showing `revision` (default latest). Only reads: a day
 /// not yet planned from its rules shows empty until `prepare` runs.
+///
+/// # Errors
+///
+/// `Invalid` for a date that isn't YYYY-MM-DD; `Storage` if the database can't be read.
 pub fn load<Tz: TimeZone>(
     db: &Db,
     date: Option<&str>,
@@ -320,6 +328,12 @@ pub fn load<Tz: TimeZone>(
 }
 
 /// Replace the editable blocks of the latest revision with `blocks` (the whole day).
+///
+/// # Errors
+///
+/// `Invalid` for a bad date or blocks that overlap, leave the day or change what has already
+/// happened; `Conflict` for a past day, or when the plan changed since it was loaded; `Storage`
+/// if the database fails.
 pub fn save<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -409,6 +423,10 @@ pub fn save<Tz: TimeZone>(
 }
 
 /// Add one block to a day's latest plan (used by the weekly review to plan next week).
+///
+/// # Errors
+///
+/// As `save`.
 pub fn add_block<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -431,6 +449,10 @@ pub fn add_block<Tz: TimeZone>(
 }
 
 /// Remove one block from a day's latest plan.
+///
+/// # Errors
+///
+/// As `save`.
 pub fn remove_block<Tz: TimeZone>(
     db: &mut Db,
     date: &str,
@@ -450,6 +472,10 @@ pub fn remove_block<Tz: TimeZone>(
 }
 
 /// Start a new revision of today's plan from the current minute.
+///
+/// # Errors
+///
+/// `Conflict` when today has no plan yet; `Storage` if the database fails.
 pub fn replan<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<i64> {
     db.transaction(|conn| {
         let c = clock(conn, now, tz)?;
@@ -474,6 +500,11 @@ pub fn replan<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<i64> {
 
 /// Start a deep session from a block of today's latest plan: its title is the intention,
 /// its remaining length the planned duration.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown block; `Conflict` unless it is a deep block of today's plan that
+/// hasn't ended; otherwise as `sessions::start`.
 pub fn start_block<Tz: TimeZone>(
     db: &mut Db,
     block_id: &str,
@@ -512,6 +543,10 @@ pub fn start_block<Tz: TimeZone>(
 /// Deep minutes planned per day in each day's first revision: the plan as drawn before any
 /// re-plan (a re-plan copies what already happened into the next revision). Read-only: unlike
 /// `load`, it never fills a day from your weekly rules, so days never opened are absent.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn first_plan_deep_minutes(
     conn: &Connection,
     from: NaiveDate,

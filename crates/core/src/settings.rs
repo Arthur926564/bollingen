@@ -117,6 +117,9 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// # Errors
+    ///
+    /// `Invalid`, saying which setting is out of range or which shortcuts repeat.
     pub fn validate(&self) -> Result<()> {
         if self.day_start_hour > 12 {
             return Err(Error::invalid(
@@ -185,6 +188,10 @@ fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
 ///
 /// Read every second: all rows are applied and parsed once. Only when some row doesn't fit
 /// are they tried one by one, to keep the rest.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read. Unusable rows are left out, never an error.
 pub fn load(conn: &Connection) -> Result<Settings> {
     let defaults = as_map(&Settings::default())?;
     let rows: Vec<(String, Value)> = repo::find::<SettingRow>(conn, "", &[])?
@@ -218,6 +225,10 @@ fn fits(map: &Map<String, Value>) -> bool {
 
 /// The stored rows `load` leaves out, each with the reason: logged at startup, since `load`
 /// runs every second and can't say. Unknown keys included (an older version's settings).
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
     Ok(left_out(conn)?.into_iter().map(|(row, _)| row).collect())
 }
@@ -226,6 +237,11 @@ pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
 /// them together pass `validate` (two shortcuts the same, say). An import checks this, so a
 /// file the app would partly ignore is refused instead. Unknown keys pass: an older version
 /// may have written them.
+///
+/// # Errors
+///
+/// `Invalid`, naming the rows `load` would leave out, or saying how the values together fail
+/// `validate`; `Storage` if the database can't be read.
 pub fn check_stored(conn: &Connection) -> Result<()> {
     let unusable: Vec<String> = left_out(conn)?
         .into_iter()
@@ -269,6 +285,9 @@ fn left_out(conn: &Connection) -> Result<Vec<(String, bool)>> {
     Ok(out)
 }
 
+/// # Errors
+///
+/// `Invalid` as `Settings::validate`; `Storage` if the database fails.
 pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
     settings.validate()?;
     db.transaction(|conn| write_changes(conn, settings, now))
@@ -277,6 +296,11 @@ pub fn save(db: &mut Db, settings: &Settings, now: i64) -> Result<()> {
 /// Change only the fields in `patch` (camelCase names, as the UI knows them), on top of what
 /// is stored, in one transaction: two screens saving different fields at once can't undo each
 /// other's change. Unknown fields and values of the wrong type are refused. Returns the result.
+///
+/// # Errors
+///
+/// `Invalid` for an unknown setting, a value of the wrong kind, or a result `validate` refuses;
+/// `Storage` if the database fails.
 pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Settings> {
     db.transaction(|conn| {
         let mut map = as_map(&load(conn)?)?;
@@ -303,6 +327,10 @@ pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Setti
 /// (plan 3.9; D30 had to work around this once). Rows already there are kept as they are,
 /// unusable ones too (`ignored_rows` reports them). Run at every start and after an import.
 /// How many rows it wrote.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn fill_missing(conn: &Connection, defaults: &Settings, now: i64) -> Result<usize> {
     let mut written = 0;
     for (key, value) in as_map(defaults)? {

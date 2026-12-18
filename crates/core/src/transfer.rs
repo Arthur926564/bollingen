@@ -18,6 +18,9 @@ pub const FORMAT: &str = "bollingen-export";
 /// still import.
 const LEGACY_FORMATS: [&str; 2] = ["deepwork-export", "cloister-export"];
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn schema_version(db: &Db) -> Result<i64> {
     Ok(db
         .conn()
@@ -25,6 +28,10 @@ pub fn schema_version(db: &Db) -> Result<i64> {
 }
 
 /// Every table and every row (including soft-deleted ones), as one JSON document.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn export_json(db: &Db, exported_at: i64) -> Result<Value> {
     let conn = db.conn();
     let mut tables = Map::new();
@@ -54,6 +61,12 @@ pub struct Imported {
 }
 
 /// Replace all data with an export.
+///
+/// # Errors
+///
+/// `Invalid` for a file that isn't a Bollingen export, comes from a newer version, or holds
+/// data the app would never write; `Storage` if the database fails. Nothing changes on any
+/// error.
 pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
     let format = doc.get("format").and_then(Value::as_str);
     if !format.is_some_and(|f| f == FORMAT || LEGACY_FORMATS.contains(&f)) {
@@ -155,6 +168,11 @@ fn validate(conn: &Connection) -> Result<()> {
 }
 
 /// A consistent copy of the whole database at `path` (`SQLite` `VACUUM INTO`).
+///
+/// # Errors
+///
+/// `Io` if the folder can't be made or the copy made private; `Storage` if SQLite can't write
+/// the copy.
 pub fn backup(db: &Db, path: &Path) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
@@ -179,12 +197,20 @@ fn csv_field(v: &Value) -> String {
 }
 
 /// One CSV file per table into `dir` (created). Returns the files written.
+///
+/// # Errors
+///
+/// `Io` if a file can't be written; `Storage` if the database can't be read.
 pub fn export_csv(db: &Db, dir: &Path) -> Result<Vec<String>> {
     write_csv(dir, &csv_tables(db)?)
 }
 
 /// Each table as `(file name, CSV text)`: the part of `export_csv` that reads the database,
 /// so the shell writes the files after letting go of it.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
     let conn = db.conn();
     let mut tables = Vec::new();
@@ -202,6 +228,10 @@ pub fn csv_tables(db: &Db) -> Result<Vec<(String, String)>> {
 }
 
 /// Write `csv_tables` into `dir`; the paths written.
+///
+/// # Errors
+///
+/// `Io` if the folder or a file can't be written.
 pub fn write_csv(dir: &Path, tables: &[(String, String)]) -> Result<Vec<String>> {
     std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     let mut written = Vec::new();
@@ -226,6 +256,10 @@ mod tests {
     const T: i64 = 1_796_464_800_000;
 
     /// A database with rows in every table, soft-deleted ones included.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "a fixture: one row of each kind, in order"
+    )]
     fn populated() -> Db {
         let mut db = Db::open_in_memory().unwrap();
         let s = settings::Settings {

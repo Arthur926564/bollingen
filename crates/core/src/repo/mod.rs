@@ -43,6 +43,9 @@ pub trait Entity: Sized {
     fn meta(&self) -> &Meta;
     fn meta_mut(&mut self) -> &mut Meta;
     fn field_values(&self) -> Vec<&dyn ToSql>;
+    /// # Errors
+    ///
+    /// SQLite's error for a column missing or of another type.
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self>;
 }
 
@@ -138,6 +141,9 @@ macro_rules! sql_enum {
 }
 pub(crate) use sql_enum;
 
+/// # Errors
+///
+/// `Storage` if the row breaks a constraint or the database fails.
 pub fn insert<E: Entity>(conn: &Connection, entity: &E) -> Result<()> {
     let mut columns = vec!["id", "created_at", "updated_at", "deleted_at"];
     columns.extend_from_slice(E::FIELDS);
@@ -155,6 +161,10 @@ pub fn insert<E: Entity>(conn: &Connection, entity: &E) -> Result<()> {
 }
 
 /// Persist all fields of a live row and bump `updated_at`.
+///
+/// # Errors
+///
+/// `NotFound` if the row is gone or deleted; `Storage` if the database fails.
 pub fn update<E: Entity>(conn: &Connection, entity: &mut E, now: i64) -> Result<()> {
     // Never move backwards, even if the wall clock does.
     let updated_at = now.max(entity.meta().updated_at);
@@ -178,6 +188,9 @@ pub fn update<E: Entity>(conn: &Connection, entity: &mut E, now: i64) -> Result<
     Ok(())
 }
 
+/// # Errors
+///
+/// `NotFound` if the row is gone or already deleted; `Storage` if the database fails.
 pub fn soft_delete<E: Entity>(conn: &Connection, id: &str, now: i64) -> Result<()> {
     let sql = format!(
         "UPDATE {} SET deleted_at = ?1, updated_at = max(updated_at, ?1) \
@@ -192,6 +205,10 @@ pub fn soft_delete<E: Entity>(conn: &Connection, id: &str, now: i64) -> Result<(
 
 /// Live rows matching `filter`, an SQL tail such as `"date = ?1 ORDER BY created_at"`.
 /// `filter` must be a constant written in this crate; user data goes in `params`.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn find<E: Entity>(
     conn: &Connection,
     filter: &'static str,
@@ -207,6 +224,9 @@ pub fn find<E: Entity>(
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn find_one<E: Entity>(
     conn: &Connection,
     filter: &'static str,
@@ -215,6 +235,9 @@ pub fn find_one<E: Entity>(
     Ok(find::<E>(conn, filter, params)?.into_iter().next())
 }
 
+/// # Errors
+///
+/// `NotFound` if there is no live row with that id; `Storage` if the database can't be read.
 pub fn get<E: Entity>(conn: &Connection, id: &str) -> Result<E> {
     find_one::<E>(conn, "id = ?1", &[&Value::Text(id.to_owned())])?.ok_or(Error::NotFound(E::TABLE))
 }

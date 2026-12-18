@@ -88,6 +88,10 @@ pub(crate) fn context_from<Tz: TimeZone>(s: &settings::Settings, now: i64, tz: &
 }
 
 /// Logged deep minutes per local day, all time.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn daily_minutes(conn: &Connection) -> Result<DailyMinutes> {
     let mut stmt = conn.prepare(
         "SELECT local_date, sum(logged_minutes) FROM sessions
@@ -105,6 +109,9 @@ pub fn daily_minutes(conn: &Connection) -> Result<DailyMinutes> {
     Ok(out)
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn targets(conn: &Connection) -> Result<BTreeMap<NaiveDate, i64>> {
     Ok(repo::find::<WeekTarget>(conn, "", &[])?
         .into_iter()
@@ -112,6 +119,9 @@ pub fn targets(conn: &Connection) -> Result<BTreeMap<NaiveDate, i64>> {
         .collect())
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn active_goal(conn: &Connection) -> Result<Option<Goal>> {
     repo::find_one(conn, "ended_on IS NULL", &[])
 }
@@ -142,6 +152,9 @@ fn week(
     }
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Scoreboard> {
     let conn = db.conn();
     let Context { today, first_day } = context(conn, now, tz)?;
@@ -169,6 +182,10 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<Scoreboard> {
 }
 
 /// Replace the active goal. The old one is kept with an end date.
+///
+/// # Errors
+///
+/// `Invalid` for an empty goal; `Storage` if the database fails.
 pub fn set_goal<Tz: TimeZone>(db: &mut Db, statement: &str, now: i64, tz: &Tz) -> Result<Goal> {
     let statement = statement.trim();
     if statement.is_empty() {
@@ -194,6 +211,9 @@ pub fn set_goal<Tz: TimeZone>(db: &mut Db, statement: &str, now: i64, tz: &Tz) -
     })
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn goal_history(db: &Db) -> Result<Vec<Goal>> {
     repo::find(
         db.conn(),
@@ -204,6 +224,10 @@ pub fn goal_history(db: &Db) -> Result<Vec<Goal>> {
 
 /// Set the target for the week containing `week_of` (defaults to the current week) and,
 /// by carry-forward, later weeks. Earlier weeks keep their targets.
+///
+/// # Errors
+///
+/// `Invalid` for a target outside 0.5–100 hours; `Storage` if the database fails.
 pub fn set_target<Tz: TimeZone>(
     db: &mut Db,
     minutes: i64,

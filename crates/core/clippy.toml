@@ -9,3 +9,6 @@ disallowed-methods = [
   { path = "std::env::var_os", reason = "the shell reads the environment" },
   { path = "std::fs::read_dir", reason = "platform I/O belongs in the shell" },
 ]
+
+# Names the docs use as words; ".." keeps clippy's own list.
+doc-valid-idents = ["SQLite", ".."]

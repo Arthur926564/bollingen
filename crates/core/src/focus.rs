@@ -100,6 +100,10 @@ pub fn welcome_back(
 }
 
 /// The local days on which any session started.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn session_days(conn: &Connection) -> Result<BTreeSet<NaiveDate>> {
     let mut stmt =
         conn.prepare("SELECT DISTINCT local_date FROM sessions WHERE deleted_at IS NULL")?;
@@ -143,6 +147,9 @@ fn session_days_near(
     Ok(out)
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext> {
     let conn = db.conn();
     let scoreboard::Context { today, first_day } = scoreboard::context(conn, now, tz)?;

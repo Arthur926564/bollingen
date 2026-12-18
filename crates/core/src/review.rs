@@ -323,6 +323,10 @@ fn week_under_review(
 
 /// Plans next week's days from their rules, as `load` shows them. Commands call it before
 /// `load`, which only reads (plan 3.3). Whether it wrote.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
 pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
     db.transaction(|conn| {
         let s = crate::settings::load(conn)?;
@@ -333,6 +337,10 @@ pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
 }
 
 /// The review of the week under review. Only reads: see `prepare`.
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
     let conn = db.conn();
     let s = crate::settings::load(conn)?;
@@ -444,6 +452,11 @@ pub struct ReviewInput {
 }
 
 /// Save the review as a draft, or complete it (which also sets next week's target).
+///
+/// # Errors
+///
+/// `Invalid` for a bad week, a target outside 0.5–100 hours, or a plan part longer than a
+/// sentence; `Storage` if the database fails.
 pub fn save<Tz: TimeZone>(
     db: &mut Db,
     input: ReviewInput,
@@ -524,6 +537,9 @@ pub fn save<Tz: TimeZone>(
     Ok(review)
 }
 
+/// # Errors
+///
+/// `Storage` if the database can't be read.
 pub fn done_for_week(db: &Db, start: NaiveDate) -> Result<bool> {
     Ok(review_for(db, &start.to_string())?.is_some_and(|r| r.completed_at.is_some()))
 }
