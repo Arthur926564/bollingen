@@ -24,7 +24,9 @@ export function statusSentence(e: Enforcement): string {
       ? "Your sites are not blocked."
       : siteEntries === 0 && e.sitesBlocked
         ? "Your sites are still blocked."
-        : "";
+        : siteEntries === 0 && e.error
+          ? "Your sites may still be blocked."
+          : "";
     if (!what) return but || "Blocking is on, but your blocklist is empty.";
     const until =
       decision.reason === "deepSession"

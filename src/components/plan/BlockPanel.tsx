@@ -57,6 +57,12 @@ export function BlockPanel({
     if (seen) setTitle(block.title);
   }
 
+  // Stored without the spaces around it.
+  const saveTitle = () => {
+    const next = title.trim();
+    if (next !== block.title) onChange({ ...block, title: next });
+  };
+
   return (
     <div className="grid gap-4" aria-label="Selected block">
       <label className="grid gap-1.5">
@@ -69,11 +75,11 @@ export function BlockPanel({
           value={title}
           disabled={locked}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== block.title && onChange({ ...block, title })}
+          onBlur={saveTitle}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              if (title !== block.title) onChange({ ...block, title });
+              saveTitle();
               e.currentTarget.blur();
             }
           }}

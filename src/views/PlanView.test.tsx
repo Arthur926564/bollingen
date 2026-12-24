@@ -105,6 +105,33 @@ describe("Plan after a refused save", () => {
     expect(screen.queryByText(/wasn't saved/)).toBeNull();
   });
 
+  it("shows a save refused while a session was starting", async () => {
+    await open();
+    await press("j");
+    let started = () => {};
+    reply("startBlock", () => new Promise((done) => (started = () => done(null as never))));
+    await press("s");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    started();
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain("disk full");
+  });
+
+  it("keeps the title you are typing when a new block gets its id", async () => {
+    await open();
+    saves = [];
+    await press("n");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Half a ti" } });
+    saves.forEach((done) => done());
+    await settle();
+    expect(onScreen()).toEqual(inStore());
+    expect(document.querySelector<HTMLInputElement>("input[name=blockTitle]")?.value).toBe(
+      "Half a ti",
+    );
+  });
+
   it("keeps the title you typed when its save is refused", async () => {
     await open();
     await press("j");
