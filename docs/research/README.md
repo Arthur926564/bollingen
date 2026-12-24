@@ -3,13 +3,14 @@
 Research review, 2026-12-17. Five research agents each reviewed one area of the literature; this
 page brings their findings together. The full reports, with every citation, are next to this file:
 
-| Report                                                                | Area                                                                           |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| [01-attention-cognition](01-attention-cognition.md)                   | Attention residue, interruptions, session length, breaks, time of day, flow    |
-| [02-habit-behaviour-change](02-habit-behaviour-change.md)             | Habits, if-then plans, goals, self-monitoring, streaks, lapses, rewards        |
-| [03-planning-reflection-recovery](03-planning-reflection-recovery.md) | Time management, planning fallacy, shutdown, detachment, debriefs, self-report |
-| [04-digital-self-control](04-digital-self-control.md)                 | Blocking, friction, notifications, phones, accountability, passive tracking    |
-| [05-method-and-landscape](05-method-and-landscape.md)                 | Everything Newport prescribes, its evidence, 17 competing tools                |
+| Report                                                                | Area                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [01-attention-cognition](01-attention-cognition.md)                   | Attention residue, interruptions, session length, breaks, time of day, flow        |
+| [02-habit-behaviour-change](02-habit-behaviour-change.md)             | Habits, if-then plans, goals, self-monitoring, streaks, lapses, rewards            |
+| [03-planning-reflection-recovery](03-planning-reflection-recovery.md) | Time management, planning fallacy, shutdown, detachment, debriefs, self-report     |
+| [04-digital-self-control](04-digital-self-control.md)                 | Blocking, friction, notifications, phones, accountability, passive tracking        |
+| [05-method-and-landscape](05-method-and-landscape.md)                 | Everything Newport prescribes, its evidence, 17 competing tools                    |
+| [06-update-2026-12-24](06-update-2026-12-24.md)                       | Corrections to the above, newer studies, and whether to call the app science-based |
 
 **Evidence grades** used throughout: **A** robust (meta-analyses, replicated) · **B** decent but limited
 · **C** single study, mixed or contested · **D** popular claim with weak or failed evidence.
@@ -21,8 +22,9 @@ page brings their findings together. The full reports, with every citation, are 
 1. **Leaving unfinished work leaves residue, and a one-line plan fixes it.** When you switch away from an unfinished task, thoughts about it linger and hurt the next task (Lero 2009; independent conceptual replication, Newton et al. 2020). A short written "ready to-resume" plan (where I am, what I'll do next) reduced the residue and protected the _next_ task, in small studies from one lab (Leroy & Glomb 2018); whether it helps when you return was not tested. Unfinished tasks pull you back (Ovsiankina effect, 2025 meta-analysis); the famous Zeigarnik _memory_ effect does not hold. **B for residue and the pull to resume; B− (to C) for the plan.**
 2. **People plan too optimistically, and seeing their own past durations is the fix that works.** The planning fallacy is robust (**A**); people also misremember how long past tasks took. Being shown your measured past durations improved predictions (Roy et al. 2008, **B**); telling people to "be realistic" does little.
 3. **Self-monitoring works, best when it is written down** (Harkin et al. 2016, 138 RCTs, d = 0.40, **A**). The end-of-session log is the best-supported thing Bollingen does.
-4. **If-then plans are one of the strongest techniques in behaviour science** (d ≈ 0.65 over 94
-   tests; confirmed over 642 tests in 2025; **A**), including for shielding work from distractions
+4. **If-then plans help, less than their fame suggests** (**B**; corrected 2026-12-24, first graded A).
+   The famous d ≈ 0.65 comes from 94 tests; over 642 tests it is 0.27 to 0.66 by outcome, and about 0.15 once
+   publication bias is allowed for ([06](06-update-2026-12-24.md)). They also shield work from distractions
    (**B**). Writing down an obstacle before the plan helps too (WOOP, g = 0.34, **A−/B**).
    Almost none of this was tested on knowledge work.
 5. **Broken streaks drive people away; returns after a miss are what to reward.** Showing a broken

@@ -33,6 +33,8 @@ instead of being cited from memory.
    tests; Gollwitzer & Sheeran 2006), and they work for shielding a task from distractions.
    Bollingen already collects "what distracted you" but never turns it into a plan. **Grade A**
    for the general effect, **B** for distraction-shielding specifically.
+   _Corrected 2026-12-24: **B**; the effect is much smaller once publication bias is allowed for
+   ([06](06-update-2026-12-24.md))._
 4. **Self-monitoring works, and works better when it is written down and when it is reported**
    (Harkin et al. 2016, k = 138, d = 0.40). Bollingen's manual end-of-session log is the core
    evidence-backed part of the app. **Grade A.**
