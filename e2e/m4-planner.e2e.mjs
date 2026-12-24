@@ -5,7 +5,7 @@ import { freshDataDir, launch, waitFor } from "./harness.mjs";
 
 const blocks = (app) =>
   app.execute(`return [...document.querySelectorAll('[data-block]')].map(b => ({
-    kind: b.dataset.kind, text: b.innerText.replace(/\\n/g, ' '), selected: b.getAttribute('aria-current') === 'true',
+    kind: b.dataset.kind, text: b.innerText.trim().replace(/\\n/g, ' '), selected: b.getAttribute('aria-current') === 'true',
     locked: 'locked' in b.dataset }))`);
 
 /** Viewport point at minute `min` on the timeline. */

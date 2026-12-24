@@ -5,7 +5,7 @@ import { freshDataDir, launch, waitFor } from "./harness.mjs";
 const blocks = (app) =>
   app.execute(`return [...document.querySelectorAll('[data-block]')].map(b => ({
     kind: b.dataset.kind, recurring: b.hasAttribute('data-recurring'),
-    text: b.innerText.replace(/\\n/g, ' ') }))`);
+    text: b.innerText.trim().replace(/\\n/g, ' ') }))`);
 
 /** Move `days` days forward in the plan (backward when negative). */
 async function shift(app, days) {

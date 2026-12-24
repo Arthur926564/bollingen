@@ -28,5 +28,5 @@ for ((g = 0; g < jobs; g++)); do
   cat "$logs/$g"
 done
 count() { cat "$logs"/* | awk -v k="$1" '$1 == "ℹ" && $2 == k { n += $3 } END { print n + 0 }'; }
-echo "e2e: $(count pass) of $(count tests) tests passed"
+echo "e2e: $(count pass) of $(count tests) tests passed, $(count skipped) skipped"
 exit "$failed"

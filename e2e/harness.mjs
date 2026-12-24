@@ -191,8 +191,20 @@ export async function launch({
     return value;
   }
 
+  /** End the driver, and the app if that didn't: the next launch must meet neither. */
+  const stop = async () => {
+    driver.kill();
+    await waitFor(() => driver.exitCode !== null || driver.signalCode !== null, "driver gone");
+    await waitFor(() => !appPid(dataDir, binary), "the app gone", 5_000).catch(() => {
+      const pid = appPid(dataDir, binary);
+      if (pid) process.kill(pid, "SIGKILL");
+    });
+  };
   const { sessionId } = await call("POST", "/session", {
     capabilities: { alwaysMatch: { "tauri:options": { application: binary, args } } },
+  }).catch(async (error) => {
+    await stop(); // Left running, it would keep the whole run from ending.
+    throw error;
   });
   const s = `/session/${sessionId}`;
   const execute = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });
@@ -259,9 +271,18 @@ export async function launch({
       throw new Error(`no window labelled ${label} among ${handles.length}`);
     },
     find,
-    text: (css = "body") => execute("return document.querySelector(arguments[0])?.innerText", css),
+    /** What an element shows. Trimmed: older WebKits end it with a line break. */
+    text: (css = "body") =>
+      execute("return document.querySelector(arguments[0])?.innerText.trim()", css),
     waitForText: (text, css = "body") =>
-      waitFor(async () => (await app.text(css))?.includes(text), `text "${text}" in ${css}`),
+      waitFor(async () => (await app.text(css))?.includes(text), `text "${text}" in ${css}`).catch(
+        async (error) => {
+          const shown = await app.text(css).catch(() => "a page that no longer answers");
+          throw new Error(`${error.message}; it shows:\n${shown?.slice(0, 1500)}`, {
+            cause: error,
+          });
+        },
+      ),
     click: async (css) => call("POST", `${s}/element/${await find(css)}/click`, {}),
     /** Click the first button whose visible text contains `label`. */
     clickButton: (label) =>
@@ -301,6 +322,12 @@ export async function launch({
       );
     },
     press: async (...names) => {
+      // A page is drawn a moment before it listens for keys (React runs effects after painting):
+      // quicker than anyone can press, not quicker than a test on a busy machine.
+      await call("POST", `${s}/execute/async`, {
+        script: "const done = arguments[0]; setTimeout(() => setTimeout(done, 20), 0);",
+        args: [],
+      });
       const keys = names.map((k) => KEYS[k] ?? k);
       const actions = [
         ...keys.map((value) => ({ type: "keyDown", value })),
@@ -378,13 +405,16 @@ export async function launch({
       }),
     quit: async () => {
       await call("DELETE", s).catch(() => {});
-      driver.kill();
-      // The next launch must not meet this one's driver, or its single-instance lock.
-      await waitFor(() => driver.exitCode !== null || driver.signalCode !== null, "driver gone");
-      await waitFor(() => !appPid(dataDir, binary), "the app gone");
+      await stop();
     },
   };
 
-  await waitFor(() => execute("return document.querySelector('#root > *') !== null"), "app shell");
+  await waitFor(
+    () => execute("return document.querySelector('#root > *') !== null"),
+    "app shell",
+  ).catch(async (error) => {
+    await stop();
+    throw error;
+  });
   return app;
 }

@@ -3,11 +3,14 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import { iso, now } from "./clock.mjs";
+import { appPid } from "./harness.mjs";
 
 const SEED = resolve(import.meta.dirname, "../target/release/examples/bollingen-seed");
 
 /** `{ table: [row] }`: columns in camelCase; what a row leaves out has a default. */
 export function seedRows(dataDir, tables) {
+  // The app expects to be the only one writing: it would find its database locked.
+  if (appPid(dataDir)) throw new Error("quit the app before seeding its database");
   execFileSync(SEED, [join(dataDir, "deepwork.db"), String(now())], {
     input: JSON.stringify(tables),
     timeout: 10_000,

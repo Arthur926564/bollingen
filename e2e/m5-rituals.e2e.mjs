@@ -9,7 +9,13 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
   const notes = await notificationHost();
   t.after(() => notes.stop());
   const dataDir = freshDataDir();
-  let app = await launch({ dataDir, env: startingAt(at(0, 18)) });
+  let app = await launch({ dataDir });
+  await app.quit();
+  // A session of today's that ended with a next step is listed as left open.
+  seedSessions(dataDir, [
+    { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
+  ]);
+  app = await launch({ dataDir, env: startingAt(at(0, 18)) });
   try {
     // 18:00 is past the default 17:30 reminder.
     await waitFor(
@@ -17,11 +23,6 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
       "shutdown reminder",
     );
 
-    // A session of today's that ended with a next step is listed as left open (shown once
-    // the checklist's save reloads the state).
-    seedSessions(dataDir, [
-      { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
-    ]);
     await app.goTo("shutdown");
     await app.waitForText("Check email and messages one last time");
     await app.clickButton("Edit checklist");

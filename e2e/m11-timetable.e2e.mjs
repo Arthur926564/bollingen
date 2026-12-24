@@ -46,7 +46,7 @@ async function openTomorrow(app) {
 
 const lecture = (app) =>
   app.execute(
-    "const b = document.querySelector('[data-block][data-event]'); return b && b.innerText.replace(/\\n/g, ' ')",
+    "const b = document.querySelector('[data-block][data-event]'); return b && b.innerText.trim().replace(/\\n/g, ' ')",
   );
 
 test("a timetable imported from a file fills the plan, and an update moves it", async () => {
