@@ -55,7 +55,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await app.click("[data-testid=distraction]");
     await waitFor(async () => (await count(app)) === 4, "clicked tally");
     await waitFor(
-      () => tray.read().some((i) => i.menu.includes("Log distraction (4)")),
+      () => tray.read().some((i) => i.menu.includes("Log an urge (4)")),
       "tray tally",
     );
 

@@ -40,7 +40,7 @@ pub fn session_texts(open: &OpenSession, mini_visible: bool) -> [String; 4] {
         label(open),
         toggle.to_owned(),
         mini.to_owned(),
-        format!("Log distraction ({})", open.distraction_count),
+        format!("Log an urge ({})", open.distraction_count),
     ]
 }
 
