@@ -16,7 +16,7 @@ import {
 } from "../lib/blocking";
 import { WEEKDAY_SHORT } from "../lib/dates";
 import { errorKind, errorMessage } from "../lib/errors";
-import { sameValue } from "../lib/settings";
+import { useDraft } from "../lib/drafts";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { useRun } from "../lib/useRun";
@@ -308,16 +308,15 @@ function ScheduleEditor({
   /** Resolves to the schedule as stored. */
   onSave: (s: InternetSchedule) => Promise<InternetSchedule>;
 }) {
-  const [draft, setDraft] = useState(stored);
+  // Only your edits, kept when you leave the page (Q7): without any, the form shows the stored
+  // schedule and follows it when it changes elsewhere (an import).
+  const edited = useDraft<InternetSchedule | undefined>("schedule", undefined);
+  // What a save just stored, until the page has read it back.
+  const [sent, setSent] = useState<{ value: InternetSchedule; before: InternetSchedule }>();
+  const draft = edited.value ?? (sent?.before === stored ? sent.value : stored);
   const [status, setStatus] = useState<Status>();
-  // Follow the stored schedule when it changes elsewhere (an import), unless you are editing.
-  const [base, setBase] = useState(stored);
-  if (!sameValue(stored, base)) {
-    if (sameValue(draft, base)) setDraft(stored);
-    setBase(stored);
-  }
   const set = (patch: Partial<InternetSchedule>) => {
-    setDraft({ ...draft, ...patch });
+    edited.set({ ...draft, ...patch });
     setStatus(undefined);
   };
   return (
@@ -327,11 +326,11 @@ function ScheduleEditor({
       onSubmit={(e) => {
         e.preventDefault();
         onSave(draft).then(
-          (saved) => {
-            // As stored (the days in the backend's order): the form is no longer edited, so
-            // it follows outside changes again.
-            setDraft(saved);
-            setBase(saved);
+          (value) => {
+            setSent({ value, before: stored });
+            // Unless you changed more meanwhile, the form follows what is stored again.
+            edited.set((now) => (now === draft ? undefined : now));
+            edited.saved(undefined);
             setStatus({ ok: true, text: "Schedule saved" });
           },
           (err: unknown) => setStatus({ ok: false, text: errorMessage(err) }),

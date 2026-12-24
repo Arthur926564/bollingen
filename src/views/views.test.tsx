@@ -74,6 +74,26 @@ describe("Blocking", () => {
     await changed("settings");
     expect(field("scheduleFrom").value).toBe("11:00");
   });
+
+  it("keeps your edits when you leave the page, and forgets them once saved", async () => {
+    const first = render(<BlockingView />);
+    await settle();
+    type("scheduleFrom", "11:00");
+    first.unmount();
+    const second = render(<BlockingView />);
+    await settle();
+    expect(field("scheduleFrom").value).toBe("11:00");
+    await submit("Internet blocks");
+    // As saved, before and after the page reads it back; then it follows outside changes.
+    expect(field("scheduleFrom").value).toBe("11:00");
+    reply("getSettings", settings({ internetBlocks: { ...schedule, from: "12:00" } }));
+    await changed("settings");
+    expect(field("scheduleFrom").value).toBe("12:00");
+    second.unmount();
+    render(<BlockingView />);
+    await settle();
+    expect(field("scheduleFrom").value).toBe("12:00");
+  });
 });
 
 describe("Scoreboard", () => {
