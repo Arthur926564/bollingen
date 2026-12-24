@@ -32,10 +32,13 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   const saving = useRef(false);
   const flushing = useRef<Promise<void>>(undefined);
 
+  // The newest load: an answer about a day you have left since never replaces this one's.
+  const newest = useRef(0);
   const reload = useCallback(() => {
+    const mine = ++newest.current;
     api.loadPlan(date, revision).then(
       (p) => {
-        if (saving.current || pending.current) return;
+        if (mine !== newest.current || saving.current || pending.current) return;
         setPlan(p);
         setDrafts(p.blocks.map(toDraft));
       },
@@ -43,7 +46,12 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     );
   }, [date, revision]);
 
-  useEffect(reload, [reload]);
+  // A save that ends after you changed day reloads the day on screen, not its own.
+  const reloadShown = useRef(reload);
+  useEffect(() => {
+    reloadShown.current = reload;
+    reload();
+  }, [reload]);
   useChanged(["plan", "sessions", "settings"], reload);
 
   const flush = useCallback(async () => {
@@ -60,8 +68,8 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     } finally {
       saving.current = false;
     }
-    reload();
-  }, [reload]);
+    reloadShown.current();
+  }, []);
 
   const commit = useCallback(
     (next: Draft[]) => {

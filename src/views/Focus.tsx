@@ -20,7 +20,7 @@ export interface FocusRequests {
 
 export function Focus({ sessions, requests }: { sessions: SessionState; requests: FocusRequests }) {
   const settings = useQuery(api.getSettings);
-  const recent = useQuery(() => api.recentSessions(8));
+  const recent = useQuery(api.recentSessions, 8);
   useChanged(["sessions"], recent.reload);
   const context = useQuery(api.focusContext);
   useChanged(["sessions", "review", "plan", "settings"], context.reload);

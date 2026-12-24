@@ -75,7 +75,7 @@ describe("ErrorBoundary", () => {
 describe("a failed read is shown, never a blank screen", () => {
   it("Focus without its settings says why", async () => {
     replies.set("getSettings", fail("database is locked"));
-    const sessions = { loaded: true, open: null, awaitingLog: [], reload: () => {} };
+    const sessions = { loaded: true, open: null, awaitingLog: [] };
     const requests = { startSignal: 0, endRequested: false, clearEndRequest: () => {} };
     render(<Focus sessions={sessions} requests={requests} />);
     await flush();
