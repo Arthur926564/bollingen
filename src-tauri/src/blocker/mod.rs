@@ -217,12 +217,19 @@ impl Engine {
                     Err(e) => self.error = Some(format!("Could not lift the site block: {e}")),
                 }
             } else if self.unsure {
-                // Once: a helper that isn't there has nothing to clear, and the lease ends a
-                // block nobody could lift.
-                let _ = self.sites.clear();
-                self.error = None;
+                // A helper that isn't there has nothing to clear; one that is, is asked until it
+                // does (at the latest the lease ends the block).
+                let there = matches!(self.helper_seen, Some(Helper::Connected | Helper::Error));
+                match self.sites.clear() {
+                    Err(e) if there => {
+                        self.error = Some(format!("Could not lift the site block: {e}"));
+                    }
+                    _ => {
+                        self.unsure = false;
+                        self.error = None;
+                    }
+                }
             }
-            self.unsure = false;
             self.next_site_sync = None;
         } else {
             let changed = self.applied.as_ref() != Some(&plan.sites);
@@ -306,17 +313,23 @@ mod tests {
         asked: Arc<Mutex<Vec<&'static str>>>,
     }
 
-    impl SiteBlocker for Slow {
-        fn apply(&mut self, _: &[String], _: u64) -> Result<(), String> {
-            self.asked.lock().unwrap().push("apply");
+    impl Slow {
+        fn answer(&self) -> Result<(), String> {
             if *self.late.lock().unwrap() {
                 return Err("no answer".into());
             }
             Ok(())
         }
+    }
+
+    impl SiteBlocker for Slow {
+        fn apply(&mut self, _: &[String], _: u64) -> Result<(), String> {
+            self.asked.lock().unwrap().push("apply");
+            self.answer()
+        }
         fn clear(&mut self) -> Result<(), String> {
             self.asked.lock().unwrap().push("clear");
-            Ok(())
+            self.answer()
         }
         fn helper(&mut self) -> Helper {
             Helper::Connected
@@ -373,11 +386,19 @@ mod tests {
         assert!(!status.sites_blocked);
         assert_eq!(status.error.as_deref(), Some("no answer"));
         e.sync(plan(&[]), 1);
+        let error = e.status().unwrap().error.unwrap();
+        assert!(error.contains("Could not lift"), "{error}");
+        *helper.late.lock().unwrap() = false;
         e.sync(plan(&[]), 2);
-        assert_eq!(*helper.asked.lock().unwrap(), ["apply", "clear"], "once");
+        e.sync(plan(&[]), 3);
+        assert_eq!(
+            *helper.asked.lock().unwrap(),
+            ["apply", "clear", "clear"],
+            "until it is lifted"
+        );
         assert_eq!(e.status().unwrap().error, None);
 
-        e.sync(plan(&["a.com"]), 3);
+        e.sync(plan(&["a.com"]), 4);
         e.shutdown();
         assert_eq!(helper.asked.lock().unwrap().last(), Some(&"clear"));
     }

@@ -8,7 +8,7 @@ use chrono::NaiveDate;
 use rusqlite::Connection;
 
 use crate::blocking::{self, BlockEntry};
-use crate::calendar::EventRow;
+use crate::calendar::{CalendarRow, EventRow};
 use crate::db::Db;
 use crate::planner::recurring::{self, RecurringRow};
 use crate::planner::{events, Block, Revision};
@@ -16,7 +16,7 @@ use crate::repo::{self, bulk};
 use crate::review::{WeeklyReview, PLAN_MAX_CHARS};
 use crate::scoreboard::{Goal, WeekTarget};
 use crate::sessions::{clock, Distraction, Pause, Session, NEXT_STEP_MAX_CHARS};
-use crate::shutdown::Shutdown;
+use crate::shutdown::{Shutdown, ShutdownItem};
 use crate::{settings, Error, Result};
 
 pub const FORMAT: &str = "bollingen-export";
@@ -181,7 +181,7 @@ fn validate_plans(conn: &Connection) -> Result<()> {
         |what: String, why: String| Error::invalid(format!("Import refused: {what}: {why}"));
     // As the app writes it: `2026-12-05`, not another spelling of the same day.
     let day = |what: &str, date: &str| match date.parse::<NaiveDate>() {
-        Ok(d) if d.to_string() == date => Ok(()),
+        Ok(d) if d.to_string() == date && date.len() == 10 => Ok(()),
         _ => Err(refuse(format!("{what} \"{date}\""), "not a date".into())),
     };
     // The day starts at 12:00 at the latest, so no block ends after 36:00.
@@ -220,6 +220,9 @@ fn validate_plans(conn: &Connection) -> Result<()> {
             ));
         }
     }
+    // Nothing to check beyond that they can be read.
+    repo::find::<ShutdownItem>(conn, "1", &[])?;
+    repo::find::<CalendarRow>(conn, "1", &[])?;
     for s in repo::find::<Session>(conn, "1", &[])? {
         day("a session of", &s.local_date)?;
     }
@@ -626,6 +629,20 @@ mod tests {
                 "local_end",
                 json!("later"),
                 "timetable event",
+            ),
+            (
+                "far year",
+                "weekly_reviews",
+                "week_start",
+                json!("+262142-12-31"),
+                "not a date",
+            ),
+            (
+                "step place",
+                "shutdown_items",
+                "position",
+                json!("x"),
+                "position",
             ),
             (
                 "session day",
