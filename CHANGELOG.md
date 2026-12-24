@@ -9,6 +9,8 @@ before 1.0, a minor version may change things in ways you notice.
   again in one press, and there is a 10-minute length for short gaps.
 - **Free time in the day.** Plan lists the free stretches from now to your last block; **Use** puts a
   deep block in one. It never fills your day by itself.
+- **Move the meeting, not the work.** When moving one of your own blocks would make room for one more
+  90-minute block, Plan says which and where. **Move it** does it, and Undo takes it back.
 - **No verdict on weeks before you started.** The review and the Scoreboard no longer compare them
   with a target you never set.
 - **Start at login** (Settings): Bollingen then starts in the tray, or minimised where there is no

@@ -35,6 +35,10 @@ The numbers in brackets are the keys that open each screen.
    or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put
    your deep blocks where your energy is: the panel lists the free stretches from now
    to your last block, and **Use** puts a deep block in one.
+   When moving one meeting or errand would make room for one more 90-minute block, the panel says which and where:
+   **Move it** does it, **Leave it there** stops suggesting that block until you quit Bollingen. Your deep
+   blocks, breaks, imported events and weekly commitments are never suggested, and moving a
+   block here moves nothing in anyone else's calendar.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`

@@ -8,6 +8,7 @@ import { UndoNote, useUndo } from "../components/UndoNote";
 import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
+import { suggestMove, type Move } from "../lib/suggestMove";
 import { useShortcuts } from "../lib/shortcuts";
 import { addDays, longDate } from "../lib/dates";
 import {
@@ -17,6 +18,7 @@ import {
   blockers,
   clockLabel,
   cycleKind,
+  duration,
   moveBlock,
   nextGap,
   resizeBlock,
@@ -30,20 +32,30 @@ export function PlanView({
   onSessionStarted,
   onOpenTimetable,
   initialDate,
+  leftAlone,
+  onLeaveAlone,
 }: {
   hasOpenSession: boolean;
   onSessionStarted: () => void;
   /** Opens Settings at the timetable import. */
   onOpenTimetable: () => void;
   initialDate?: string;
+  /** Keys of the blocks you said not to move, until you quit the app. */
+  leftAlone: string[];
+  onLeaveAlone: (key: string) => void;
 }) {
   const [date, setDate] = useState<string | undefined>(initialDate);
   const [revision, setRevision] = useState<number>();
-  const { plan, drafts, error, setError, commit, restore, saved } = usePlan(date, revision);
+  const { plan, drafts, error, setError, commit: save, restore, saved } = usePlan(date, revision);
   const rules = useQuery(api.recurringList);
   useChanged(["plan"], rules.reload);
   const [selected, setSelected] = useState<string>();
-  const undo = useUndo<{ date: string; block: Draft }>();
+  const undo = useUndo<{ date: string; block: Draft; moved?: boolean }>();
+  const commit = (blocks: Draft[]) => {
+    // Its old place may be taken by this edit.
+    if (undo.deleted?.moved) undo.forget();
+    save(blocks);
+  };
   const titleRef = useRef<HTMLInputElement>(null);
   const [focusTitle, setFocusTitle] = useState(0);
 
@@ -115,9 +127,17 @@ export function PlanView({
     if (plan) undo.offer({ date: plan.date, block: sel });
   };
   // Not once the day on screen is another one: "today" moves on by itself at night.
-  const deleted = undo.deleted?.date === plan?.date ? undo.deleted?.block : undefined;
+  const offered = undo.deleted?.date === plan?.date ? undo.deleted : undefined;
+  const deleted = offered?.block;
   const putBack = () => {
     if (!deleted) return;
+    if (offered.moved) {
+      const { startMin, endMin } = deleted;
+      commit(
+        drafts.map((d) => (blockRef(d) === blockRef(deleted) ? { ...d, startMin, endMin } : d)),
+      );
+      return undo.forget();
+    }
     restore(deleted);
     setSelected(blockRef(deleted));
     undo.forget();
@@ -127,6 +147,23 @@ export function PlanView({
     if (!plan || !rule) return;
     setSelected(undefined);
     void run(saved().then(() => api.recurringStop(rule.id, plan.date)));
+  };
+  const moveKey = (b: Draft) => b.key ?? blockRef(b);
+  // Only blocks already saved, that no session has used.
+  const move =
+    plan?.editable && !sel
+      ? suggestMove(drafts, plan.nowMin, (b) => {
+          const saved = plan.blocks.find((p) => p.id === b.id);
+          return (
+            !saved || saved.locked || saved.sessions.length > 0 || leftAlone.includes(moveKey(b))
+          );
+        })
+      : undefined;
+  const makeMove = ({ block, to }: Move) => {
+    if (!plan) return;
+    const next = { ...block, startMin: to, endMin: to + duration(block) };
+    commit(drafts.map((d) => (d === block ? next : d)));
+    undo.offer({ date: plan.date, block, moved: true });
   };
   const addDeep = (gap: Draft) => {
     const block = { ...gap, key: crypto.randomUUID() };
@@ -295,6 +332,9 @@ export function PlanView({
             plan={plan}
             drafts={drafts}
             rules={rules.data ?? []}
+            move={move}
+            onMove={makeMove}
+            onLeave={({ block }) => onLeaveAlone(moveKey(block))}
             onStopRule={(r) => void run(api.recurringStop(r.id, addDays(plan.today, 1)))}
             onOpenTimetable={onOpenTimetable}
             onFill={({ start, end }) =>
@@ -308,7 +348,11 @@ export function PlanView({
           />
         )}
       </aside>
-      <UndoNote title={deleted?.title} onUndo={putBack} />
+      <UndoNote
+        title={deleted?.title}
+        did={offered?.moved ? "Moved" : "Deleted"}
+        onUndo={putBack}
+      />
     </div>
   );
 }

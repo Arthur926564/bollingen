@@ -6,11 +6,13 @@ import type { PlanBlock } from "../../bindings/PlanBlock";
 import type { Recurring } from "../../bindings/Recurring";
 import { describeRule } from "../../lib/recurring";
 import { formatMinutes } from "../../lib/session";
+import type { Move } from "../../lib/suggestMove";
 import { shortcutRows } from "../../lib/shortcuts";
 import {
   KINDS,
   KIND_LABEL,
   clockLabel,
+  LONGEST_FILL,
   duration,
   freeStretches,
   parseClock,
@@ -232,12 +234,20 @@ export function DaySummary({
   onStopRule,
   onOpenTimetable,
   onFill,
+  move,
+  onMove,
+  onLeave,
 }: {
   plan: DayPlan;
   drafts: Draft[];
   rules: Recurring[];
   /** Put a deep block in a free stretch. */
   onFill: (stretch: Bounds) => void;
+  /** A move that makes room for a long block, if one does (D52). */
+  move: Move | undefined;
+  onMove: (move: Move) => void;
+  /** Don't suggest moving this block again. */
+  onLeave: (move: Move) => void;
   onStopRule: (rule: Recurring) => void;
   onOpenTimetable: () => void;
 }) {
@@ -281,6 +291,31 @@ export function DaySummary({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {move && (
+        <section aria-labelledby="move-heading" className="grid gap-2 text-sm" data-testid="move">
+          <h2 id="move-heading" className="text-sm">
+            Room for one more long block
+          </h2>
+          <p>
+            Move{" "}
+            {move.block.title
+              ? `“${move.block.title}”`
+              : `the ${KIND_LABEL[move.block.kind].toLowerCase()} block`}{" "}
+            from {clockLabel(move.block.startMin)} to {clockLabel(move.to)}, and{" "}
+            {clockLabel(move.frees.start)}–{clockLabel(move.frees.end)} is free in one piece: room
+            for one more block of {formatMinutes(LONGEST_FILL)}.
+            {move.block.kind === "commitment" && " This changes only your plan here."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn px-2.5 py-1" onClick={() => onMove(move)}>
+              Move it
+            </button>
+            <button type="button" className="btn px-2.5 py-1" onClick={() => onLeave(move)}>
+              Leave it there
+            </button>
+          </div>
         </section>
       )}
       {active.length > 0 && (

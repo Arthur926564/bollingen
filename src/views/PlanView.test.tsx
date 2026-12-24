@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Draft } from "../bindings/Draft";
 import type { PlanBlock } from "../bindings/PlanBlock";
@@ -42,9 +42,19 @@ afterEach(() => {
 });
 
 async function open() {
-  render(
-    <PlanView hasOpenSession={false} onSessionStarted={() => {}} onOpenTimetable={() => {}} />,
-  );
+  function Plan() {
+    const [leftAlone, setLeftAlone] = useState<string[]>([]);
+    return (
+      <PlanView
+        hasOpenSession={false}
+        onSessionStarted={() => {}}
+        onOpenTimetable={() => {}}
+        leftAlone={leftAlone}
+        onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
+      />
+    );
+  }
+  render(<Plan />);
   await settle();
 }
 const press = async (key: string, held: object = {}) => {
@@ -318,6 +328,75 @@ describe("Plan keys", () => {
     for (const key of ["n", "t", "Delete", "r"]) await press(key);
     await press("ArrowDown", { shiftKey: true });
     expect(calls.map(([name]) => name).filter((n) => /save|replan/.test(n))).toEqual([]);
+  });
+});
+
+describe("the move that makes room (D52)", () => {
+  beforeEach(() => {
+    stored = [
+      block("a", "Write", 600, 630),
+      block("b", "Stand-up", 660, 690, { kind: "commitment" }),
+      block("c", "Seminar", 765, 825, { kind: "commitment", eventId: "e" }),
+    ];
+  });
+  const click = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await settle();
+  };
+  const standUp = () => stored.find((b) => b.id === "b")?.startMin;
+
+  it("moves nothing until asked, then moves that block only, and back", async () => {
+    await open();
+    expect(screen.getByTestId("move").textContent).toContain(
+      "Move “Stand-up” from 11:00 to 10:45, and 11:15–12:45 is free in one piece: room for one more block of 1 h 30 min. This changes only your plan here.",
+    );
+    expect(callsTo("savePlan")).toEqual([]);
+    await click("Move it");
+    expect(stored.map((b) => [b.id, b.startMin, b.endMin])).toEqual([
+      ["a", 600, 630],
+      ["b", 645, 675],
+      ["c", 765, 825],
+    ]);
+    expect(screen.queryByTestId("move")).toBeNull();
+    expect(screen.getByTestId("undo").textContent).toContain("Moved “Stand-up”");
+    await press("z", { ctrlKey: true });
+    expect(standUp()).toBe(660);
+    expect(callsTo("restoreBlock")).toEqual([]);
+    expect(screen.queryByTestId("undo")).toBeNull();
+  });
+
+  it("withdraws the undo once you use the time it freed", async () => {
+    await open();
+    await click("Move it");
+    await click("Use 11:15–12:45 for a deep block");
+    expect(screen.queryByTestId("undo")).toBeNull();
+    expect(stored).toHaveLength(4);
+  });
+
+  it("stops asking about a block you leave there", async () => {
+    await open();
+    await click("Leave it there");
+    expect(screen.queryByTestId("move")).toBeNull();
+    await changed("plan");
+    expect(screen.queryByTestId("move")).toBeNull();
+    expect(callsTo("savePlan")).toEqual([]);
+  });
+
+  it("asks about nothing locked, used by a session, or in a plan you can't change", async () => {
+    const [a, b, c] = stored as [PlanBlock, PlanBlock, PlanBlock];
+    for (const over of [
+      { locked: true },
+      { sessions: [{ id: "s", status: "completed" as const, loggedMinutes: 10 }] },
+    ]) {
+      stored = [a, { ...b, ...over }, c];
+      await open();
+      expect(screen.queryByTestId("move")).toBeNull();
+      cleanup();
+    }
+    stored = [a, b, c];
+    reply("loadPlan", () => dayPlan(stored, { editable: false }));
+    await open();
+    expect(screen.queryByTestId("move")).toBeNull();
   });
 });
 

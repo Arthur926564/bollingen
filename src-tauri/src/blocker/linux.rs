@@ -397,6 +397,12 @@ mod tests {
 
         // A socket left behind with nobody listening: still off.
         drop(UnixListener::bind(&socket).unwrap());
+        // Another test starting a program at that moment gives it a copy of the listener, which
+        // lives until the program does its exec.
+        let end = std::time::Instant::now() + Duration::from_secs(5);
+        while UnixStream::connect(&socket).is_ok() && std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         assert_eq!(
             sites(socket.clone(), vec![units.clone()]).helper(),
             Helper::Off
