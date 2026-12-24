@@ -8,6 +8,11 @@ export default defineConfig({
   server: { port: 1420, strictPort: true },
   build: { target: "es2022" },
   test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/bindings/**", "src/test/**", "src/**/*.test.{ts,tsx}"],
+    },
     projects: [
       // Pure helpers need no page; components do.
       {
