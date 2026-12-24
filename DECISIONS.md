@@ -870,7 +870,9 @@ An agent judged the result as a whole instead of one phase's changes, and ran th
   field is left, but selecting another block removed the field before that. A drag now changes
   only a block's times, on the block as it is, not as it was when the drag began.
 - **The Blocking page says what is enforced, not what is planned.** It claimed to block sites
-  when the helper had refused.
+  when the helper had refused, and nothing blocked when it couldn't lift the block.
+- **Start and Re-plan stop once when the edit before them was refused**, and say so: they work
+  from what is saved. Asked again, they go on without it.
 - **An import checks the plans, repeats, timetable and every date** too: one unreadable repeat
   stopped Plan, Shutdown and Review from opening. An event longer than a year is left out.
 - **An import applies its shortcuts** at once.

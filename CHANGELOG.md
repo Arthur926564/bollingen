@@ -70,10 +70,12 @@ before 1.0, a minor version may change things in ways you notice.
 - The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
   weekly target's editor has a Cancel button.
 - A file crafted to crash the app on import no longer can.
-- **Planner: a title or time you are typing is no longer lost** when you press the timeline
+- **Planner: a title or a valid time you are typing is no longer lost** when you press the timeline
   before leaving the field: another block, an empty spot, or a drag of the same block.
 - **The Blocking page tells you when your sites are not blocked**, and why. It said they were
-  even when the helper couldn't write the block.
+  even when the helper couldn't write the block. It also says when they are still blocked.
+- Planner: starting a session or re-planning right after an edit waits for it to be saved, and
+  stops if it wasn't. The two halves of a re-planned block no longer mix up their titles.
 - Importing a damaged export can no longer leave Plan, Shutdown and Review unable to open: it is
   refused, and the message names the row. A calendar file with an absurd duration no longer hangs
   the import.
