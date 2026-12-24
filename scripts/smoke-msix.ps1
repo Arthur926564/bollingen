@@ -37,6 +37,20 @@ function New-Package([string]$version) {
   if ($LASTEXITCODE -ne 0) { throw "signtool ended with $LASTEXITCODE" }
   $file.FullName
 }
+# What Windows recorded, on screen or not: toasts may be silenced on these machines.
+function Test-Toast([string]$text) {
+  $copy = Join-Path $env:RUNNER_TEMP 'toasts'
+  New-Item -ItemType Directory -Force $copy | Out-Null
+  Copy-Item "$env:LOCALAPPDATA/Microsoft/Windows/Notifications/wpndatabase.db*" $copy -Force
+  $rows = python -c @'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+for app, text in db.execute("select h.PrimaryId, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId"):
+    print(app, text.decode("utf-8", "replace") if isinstance(text, bytes) else text)
+'@ (Join-Path $copy 'wpndatabase.db')
+  if ($LASTEXITCODE -ne 0) { throw 'could not read the notifications' }
+  [bool]($rows | Where-Object { $_ -like "$name*" -and $_ -like "*$text*" })
+}
 function Open-App {
   # By its alias: a start from the Start menu wouldn't pass BOLLINGEN_DATA_DIR on.
   Start-Process (Join-Path $env:LOCALAPPDATA 'Microsoft/WindowsApps/bollingen.exe')
@@ -73,9 +87,13 @@ $package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.1.0') { throw "updated version: $($package.Version)" }
 if ((Get-FileHash $db).Hash -ne $before) { throw 'the update changed the database' }
 Write-Host 'ok: an update keeps the data'
+# Late enough for the reminder to shut down (17:30).
+$env:BOLLINGEN_FAKE_NOW = [DateTimeOffset]::new((Get-Date).Date.AddHours(20)).ToUnixTimeMilliseconds()
 Open-App
+Save-Screen 'msix-updated'
 if (Test-Path (Join-Path $data 'bollingen.log')) { throw 'the app logged an error' }
 Write-Host 'ok: the updated app opens it'
+Wait-Until 'its notification' { Test-Toast 'Time to shut down' } 30
 Close-App
 
 Remove-AppxPackage -Package $package.PackageFullName
