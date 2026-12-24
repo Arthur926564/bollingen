@@ -75,7 +75,8 @@ export function BlockingView() {
           hint={
             PLATFORM === "linux" ? (
               <>
-                The program name, as <code>ps</code> shows it: discord, slack, telegram-desktop.
+                The app&apos;s short name: discord, slack, telegram-desktop. If one isn&apos;t
+                found, look for its name in your system monitor.
               </>
             ) : (
               "The program's name: discord, slack."
