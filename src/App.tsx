@@ -96,7 +96,8 @@ export function App() {
           <SessionChip open={sessions.open} onClick={() => setView("focus")} />
         )}
       </nav>
-      <main className="overflow-y-auto">
+      {/* `relative`: what is hidden from sight only is placed in here, or the window scrolls too. */}
+      <main className="relative overflow-y-auto">
         <div key={view} className="view-in h-full">
           <ErrorBoundary page>
             {shutdown.error && view !== "shutdown" && (
