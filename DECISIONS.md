@@ -775,6 +775,44 @@ Phase 3 of `docs/review/a-plus-plan.md`; the working plan, reviewed before start
 - **Environment variables listed once**, in `src-tauri/src/env.rs`, the only file that reads
   them; a test writes the list into `docs/development.md`, and `make check` diffs it.
 
+## D43 — Frontend pass: drafts, undo, one table of keys, text you can read (2026-12-24)
+
+Phase 4 of `docs/review/a-plus-plan.md`; the working plan, reviewed before most of it was
+built, is `docs/review/phase-4-plan.md`. Owner answers: keep drafts (Q7), an 8 s undo (Q8),
+"urge" (Q9), phases 4 to 7 (Q13).
+
+- **Drafts live in memory** (`src/lib/drafts.ts`), per form and per thing it is about: the start
+  form, a session's log, a week's review, the goal, the checklist. Saving forgets one only if
+  it is still what was saved. They aren't in the database: a draft is half a thought, and
+  would need syncing, exporting and clearing. The review is the exception, since it already
+  saved between steps: leaving its page saves too, unless its target isn't a number. Not the
+  Settings and Blocking forms: a changed switch that isn't in force would look as if it were.
+- **Undo brings the row back**, rather than adding a copy, so its sessions, weekly rule and
+  timetable event stay attached: `planner::restore_block`, through a new `repo::restore`. It
+  refuses a past day, a block of an earlier revision and a place taken since, and drops a link
+  to a rule or event that no longer gives the day a copy. In the planner it goes through the
+  save queue: each save sends the whole day, so one that waited would delete the block again.
+  "Delete this and later" has no undo: it is a labelled choice, and it changes the rule.
+- **Shortcuts are data** (`src/lib/shortcuts.ts`). Pages handle them by id through
+  `useShortcuts`, so `tsc` refuses a key without a row or a row without a handler, and the help
+  and the planner's panel draw the same rows. eslint refuses a `keydown` listener elsewhere;
+  Enter and Esc inside one field stay with the field. The help is a `<dialog>` opened with
+  `showModal`; every other shortcut waits while a dialog is open.
+- **One dark palette.** `theme.ts` turns "system" into light or dark and follows the system, so
+  each palette is one CSS rule that also works on part of a page (the swatches in Settings).
+  CSS `light-dark()` would do it without script, but macOS 13.3, our minimum, lacks it.
+- **No text fades by opacity.** What steps back changes colour instead. A unit test computes
+  each pair of tokens used for text at 4.5:1 in the three palettes, and an e2e test runs `axe`
+  (dev dependency only) on every screen: no serious or critical violation.
+- **Queries.** `useQuery` passes arguments on and reads again when they change; reloads asked
+  for during a read become one more read, so a write that names several topics costs a page
+  two reads at most. The planner drops an answer about a day you already left.
+- **Shared pieces** replace copies: calendar days and names (`dates.ts`), `useRun`,
+  `StatusNote`, `LinkButton`.
+- **Fonts** are the Latin and Latin Extended woff2 files, 10 instead of 68 (196 kB instead of
+  908). Words in other alphabets are drawn with a system font.
+- **Component tests** drive a flow in each view against one fake backend (`src/test/`).
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

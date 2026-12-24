@@ -122,6 +122,10 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   write, settings defaults stored, shared rules in core with cases both sides run, soft
   delete and core's platform I/O checked by tests and lints, `commands.rs` split, pedantic
   clippy on core, environment variables listed once.
+- **Frontend pass** (D43, phase 4 of the plan): drafts kept across screens, an 8 s undo for
+  deleted blocks, every shortcut in one table and the help a real modal, contrast and `axe`
+  checks in every palette, one dark palette, queries that follow their arguments, a component
+  test for each view. e2e: m2, m4, m7, m15.
 
 ## You need to do
 
