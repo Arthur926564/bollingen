@@ -17,7 +17,7 @@ export default defineConfig({
       // Pure helpers need no page; components do.
       {
         extends: true,
-        test: { name: "lib", environment: "node", include: ["src/**/*.test.ts"] },
+        test: { name: "lib", environment: "node", include: ["src/**/*.test.ts", "site/*.test.js"] },
       },
       {
         extends: true,

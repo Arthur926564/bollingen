@@ -1,0 +1,366 @@
+/* The app's own deep water and paper (src/index.css), and its two typefaces. */
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-300-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+}
+:root {
+  --water: #0b2433;
+  --deep: #10344a;
+  --line: #2b5166;
+  --foam: #e6f1f6;
+  --mist: #a3c1cf;
+  --sea: #8cc4de;
+  --coral: #f08c78;
+  --paper: #edf1f2;
+  --ink: #14262f;
+  --slate: #4c626d;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--water);
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  color: var(--foam);
+  font:
+    17px/1.55 "Plex Sans",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+header,
+section,
+footer {
+  padding-inline: max(5vw, 18px);
+}
+header > *,
+section > *,
+footer > * {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+section {
+  padding-block: clamp(44px, 7vw, 92px);
+}
+.deep {
+  background: var(--deep);
+}
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 26px;
+  padding-block: 16px;
+}
+nav a {
+  color: var(--mist);
+  text-decoration: none;
+  padding-block: 10px;
+}
+nav a:hover {
+  color: var(--foam);
+}
+nav .name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  color: var(--foam);
+  font-weight: 500;
+}
+h1,
+h2 {
+  margin-top: 0;
+  font-weight: 300;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(36px, 6vw, 56px);
+  margin-bottom: 14px;
+}
+h2 {
+  font-size: clamp(29px, 4.4vw, 42px);
+  margin-bottom: 14px;
+}
+h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.words {
+  max-width: 1080px;
+}
+.words p,
+footer p {
+  max-width: 64ch;
+  margin: 0 0 1em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid var(--sea);
+  outline-offset: 3px;
+}
+.paper :focus-visible {
+  outline-color: #1c5273;
+}
+
+/* A day, 9:00 to 17:00 */
+.day {
+  position: relative;
+  height: clamp(92px, 15vw, 142px);
+  margin-top: 32px;
+  border-block: 1px solid var(--line);
+  background: #ffffff08;
+}
+.day > * {
+  position: absolute;
+  inset-block: 0;
+  font-style: normal;
+  transition:
+    left 0.8s cubic-bezier(0.6, 0, 0.2, 1),
+    width 0.8s cubic-bezier(0.6, 0, 0.2, 1),
+    opacity 0.4s;
+}
+.cut {
+  background: var(--coral);
+}
+.fit {
+  display: grid;
+  place-items: center;
+  margin-block: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--sea);
+  color: var(--water);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.off {
+  opacity: 0;
+}
+.meeting {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--coral);
+  color: #2a0f09;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.meeting.held {
+  cursor: grabbing;
+  transition: none;
+}
+.hours {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 5px;
+  color: var(--mist);
+  font-size: 14px;
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 108px;
+  margin-block: 14px 6px;
+}
+.result b {
+  flex: none;
+  min-width: 1.1ch;
+  color: var(--sea);
+  font-size: clamp(58px, 9vw, 84px);
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.result b.none {
+  color: var(--coral);
+}
+.result p {
+  max-width: 52ch;
+  margin: 0;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 48px;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0 0 7px;
+  color: var(--mist);
+  font-size: 15px;
+}
+button,
+.button {
+  display: inline-block;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font:
+    500 16px/1.5 "Plex Sans",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover {
+  background: #ffffff12;
+}
+button[aria-pressed="true"] {
+  border-color: var(--sea);
+  background: var(--sea);
+  color: var(--water);
+}
+.main {
+  border-color: var(--foam);
+  background: var(--foam);
+  color: var(--water);
+}
+.main:hover {
+  background: #fff;
+}
+.paper .main {
+  border-color: #1c5273;
+  background: #1c5273;
+  color: #fff;
+}
+.note {
+  color: var(--mist);
+  font-size: 15px;
+}
+.paper .note {
+  color: var(--slate);
+}
+
+/* The app */
+.shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(30px, 4vw, 52px);
+  margin-top: 36px;
+}
+figure {
+  margin: 0;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+  border: 1px solid #c9d4d8;
+  border-radius: 8px;
+}
+figcaption p {
+  margin: 0;
+  color: var(--slate);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px 40px;
+  margin-top: 30px;
+}
+.facts p {
+  margin: 0;
+  color: var(--mist);
+}
+.packages {
+  display: grid;
+  gap: 12px;
+  margin: 24px auto;
+  padding: 0;
+  list-style: none;
+}
+.packages li {
+  display: grid;
+  grid-template-columns: 15em minmax(0, 1fr);
+  gap: 2px 24px;
+  padding-top: 12px;
+  border-top: 1px solid #c9d4d8;
+}
+.packages b {
+  font-weight: 500;
+}
+footer {
+  padding-block: 32px 52px;
+  color: var(--mist);
+  font-size: 15px;
+}
+@media (max-width: 720px) {
+  nav {
+    column-gap: 16px;
+    font-size: 16px;
+  }
+  .shots,
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .packages li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fit {
+    font-size: 0;
+  }
+  .meeting {
+    font-size: 13px;
+    writing-mode: vertical-rl;
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .day > * {
+    transition: none;
+  }
+}
