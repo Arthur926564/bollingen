@@ -89,7 +89,8 @@ export function film() {
   let run = 0;
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   async function say(text) {
-    if ($("caption").textContent === text) return;
+    // Asked back for the words still there, on their way out.
+    if ($("caption").textContent === text) return $("caption").classList.remove("changing");
     $("caption").classList.add("changing");
     const mine = run;
     if (!still.matches) await wait(250);
@@ -100,6 +101,8 @@ export function film() {
 
   async function play() {
     const mine = ++run;
+    // The picture's own label tells the whole film: only what you choose is read out.
+    $("caption").setAttribute("aria-live", "off");
     /** Hold a moment; false once something else was asked for. */
     const hold = async (ms) => {
       await wait(ms);
@@ -145,6 +148,7 @@ export function film() {
   }
   const choose = (scene) => () => {
     run++;
+    $("caption").setAttribute("aria-live", "polite");
     scenes[scene]();
     void say(SAY[scene]);
     $("replay").textContent = "Play again";
@@ -156,5 +160,16 @@ export function film() {
   if (still.matches) {
     $("replay").hidden = true;
     choose("apart")();
-  } else void play();
+    return;
+  }
+  // On a low window the film is further down: it waits until you can see it.
+  scenes.empty();
+  $("caption").textContent = SAY.day;
+  $("replay").textContent = "Play";
+  new IntersectionObserver((seen, watch) => {
+    if (!seen.some((s) => s.isIntersecting)) return;
+    watch.disconnect();
+    // Unless you already chose something.
+    if (run === 0) void play();
+  }).observe($("caption"));
 }

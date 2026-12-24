@@ -89,6 +89,10 @@ export class Sea {
           `<path class="session" d="M${x(d.start + a)} ${y(a)}L${x(d.start + b)} ${y(b)}"/>`,
           `<circle class="pass" cx="${x(d.start + b)}" cy="${y(b)}" r="6"/>`,
         );
+        if (x(need) > 60)
+          out.push(
+            `<text class="fits" x="${x(d.start + (a + b) / 2) + 12}" y="${y((a + b) / 2) + 3}">fits</text>`,
+          );
       }
       // Pulled back up.
       if (d.end < DAY) out.push(`<path class="pull" d="M${x(d.end)} ${y(depth)}V${SKY}"/>`);

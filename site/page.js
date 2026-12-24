@@ -80,7 +80,6 @@ function day({ says, quiet = false, ms = 900 } = {}) {
   void sea.to({ at: meetings.map((m) => m.start), need }, ms);
   const n = room(meetings, need);
   $("day-count").textContent = n;
-  $("day-count").classList.toggle("none", n === 0);
   // The slider already speaks for itself.
   $("day-says").setAttribute("aria-live", quiet ? "off" : "polite");
   $("day-says").textContent = says ?? daySays(meetings, need);

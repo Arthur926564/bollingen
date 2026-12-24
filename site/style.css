@@ -137,7 +137,6 @@ a {
 .track {
   position: relative;
   height: 288px;
-  margin-top: 0;
   container-type: inline-size;
 }
 /* The day itself; what no longer fits lies below it. */
@@ -311,6 +310,10 @@ button[aria-pressed="true"] {
 }
 .sea .depth {
   text-anchor: end;
+}
+.sea .fits {
+  fill: var(--sea);
+  font-weight: 500;
 }
 .sea .short {
   fill: #ffa793;
@@ -552,4 +555,11 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .piece,
+  .stop,
+  .stop span,
+  .caption,
+  .meeting {
+    transition: none;
+  }
 }
