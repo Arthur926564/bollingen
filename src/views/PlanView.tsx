@@ -12,6 +12,7 @@ import { useShortcuts } from "../lib/shortcuts";
 import { addDays, longDate } from "../lib/dates";
 import {
   KIND_LABEL,
+  LONGEST_FILL,
   STEP,
   blockers,
   clockLabel,
@@ -127,15 +128,18 @@ export function PlanView({
     setSelected(undefined);
     void run(saved().then(() => api.recurringStop(rule.id, plan.date)));
   };
+  const addDeep = (gap: Draft) => {
+    const block = { ...gap, key: crypto.randomUUID() };
+    commit([...drafts, block]);
+    setSelected(blockRef(block));
+    setFocusTitle((n) => n + 1);
+  };
   const addBlock = () => {
     if (!plan || !bounds) return;
     const from = sel?.endMin ?? plan.nowMin ?? Math.max(bounds.start, 9 * 60);
     const gap = nextGap(drafts, Math.ceil(from / STEP) * STEP, 60, bounds);
     if (!gap) return setError("There is no free time left after that point.");
-    const block = { ...gap, key: crypto.randomUUID() };
-    commit([...drafts, block]);
-    setSelected(blockRef(block));
-    setFocusTitle((n) => n + 1);
+    addDeep(gap);
   };
 
   const editable = Boolean(plan?.editable && sel && !info?.locked);
@@ -293,6 +297,14 @@ export function PlanView({
             rules={rules.data ?? []}
             onStopRule={(r) => void run(api.recurringStop(r.id, addDays(plan.today, 1)))}
             onOpenTimetable={onOpenTimetable}
+            onFill={({ start, end }) =>
+              addDeep({
+                kind: "deep",
+                title: "",
+                startMin: start,
+                endMin: Math.min(end, start + LONGEST_FILL),
+              })
+            }
           />
         )}
       </aside>

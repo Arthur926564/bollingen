@@ -12,6 +12,7 @@ import {
   KIND_LABEL,
   clockLabel,
   duration,
+  freeStretches,
   parseClock,
   totals,
   type Bounds,
@@ -230,16 +231,20 @@ export function DaySummary({
   rules,
   onStopRule,
   onOpenTimetable,
+  onFill,
 }: {
   plan: DayPlan;
   drafts: Draft[];
   rules: Recurring[];
+  /** Put a deep block in a free stretch. */
+  onFill: (stretch: Bounds) => void;
   onStopRule: (rule: Recurring) => void;
   onOpenTimetable: () => void;
 }) {
   const t = totals(drafts);
   // Still repeating from today on.
   const active = rules.filter((r) => !r.endsOn || r.endsOn >= plan.today);
+  const free = plan.editable ? freeStretches(drafts, plan.nowMin) : [];
   return (
     <div className="grid gap-5">
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -254,6 +259,30 @@ export function DaySummary({
         <dt className="text-muted">This week</dt>
         <dd data-testid="replans-week">{plan.replansWeek}</dd>
       </dl>
+      {free.length > 0 && (
+        <section aria-labelledby="free-heading" className="grid gap-2 text-sm">
+          <h2 id="free-heading" className="text-sm">
+            Free between your blocks
+          </h2>
+          <ul className="grid gap-1" data-testid="free">
+            {free.map((f) => (
+              <li key={f.start} className="flex items-baseline justify-between gap-2">
+                <span>
+                  {clockLabel(f.start)}–{clockLabel(f.end)}{" "}
+                  <span className="text-muted">{formatMinutes(f.end - f.start)}</span>
+                </span>
+                <LinkButton
+                  tone="deep"
+                  aria-label={`Use ${clockLabel(f.start)}–${clockLabel(f.end)} for a deep block`}
+                  onClick={() => onFill(f)}
+                >
+                  Use
+                </LinkButton>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {active.length > 0 && (
         <section aria-label="Repeating blocks" className="grid gap-2 text-sm">
           <h2 className="text-sm">Repeating</h2>
@@ -300,9 +329,9 @@ export function DaySummary({
           )}
         </dl>
         <p className="mt-2">
-          Lectures in a calendar app?{" "}
+          Meetings or lectures in a calendar?{" "}
           <LinkButton tone="ink" onClick={onOpenTimetable}>
-            Import your timetable
+            Import your calendar
           </LinkButton>
         </p>
       </div>
