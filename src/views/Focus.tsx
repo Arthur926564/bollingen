@@ -3,6 +3,7 @@ import { LogForm } from "../components/session/LogForm";
 import { RecentSessions } from "../components/session/RecentSessions";
 import { RunningSession } from "../components/session/RunningSession";
 import { StartForm } from "../components/session/StartForm";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { contextLines } from "../lib/focus";
 import { planSentence } from "../lib/review";
@@ -59,7 +60,10 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
 
   const toLog = awaitingLog[0];
   return (
-    <Page title={toLog ? "Log your session" : "Start a deep session"}>
+    <Page
+      title={toLog ? "Log your session" : "Start a deep session"}
+      why={toLog ? undefined : EVIDENCE.focus}
+    >
       <ErrorNote message={sessions.error ?? recent.error ?? context.error} />
       {toLog ? (
         <LogForm

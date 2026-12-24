@@ -6,6 +6,7 @@ import type { EntryKind } from "../bindings/EntryKind";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { ErrorNote, Page } from "../components/Page";
 import { StatusNote, type Status } from "../components/Status";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import {
   ENABLE_COMMAND,
@@ -38,7 +39,7 @@ export function BlockingView() {
 
   const e = status.data;
   return (
-    <Page title="Blocking">
+    <Page title="Blocking" why={EVIDENCE.blocking}>
       {e && (
         <section aria-label="Blocking status" className="mb-10" data-testid="blocking-status">
           <p

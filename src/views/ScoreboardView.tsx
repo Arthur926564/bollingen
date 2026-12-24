@@ -3,6 +3,7 @@ import { LinkButton } from "../components/LinkButton";
 import { ErrorNote, Page } from "../components/Page";
 import { Heatmap } from "../components/scoreboard/Heatmap";
 import { WeekChart } from "../components/scoreboard/WeekChart";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { useDraft } from "../lib/drafts";
 import { runLine, WELCOME_BACK } from "../lib/scoreboard";
@@ -20,7 +21,7 @@ export function ScoreboardView() {
   const s = board.data;
 
   return (
-    <Page title="Scoreboard">
+    <Page title="Scoreboard" why={EVIDENCE.scoreboard}>
       <ErrorNote message={board.error} />
       {s && (
         <div className="grid gap-12">

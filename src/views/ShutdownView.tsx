@@ -3,6 +3,7 @@ import { LinkButton } from "../components/LinkButton";
 import type { ItemText } from "../bindings/ItemText";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { useDraft } from "../lib/drafts";
 import { useSubmitKey } from "../lib/shortcuts";
@@ -36,6 +37,7 @@ export function ShutdownView({
   return (
     <Page
       title="Shutdown"
+      why={EVIDENCE.shutdown}
       actions={
         !editing.value && (
           <LinkButton

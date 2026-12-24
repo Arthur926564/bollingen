@@ -3,7 +3,9 @@ import type { Draft } from "../bindings/Draft";
 import { ErrorNote } from "../components/Page";
 import { BlockPanel, DaySummary } from "../components/plan/BlockPanel";
 import { Timeline } from "../components/plan/Timeline";
+import { Why } from "../components/Why";
 import { UndoNote, useUndo } from "../components/UndoNote";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { useShortcuts } from "../lib/shortcuts";
@@ -180,7 +182,10 @@ export function PlanView({
               {longDate(plan.date)}
               {isToday && <span className="text-muted"> · today</span>}
             </h1>
-            <div className="flex gap-1.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="mr-2.5">
+                <Why evidence={EVIDENCE.plan} />
+              </span>
               <button
                 type="button"
                 className="btn px-2.5 py-1"

@@ -3,13 +3,14 @@
 Research review, 2026-12-17. Five research agents each reviewed one area of the literature; this
 page brings their findings together. The full reports, with every citation, are next to this file:
 
-| Report                                                                | Area                                                                           |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| [01-attention-cognition](01-attention-cognition.md)                   | Attention residue, interruptions, session length, breaks, time of day, flow    |
-| [02-habit-behaviour-change](02-habit-behaviour-change.md)             | Habits, if-then plans, goals, self-monitoring, streaks, lapses, rewards        |
-| [03-planning-reflection-recovery](03-planning-reflection-recovery.md) | Time management, planning fallacy, shutdown, detachment, debriefs, self-report |
-| [04-digital-self-control](04-digital-self-control.md)                 | Blocking, friction, notifications, phones, accountability, passive tracking    |
-| [05-method-and-landscape](05-method-and-landscape.md)                 | Everything Newport prescribes, its evidence, 17 competing tools                |
+| Report                                                                | Area                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [01-attention-cognition](01-attention-cognition.md)                   | Attention residue, interruptions, session length, breaks, time of day, flow        |
+| [02-habit-behaviour-change](02-habit-behaviour-change.md)             | Habits, if-then plans, goals, self-monitoring, streaks, lapses, rewards            |
+| [03-planning-reflection-recovery](03-planning-reflection-recovery.md) | Time management, planning fallacy, shutdown, detachment, debriefs, self-report     |
+| [04-digital-self-control](04-digital-self-control.md)                 | Blocking, friction, notifications, phones, accountability, passive tracking        |
+| [05-method-and-landscape](05-method-and-landscape.md)                 | Everything Newport prescribes, its evidence, 17 competing tools                    |
+| [06-update-2026-12-24](06-update-2026-12-24.md)                       | Corrections to the above, newer studies, and whether to call the app science-based |
 
 **Evidence grades** used throughout: **A** robust (meta-analyses, replicated) · **B** decent but limited
 · **C** single study, mixed or contested · **D** popular claim with weak or failed evidence.
@@ -18,11 +19,11 @@ page brings their findings together. The full reports, with every citation, are 
 
 ## 1. What the evidence says, in ten points
 
-1. **Leaving unfinished work leaves residue, and a one-line plan fixes it.** When you switch away from an unfinished task, thoughts about it linger and hurt the next task (Lero 2009; independent conceptual replication, Newton et al. 2020). A short written "ready to-resume" plan (where I am, what I'll do next) reduced the residue and protected the _next_ task, in small studies from one lab (Leroy & Glomb 2018); whether it helps when you return was not tested. Unfinished tasks pull you back (Ovsiankina effect, 2025 meta-analysis); the famous Zeigarnik _memory_ effect does not hold. **B for residue and the pull to resume; B− (to C) for the plan.**
+1. **Leaving unfinished work leaves residue, and a one-line plan may reduce it.** When you switch away from an unfinished task, thoughts about it linger and hurt the next task (Leroy 2009; independent conceptual replication, Newton et al. 2020). A short written "ready-to-resume" plan (where I am, what I'll do next) reduced the residue and protected the _next_ task, in small studies from one lab (Leroy & Glomb 2018); whether it helps when you return was not tested. Unfinished tasks pull you back (Ovsiankina effect, 2025 meta-analysis); the famous Zeigarnik _memory_ effect does not hold. **B for residue and the pull to resume; B− (to C) for the plan.**
 2. **People plan too optimistically, and seeing their own past durations is the fix that works.** The planning fallacy is robust (**A**); people also misremember how long past tasks took. Being shown your measured past durations improved predictions (Roy et al. 2008, **B**); telling people to "be realistic" does little.
-3. **Self-monitoring works, best when it is written down** (Harkin et al. 2016, 138 RCTs, d = 0.40, **A**). The end-of-session log is the best-supported thing Bollingen does.
-4. **If-then plans are one of the strongest techniques in behaviour science** (d ≈ 0.65 over 94
-   tests; confirmed over 642 tests in 2025; **A**), including for shielding work from distractions
+3. **Self-monitoring works, best when it is written down** (Harkin et al. 2016, 138 RCTs, d = 0.40, **A**). The end-of-session log rests on this, by analogy: most of the goals were about health.
+4. **If-then plans help, less than their fame suggests** (**B**; corrected 2026-12-24, first graded A).
+   The famous d ≈ 0.65 comes from 94 tests; over 642 tests it is 0.27 to 0.66 by outcome, and about 0.15 once publication bias is allowed for (secondary sources; [06](06-update-2026-12-24.md)). They also shield work from distractions
    (**B**). Writing down an obstacle before the plan helps too (WOOP, g = 0.34, **A−/B**).
    Almost none of this was tested on knowledge work.
 5. **Broken streaks drive people away; returns after a miss are what to reward.** Showing a broken
@@ -51,7 +52,7 @@ page brings their findings together. The full reports, with every citation, are 
    openings by 57% (Grüning 2023, **B**). Batching notifications beats both "always on" and "never"
    (Fitz 2019, **B**). Caveats: a co-author of the delay trial founded the app tested, and
    blocking gave people with control over their own work fewer breaks and more stress (Mark 2018,
-   **C**).
+   **C**); and in an unpublished trial, sites blocked for people raised hourly earnings but self-chosen blocks did not clearly do so (Marotta & Acquisti 2017, **C**, [06](06-update-2026-12-24.md)).
 9. **Self-reported time is only moderately accurate** (r ≈ .38 with logs, errors in both directions;
    Parry 2021, **A**, measured on digital media use, not work time). And the step from tracking to
    insight to change is thinly supported (Kersten-van Dijk 2017, **B**): records help most when they
@@ -105,7 +106,7 @@ Newport's practices end to end, no account, open source and local, and no Pomodo
    most visible number on the Scoreboard and the exact case Silverman & Barasch found most harmful
    (a self-set target, so self-blame). One bad week after nine good ones is a plausible moment to quit.
 2. **Distraction data is diagnosed but never turned into a plan.** The review shows when urges
-   cluster; nothing turns that into an if-then plan, the strongest technique available (A).
+   cluster; nothing turns that into an if-then plan, a technique with decent evidence (B).
 3. **The 90-minute default never learns.** Planned length is never compared with what was logged,
    so the planning fallacy persists uncorrected.
 4. **Pauses and unfinished endings leave residue the app doesn't help with.** Pauses are stored but
@@ -117,7 +118,7 @@ Newport's practices end to end, no account, open source and local, and no Pomodo
    necessarily working.
 7. **Blocklists loosen silently** (Kovacs drift) and the notebook doesn't record it.
 8. **Desktop notifications still arrive during sessions.** Blocking covers sites and apps, not the
-   chat or email client's notifications, which have the best interruption evidence (B).
+   chat or email client's notifications, where the evidence is now mixed (C, [06](06-update-2026-12-24.md)).
 
 ## 4. Recommendations
 
@@ -137,7 +138,7 @@ New text fields belong in the main window only, and they are always skippable.
 | 1   | **A forgiving Scoreboard.** Headline "weeks on target, last 12: 9"; the run becomes a second line with "longest run", never a flashing zero. Optionally, repair: a short week made up the next week still counts. After a gap of a week or more: "Welcome back. Last week stays in the record." Lapses in neutral words: an abandoned session asks "What got in the way?" (optional), never "failed". Replaces D14's streak rule.                                                            | Silverman & Barasch B, Lally B, Epstein B; Milkman B (words, not money: C); self-compassion B | S      | None: `week_streak` in `crates/core/src/scoreboard/score.rs` and the Scoreboard label                                      |
 | 2   | **Honest numbers.** Show the timer's minutes next to the minutes you counted, and mark sessions where you adjusted them; present focus 1–5 as "your impression", with no averages to one decimal. The review says how many sessions were adjusted.                                                                                                                                                                                                                                           | Parry A (media use), Collopy B                                                                | S      | None: `focused_ms` and `logged_minutes` are both stored                                                                    |
 | 3   | **Planned vs actual, shown back.** In the start form, after about 5 sessions: "Your last 10: planned 90, timer median 68." In the weekly review: deep minutes planned in the planner vs logged, per day. Descriptive, no verdicts. Two caveats: sessions started from a deep block skip the start form (Q7) and their planned length is what was left of the block; and today's plan is edited in place, so "the plan as first drawn" isn't stored (only re-plans keep the earlier version). | Planning fallacy A, Roy 2008 B, Buehler B                                                     | S–M    | None for the start form; the planner comparison uses the latest revision                                                   |
-| 4   | **The weekly review closes the loop.** The review already asks "What will you change next week?" (`to_change`). Write it as an if-then ("If ___, then ___"), suggest the cue from the urge peak hour (the only structured distraction data), show it collapsed on the start form during the week, and open the next review with "Did it happen?". No new step: the existing one changes shape.                                                                                               | Implementation intentions A−, WOOP A−/B, debriefs A− (self-led: smaller)                      | S–M    | Reuses `weekly_reviews.to_change`; one new column for the "did it happen" answer                                           |
+| 4   | **The weekly review closes the loop.** The review already asks "What will you change next week?" (`to_change`). Write it as an if-then ("If ___, then ___"), suggest the cue from the urge peak hour (the only structured distraction data), show it collapsed on the start form during the week, and open the next review with "Did it happen?". No new step: the existing one changes shape.                                                                                               | Implementation intentions B, WOOP A−/B, debriefs A− (self-led: smaller)                       | S–M    | Reuses `weekly_reviews.to_change`; one new column for the "did it happen" answer                                           |
 | 5   | **"Next step" line.** One optional line when pausing or ending a session unfinished, in the main window: _where I stopped / what's next_. Shown on Resume and in the mini window, and listed at shutdown as today's open loops. Pauses from the hotkey, tray or CLI stay one keystroke, with no line.                                                                                                                                                                                        | Leroy & Glomb B−, Newton B, Ovsiankina B; detachment A                                        | M      | New column on `sessions` and `session_pauses`; matching "the same block" across days needs `recurring_id` or the intention |
 
 ### Tier 2: good evidence, more design or platform work

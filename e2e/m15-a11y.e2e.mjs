@@ -63,6 +63,13 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
         await app.click(`[aria-label="Review steps"] li:nth-child(${step}) button`);
         await check(`${name}, review step ${step}`);
       }
+      await app.clickButton("Why?");
+      await app.waitForText("Why review the week", "dialog");
+      await check(`${name}, why`);
+      if (name === "light") await app.screenshot("m15-why");
+      await app.press("Escape");
+      await waitFor(() => app.execute("return !document.querySelector('dialog')"));
+
       await app.press("?");
       await app.waitForText("Keyboard shortcuts", "dialog");
       await check(`${name}, help`);

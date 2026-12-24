@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReviewData } from "../bindings/ReviewData";
 import { ErrorNote, Page } from "../components/Page";
+import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { useDraft } from "../lib/drafts";
 import { WEEKDAYS, shortDate } from "../lib/dates";
@@ -92,7 +93,7 @@ function Review({ data }: { data: ReviewData }) {
   useSubmitKey(() => last || go(step + 1));
 
   return (
-    <Page title={`Week of ${shortDate(data.week.start)}`}>
+    <Page title={`Week of ${shortDate(data.week.start)}`} why={EVIDENCE.review}>
       <p className="text-muted -mt-5 mb-6">
         {completed
           ? "Reviewed. You can still change it."
