@@ -1,9 +1,7 @@
 # Packs the built app as an unsigned MSIX for the Microsoft Store, which signs it itself.
-# Run `npx tauri build` first. Name and publisher come from the Store account.
+# Run `npx tauri build` first. packaging/windows/identity.json is what the Store account says
+# (Partner Center, "View product identity"): one different character and the Store refuses it.
 param(
-  [Parameter(Mandatory)][string]$Name,
-  [Parameter(Mandatory)][string]$Publisher,
-  [Parameter(Mandatory)][string]$PublisherName,
   # The app's own version unless a test asks for another.
   [string]$AppVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version,
   [string]$Out = 'target/release/bundle/msix'
@@ -22,8 +20,9 @@ New-Item -ItemType Directory "$layout/icons" | Out-Null
 Copy-Item target/release/bollingen.exe $layout
 Copy-Item src-tauri/icons/StoreLogo.png, src-tauri/icons/Square*Logo.png "$layout/icons"
 
+$identity = Get-Content packaging/windows/identity.json -Raw | ConvertFrom-Json
 $manifest = Get-Content packaging/windows/AppxManifest.xml -Raw
-$values = @{ NAME = $Name; PUBLISHER = $Publisher; PUBLISHER_NAME = $PublisherName; VERSION = $version }
+$values = @{ NAME = $identity.name; PUBLISHER = $identity.publisher; PUBLISHER_NAME = $identity.publisherName; VERSION = $version }
 foreach ($key in $values.Keys) {
   $manifest = $manifest.Replace("@$key@", [Security.SecurityElement]::Escape($values[$key]))
 }

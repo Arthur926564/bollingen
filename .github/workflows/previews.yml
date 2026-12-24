@@ -54,6 +54,14 @@ jobs:
         run: scripts/smoke-windows.ps1
       - name: The Store package, installed, updated, removed
         run: scripts/smoke-msix.ps1
+      # Unsigned, so it installs nowhere: it is for uploading to the Store, which signs it.
+      - run: scripts/msix.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-store-package
+          path: target/release/bundle/msix/*.msix
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-unsigned-preview

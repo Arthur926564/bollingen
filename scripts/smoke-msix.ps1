@@ -5,9 +5,10 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This installs and removes Bollingen: CI only.' }
 . $PSScriptRoot/smoke-common.ps1
 
-# Stand-ins for what the Store account will give.
-$name = 'Bollingen.Smoke'
-$publisher = 'CN=Bollingen smoke test'
+# The Store's identity, signed here with a certificate of the same name that only this machine trusts.
+$identity = Get-Content packaging/windows/identity.json -Raw | ConvertFrom-Json
+$name = $identity.name
+$publisher = $identity.publisher
 
 # In AppData, like the real folder, so Windows treats it the same way.
 $folder = 'bollingen-msix-smoke'
@@ -29,8 +30,7 @@ $cer = Join-Path $env:RUNNER_TEMP 'smoke.cer'
 Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 function New-Package([string]$version) {
-  $file = & $PSScriptRoot/msix.ps1 -Name $name -Publisher $publisher -PublisherName 'Smoke test' `
-    -AppVersion $version -Out (Join-Path $env:RUNNER_TEMP 'msix')
+  $file = & $PSScriptRoot/msix.ps1 -AppVersion $version -Out (Join-Path $env:RUNNER_TEMP 'msix')
   $signtool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/signtool.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
   & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $file.FullName | Out-Host
@@ -69,6 +69,8 @@ $second = New-Package '0.1.1'
 Add-AppxPackage -Path $first
 $package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.0.0') { throw "installed version: $($package.Version)" }
+# What Partner Center shows: it follows from the name and the publisher.
+if ($package.PackageFamilyName -ne 'ArthurHerbette.Bollingen_jftcwyrnzenzm') { throw "another family: $($package.PackageFamilyName)" }
 Open-App
 Save-Screen 'msix-open'
 
