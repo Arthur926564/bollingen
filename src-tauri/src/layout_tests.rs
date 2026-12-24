@@ -38,3 +38,22 @@ fn no_shell_file_passes_400_lines_before_its_tests() {
         .collect();
     assert!(long.is_empty(), "over {MAX_LINES} lines: {long:?}");
 }
+
+/// The pages reach the system only through our own commands: Tauri's core permissions, and no
+/// plugin's (plan 5.4). A plugin that needs one gets a Rust command instead.
+#[test]
+fn the_pages_get_no_permission_beyond_tauris_core() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+    let files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(files.len(), 1, "{files:?}");
+    let text = std::fs::read_to_string(&files[0]).unwrap();
+    let capability: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(
+        capability["permissions"],
+        serde_json::json!(["core:default"])
+    );
+    assert!(capability.get("remote").is_none(), "no web page gets any");
+}
