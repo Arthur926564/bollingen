@@ -1,0 +1,7 @@
+# The one Rust everybody builds and checks with; rustup installs it by itself. Raise it on
+# purpose, with rust-version in Cargo.toml, and fix what the new clippy finds in that commit.
+# `make cross` also needs: rustup target add x86_64-pc-windows-gnu aarch64-apple-darwin
+[toolchain]
+channel = "1.91.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
