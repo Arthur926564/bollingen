@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: dist check coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots
+.PHONY: dist check audit coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots
 
 check: lint test bindings
 	@echo "check: all green"
@@ -41,6 +41,15 @@ bindings:
 		[ -z "$$new" ] || { echo "New bindings to commit: $$new" >&2; exit 1; }
 	cmp packaging/arch/bollingen.install packaging/aur/bollingen-bin/bollingen-bin.install
 
+	@! grep -rhE '^[ -]*uses:' .github | grep -vE '@[0-9a-f]{40} # v|uses: \./' \
+		|| { echo "Pin the actions above by commit, with the tag in a comment" >&2; exit 1; }
+
+# Known flaws, licences and origins of the dependencies (deny.toml). Needs the network, so it
+# isn't part of `make check`; CI runs it. Once: cargo install cargo-deny --locked
+audit:
+	PATH="$(CURDIR)/.devroot/cargo/bin:$$PATH" cargo deny check
+	npm audit --omit=dev --audit-level=high
+
 fmt:
 	cargo fmt --all
 	npm run --silent format
@@ -59,10 +68,13 @@ e2e: build
 devroot:
 	scripts/devroot-setup.sh
 
-# Arch package from the working tree; -d skips the pacman dependency check because
-# webkit2gtk-4.1 may come from the dev root (D7). Output: packaging/arch/*.pkg.tar.zst
+# Arch package of the current commit, which its version names; ALLOW_DIRTY=1 packages
+# uncommitted changes. -d skips pacman's dependency check, because Rust may come from rustup's
+# own installer and webkit2gtk-4.1 from the dev root (D7); a missing tool still fails the build.
+# Output: packaging/arch/*.pkg.tar.zst
 package:
-	cd packaging/arch && ../../$(D) makepkg -f -d --noconfirm --cleanbuild
+	version=$$(scripts/package-version.sh) && cd packaging/arch && \
+		BOLLINGEN_PKGVER=$$version ../../$(D) makepkg -f -d --noconfirm --cleanbuild
 
 # The release packages (.deb, .rpm, AppImage) as .github/workflows/release.yml builds them,
 # with the real identity, in target/prod/release/bundle. The .deb and .rpm include the helper.
