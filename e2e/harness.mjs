@@ -17,6 +17,7 @@ const root = resolve(import.meta.dirname, "..");
 export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, "target/release/bollingen");
 const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
 const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
+const AXE = () => readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 // WebDriver encodes named keys as private-use codepoints.
 const KEYS = {
@@ -188,6 +189,37 @@ export async function launch({
           window.__TAURI_INTERNALS__.invoke(arguments[0], arguments[1]).then(done, (e) => done({ error: e }));`,
         args: [command, args],
       }),
+    /** What `axe` finds wrong on the page: serious and critical WCAG A and AA violations. */
+    axe: async () => {
+      if (!(await execute("return Boolean(window.axe)"))) await execute(AXE());
+      const found = await call("POST", `${s}/execute/async`, {
+        script: `const done = arguments[arguments.length - 1];
+          // Judge the colours it settles on, not a fade on its way there. A fade can start a
+          // moment after its cause, so look again until none has for a while. (Timers, not
+          // animation frames: a hidden window draws none.)
+          const settled = async () => {
+            for (let quiet = 0, tries = 0; quiet < 3; tries++) {
+              if (tries > 40) throw new Error("the page never stops moving");
+              await new Promise((r) => setTimeout(r, 30));
+              document.body.getBoundingClientRect(); // Applies pending styles, which starts them.
+              const fades = document.getAnimations();
+              quiet = fades.length ? 0 : quiet + 1;
+              for (const a of fades) a.finish();
+            }
+          };
+          settled().then(() =>
+            axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).then(
+            (r) => done({ ran: r.passes.length, violations: r.violations }),
+            (e) => done({ error: String(e) }));`,
+        args: [],
+      });
+      if (found.error || !found.ran) throw new Error(`axe didn't run: ${found.error}`);
+      return found.violations
+        .filter((v) => ["serious", "critical"].includes(v.impact))
+        .flatMap((v) =>
+          v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} (${n.any[0]?.message ?? v.help})`),
+        );
+    },
     /** Switch WebDriver to the window whose Tauri label is `label`. */
     switchTo: async (label) => {
       const handles = await call("GET", `${s}/window/handles`);

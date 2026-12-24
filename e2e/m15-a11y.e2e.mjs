@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { freshDataDir, launch, waitFor } from "./harness.mjs";
+import { appToday, seedSessions } from "./seed.mjs";
+
+// Every screen, in every palette, has no serious or critical accessibility violation (plan 4.7).
+
+const DAY = 86_400_000;
+/** Today at hh:mm local time, as epoch ms. */
+function todayAt(h, m = 0) {
+  const d = new Date();
+  if (d.getHours() < 4) d.setDate(d.getDate() - 1); // The app's day starts at 04:00.
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+}
+const SCREENS = ["focus", "plan", "scoreboard", "shutdown", "review", "blocking", "settings"];
+
+test("axe finds nothing serious on any screen, in any theme or in a session", async () => {
+  const dataDir = freshDataDir();
+  const env = { BOLLINGEN_FAKE_NOW: String(todayAt(10, 30)) };
+  // The first launch makes the database; then some weeks to show.
+  await (await launch({ dataDir, env })).quit();
+  const today = appToday();
+  seedSessions(
+    dataDir,
+    Array.from({ length: 20 }, (_, i) => ({ day: today - i * DAY, minutes: 30 + 10 * (i % 5) })),
+  );
+  const app = await launch({ dataDir, env });
+  const problems = [];
+  const check = async (what) => {
+    for (const p of await app.axe()) problems.push(`${what}: ${p}`);
+  };
+  const theme = async (name) => {
+    await app.invoke("settings_update", { patch: { theme: name } });
+    await waitFor(
+      () => app.execute("return document.documentElement.dataset.theme === arguments[0]", name),
+      name,
+    );
+  };
+  try {
+    // A plan with every kind of block, before and after a re-plan at 10:30.
+    const { date } = await app.invoke("plan_load", { date: null, revision: null });
+    const kinds = ["deep", "shallow", "break", "admin", "commitment"];
+    const row = (from) =>
+      kinds.map((kind, i) => ({
+        kind,
+        title: `A ${kind} block`,
+        startMin: from + i * 45,
+        endMin: from + i * 45 + 40,
+      }));
+    const refused = await app.invoke("plan_save", { date, blocks: [...row(360), ...row(660)] });
+    assert.equal(refused?.error, undefined, JSON.stringify(refused));
+    await app.invoke("plan_replan");
+    await app.invoke("blocklist_add", { kind: "site", value: "example.com" });
+
+    for (const name of ["light", "dark"]) {
+      await theme(name);
+      for (const screen of SCREENS) {
+        await app.goTo(screen);
+        await waitFor(() => app.execute("return document.querySelector('main h1') !== null"));
+        await check(`${name}, ${screen}`);
+      }
+      await app.goTo("plan");
+      await waitFor(() => app.execute("return document.querySelector('[data-locked]') !== null"));
+      await app.press("j");
+      await check(`${name}, a block chosen`);
+      await app.screenshot(`m15-plan-${name}`);
+      await app.goTo("review");
+      for (let step = 1; step <= 6; step++) {
+        await app.click(`[aria-label="Review steps"] li:nth-child(${step}) button`);
+        await check(`${name}, review step ${step}`);
+      }
+      await app.press("?");
+      await app.waitForText("Keyboard shortcuts", "dialog");
+      await check(`${name}, help`);
+      await app.press("Escape");
+    }
+
+    await app.goTo("focus");
+    await app.type("textarea[name=intention]", "Prove the lemma");
+    await app.press("Control", "Enter");
+    await app.waitForText("Working on");
+    await check("running");
+    for (const screen of SCREENS.slice(1)) {
+      await app.goTo(screen);
+      await check(`in a session, ${screen}`);
+    }
+    await app.screenshot("m15-session-settings");
+    await app.goTo("plan");
+    await app.screenshot("m15-session-plan");
+    await app.goTo("focus");
+    await app.press(" ");
+    await app.waitForText("Paused");
+    await check("paused");
+    await app.switchTo("mini");
+    await check("mini window");
+    await app.switchTo("main");
+    await app.press("e");
+    await app.waitForText("End and log");
+    await check("end choices");
+    await app.press("Enter");
+    await app.waitForText("Log your session", "h1");
+    await check("log form");
+
+    await app.goTo("shutdown");
+    await app.press("Control", "Enter");
+    await app.clickButton("Shutdown complete");
+    await waitFor(() =>
+      app.execute("return document.querySelector('[data-testid=calm]') !== null"),
+    );
+    await check("calm");
+    assert.deepEqual(problems, []);
+  } finally {
+    await app.quit();
+  }
+});

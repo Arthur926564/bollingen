@@ -112,18 +112,36 @@ test("export JSON and CSV, change things, import restores them exactly", async (
   }
 });
 
-test("keyboard help opens with ? and closes with Escape", async () => {
+test("keyboard help: a modal over the session, closed with Escape", async () => {
   const app = await launch();
+  const helpOpen = () => app.execute("return document.querySelector('dialog[open]') !== null");
   try {
-    await app.press("Escape");
+    await app.type("textarea[name=intention]", "Read the paper");
+    await app.press("Control", "Enter");
+    await app.waitForText("Working on");
     await app.press("?");
-    await app.waitForText("Keyboard shortcuts", "[role=dialog]");
+    await app.waitForText("Keyboard shortcuts", "dialog");
+    await app.waitForText("Delete the block", "dialog");
     await app.screenshot("m7-keyboard-help");
-    await app.press("Escape");
-    await waitFor(
-      async () => !(await app.execute("return Boolean(document.querySelector('[role=dialog]'))")),
-      "closed",
+
+    // Nothing behind it hears a key, not even after a click on the list's own text.
+    const heading = await app.execute(
+      `const r = document.getElementById("help-heading").getBoundingClientRect();
+       return { x: r.left + 5, y: r.top + 5 };`,
     );
+    await app.drag(heading, heading);
+    await app.press(" ");
+    await app.press("d");
+    await app.press("3");
+    assert.equal(await helpOpen(), true);
+    await app.press("Escape");
+    await waitFor(async () => !(await helpOpen()), "closed");
+    assert.match(await app.text("[data-testid=intention]"), /Read the paper/, "same screen");
+    assert.ok((await app.text()).includes("Working on"), "Space didn't pause");
+    assert.equal(await app.text("[data-testid=distraction-count]"), "0", "D logged nothing");
+    // The shortcuts are back.
+    await app.press(" ");
+    await app.waitForText("Paused");
   } finally {
     await app.quit();
   }

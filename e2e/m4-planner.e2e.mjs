@@ -12,8 +12,8 @@ function todayAt(h, m = 0) {
 
 const blocks = (app) =>
   app.execute(`return [...document.querySelectorAll('[data-block]')].map(b => ({
-    kind: b.dataset.kind, text: b.innerText.replace(/\\n/g, ' '), selected: b.getAttribute('aria-selected') === 'true',
-    locked: b.className.includes('opacity-60') }))`);
+    kind: b.dataset.kind, text: b.innerText.replace(/\\n/g, ' '), selected: b.getAttribute('aria-current') === 'true',
+    locked: 'locked' in b.dataset }))`);
 
 /** Viewport point at minute `min` on the timeline. */
 const pointAt = (app, min) =>
@@ -65,6 +65,31 @@ test("plan a day, re-plan from now, start a session from a deep block", async ()
     await waitFor(async () => (await blocks(app))[1]?.text.endsWith("11:45–13:00"), "resized");
     await app.press("Escape");
     await app.waitForText("1 h 15 min", "[data-testid=total-shallow]");
+
+    // Delete it, think again: Ctrl Z brings it back, and the next edit keeps it.
+    await app.press("j");
+    await app.press("j");
+    await app.press("Delete");
+    await app.waitForText("Deleted “Email and chat”.", "[data-testid=undo]");
+    await app.screenshot("m4-undo");
+    await app.press("Control", "z");
+    await waitFor(async () => (await blocks(app)).length === 2, "undone");
+    await app.press("t");
+    await waitFor(async () => (await blocks(app))[1]?.kind === "break", "edited after the undo");
+    for (let i = 0; i < 4; i++) await app.press("t");
+    await waitFor(async () => (await blocks(app))[1]?.kind === "shallow", "shallow again");
+    // Half a title typed, then another screen: the title is saved on the way out.
+    await app.press("Enter");
+    await app.type("input[name=blockTitle]", "Email");
+    await app.goTo("scoreboard");
+    await app.goTo("plan");
+    await waitFor(async () => (await blocks(app))[1]?.text === "Email 11:45–13:00", "title kept");
+    await app.press("j");
+    await app.press("j");
+    await app.press("Enter");
+    await app.type("input[name=blockTitle]", "Email and chat");
+    await app.press("Enter");
+    await app.press("Escape");
   } finally {
     await app.quit();
   }
