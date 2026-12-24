@@ -876,7 +876,9 @@ An agent judged the result as a whole instead of one phase's changes, and ran th
 - **An import checks the plans, repeats, timetable and every date** too: one unreadable repeat
   stopped Plan, Shutdown and Review from opening. An event longer than a year is left out.
 - **An import applies its shortcuts** at once.
-- **A block the helper confirmed too late is lifted** when the session ends, not 90 s later.
+- **A block the helper confirmed too late is lifted** when the session ends, not 90 s later. The
+  engine asks at every tick until the block is gone. It stops if the helper isn't running, or if
+  it doesn't answer and the lease of a block it never confirmed has ended.
 - **The schedule editor keeps unsaved edits** like the other forms: Q7 named it, and phase 4 had
   left it out.
 - **Left as they are:** CI needs a Mac runner even when GitHub has none free (the port needs the
