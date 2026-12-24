@@ -56,6 +56,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D49** Show the evidence with its limits; no "science-based" slogan
 - **D50** The first five minutes: begin with less, judge nothing, no tour
 - **D51** A landing page that shows the problem first, published by hand
+- **D52** Plan suggests the one move that makes room for a long block
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1025,6 +1026,19 @@ not evidence of what real people want: nobody real was asked.
   fonts the repo already has, so nothing is kept twice. The arithmetic is in `site/day.js`, tested with the rest.
 - **The Site workflow runs only when someone presses it.** The page sends people to the latest release, and today
   that is still Cloister 0.1.0: publish after the next release.
+
+## D52 — Plan suggests the one move that makes room for a long block (2026-12-24)
+
+The owner liked "So move the meetings, not the work" on the landing page (D51) and asked for it in the app.
+
+- **One suggestion, in the day panel, only when it helps:** moving that block makes room for one more
+  90-minute block (what **Use** adds) before the end of the day's plan. Of the moves that make most room, the shortest.
+- **The app never moves anything by itself.** **Move it** does it, with Undo; **Leave it there** ends the suggestion for
+  that block until the app closes. Remembering it for good would need a new column: later, if it is missed.
+- **Only blocks that are yours to move:** shallow, admin and one-off commitments. Never the deep work, a break, an imported
+  event (moving it here moves nothing in real life), a weekly commitment (a lecture, most often), or a block
+  that has begun or has a session.
+- **It promises room, not results** (D49): where the time goes is arithmetic; what you do with it is yours.
 
 ## Open questions for me
 
