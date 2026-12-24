@@ -46,6 +46,13 @@ export function canMove(meetings, i, start) {
   );
 }
 
+/** Where a key press takes meeting `i`: the next free place that way, past others if need be. */
+export function nextPlace(meetings, i, by) {
+  let start = meetings[i].start + by;
+  while (start >= 0 && start < DAY && !canMove(meetings, i, start)) start += by;
+  return canMove(meetings, i, start) ? start : meetings[i].start;
+}
+
 /** The one move that makes room for most sessions, the shortest if several do; none if no move helps. */
 export function bestMove(meetings, need) {
   let best;
@@ -78,3 +85,43 @@ const WORDS = "no one two three four five six seven eight nine ten eleven twelve
   " ",
 );
 export const word = (n) => WORDS[n] ?? String(n);
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const count = (n, need) => `${word(n)} session${n === 1 ? "" : "s"} of ${length(need)}`;
+const fit = (n) => (n === 1 ? "fits" : "fit");
+
+/** What the first picture says: the lost hour in `pieces`, for work that needs `need` minutes. */
+export function hourSays(pieces, need) {
+  const free = gaps(spread(pieces));
+  const n = sessions(free, need).length;
+  const cut =
+    pieces === 1
+      ? "In one piece, the hour leaves two stretches of"
+      : `${capital(word(pieces))} pieces of ${LOST / pieces} minutes leave ${word(pieces + 1)} stretches of`;
+  const left =
+    n === 0
+      ? `Not one session of ${length(need)} fits, though seven hours are still free.`
+      : `${capital(count(n, need))} still ${fit(n)}.`;
+  return `${cut} ${length(free[0][1])}. ${left}`;
+}
+
+/** What the second picture says about the day as it stands. */
+export function daySays(meetings, need) {
+  const n = room(meetings, need);
+  const free = gaps(meetings.map((m) => [m.start, m.start + m.length]));
+  const longest = Math.max(...free.map(([a, b]) => b - a));
+  return `${capital(count(n, need))} ${fit(n)}. The longest free stretch is ${length(longest)}.`;
+}
+
+/** What it says after "Find the best move". */
+export function moveSays(meetings, move, need) {
+  if (!move) return `No single move makes room for another session of ${length(need)}.`;
+  const m = meetings[move.i];
+  return `${m.name} moves from ${clock(m.start)} to ${clock(move.start)}, and ${count(move.count, need)} ${fit(move.count)}. Nothing got shorter.`;
+}
+
+export const SAMPLE = [
+  { name: "Stand-up", start: 60, length: 30 },
+  { name: "Client call", start: 165, length: 45 },
+  { name: "Lunch", start: 225, length: 45, fixed: true },
+  { name: "1:1", start: 330, length: 30 },
+];

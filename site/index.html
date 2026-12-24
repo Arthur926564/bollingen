@@ -61,9 +61,9 @@
         <div class="hours" aria-hidden="true">
           <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span>
         </div>
-        <div class="result" aria-live="polite">
+        <div class="result">
           <b id="hour-count">4</b>
-          <p id="hour-says">
+          <p id="hour-says" aria-live="polite">
             In one piece, the hour leaves two stretches of 3 h 30 min. Four sessions of 1 h 30 min
             still fit.
           </p>
@@ -90,9 +90,9 @@
         <div class="hours" aria-hidden="true">
           <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span>
         </div>
-        <div class="result" aria-live="polite">
+        <div class="result">
           <b id="day-count">1</b>
-          <p id="day-says"></p>
+          <p id="day-says" aria-live="off"></p>
         </div>
         <div class="controls">
           <fieldset aria-label="The sample day">
@@ -143,8 +143,8 @@
             <figcaption>
               <h3>Work without the pull</h3>
               <p>
-                Say what you will produce and start. The sites and apps you chose are blocked until
-                you end. Nothing tells you to take a break.
+                Say what you will produce and start. Until you end, the sites on your list are
+                blocked and the apps on it are closed. Nothing tells you to take a break.
               </p>
             </figcaption>
           </figure>
@@ -200,8 +200,8 @@
           <div>
             <h3>It is honest about the evidence</h3>
             <p>
-              Studies back some of these practices well, others thinly, and nobody has tested
-              Bollingen itself.
+              Studies back one of these practices strongly, most of them moderately or thinly, and
+              nobody has tested Bollingen itself.
               <a href="https://github.com/Arthur926564/bollingen/blob/main/docs/evidence.md"
                 >What they found</a
               >.
@@ -220,7 +220,8 @@
           <div>
             <h3>It is young</h3>
             <p>
-              Tested in depth, but used by few people so far. Export your data now and then, and
+              Used by few people so far, and not yet tried on GNOME, KDE or Sway. Export your data
+              now and then, and
               <a href="https://github.com/Arthur926564/bollingen/issues">say what breaks</a>.
             </p>
           </div>
@@ -258,7 +259,7 @@
         <div class="words">
           <p class="note">
             Blocking websites needs an administrator's password once, because it changes a system
-            file.
+            file. With the AppImage, it is a separate install.
             <a href="https://github.com/Arthur926564/bollingen#site-blocking">What it changes</a>.
           </p>
         </div>

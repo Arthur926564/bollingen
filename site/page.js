@@ -1,21 +1,23 @@
 // Draws the two days. Without it the page still shows the first one and all its text.
 import {
   DAY,
-  LOST,
+  SAMPLE,
   STEP,
   bestMove,
   canMove,
   clock,
+  daySays,
   gaps,
+  hourSays,
   length,
+  moveSays,
+  nextPlace,
   sessions,
   spread,
-  word,
 } from "./day.js";
 
 const $ = (id) => document.getElementById(id);
 const pct = (min) => `${(min / DAY) * 100}%`;
-const capital = (s) => s[0].toUpperCase() + s.slice(1);
 let need = 90;
 
 /** The session shapes of one day: drawn where `starts` says, the rest faded out. */
@@ -25,6 +27,8 @@ function shapes(box) {
     while (made.length < starts.length) {
       const el = document.createElement("i");
       el.className = "fit off";
+      // The sentence below says it.
+      el.setAttribute("aria-hidden", "true");
       box.append(el);
       made.push(el);
     }
@@ -84,31 +88,15 @@ function hour() {
   grains.forEach((g, i) => {
     g.style.left = pct(busy[Math.floor(i / each)][0] + (i % each) * 5);
   });
-  const free = gaps(busy);
-  const starts = sessions(free, need);
+  const starts = sessions(gaps(busy), need);
   drawHour(starts);
   show("hour-count", starts.length);
-  const n = starts.length;
-  const cut =
-    pieces === 1
-      ? "In one piece, the hour leaves two stretches of"
-      : `${capital(word(pieces))} pieces of ${LOST / pieces} minutes leave ${word(pieces + 1)} stretches of`;
-  const left =
-    n === 0
-      ? `Not one session of ${length(need)} fits, though seven hours are still free.`
-      : `${capital(word(n))} session${n === 1 ? "" : "s"} of ${length(need)} still fit${n === 1 ? "s" : ""}.`;
-  $("hour-says").textContent = `${cut} ${length(free[0][1])}. ${left}`;
+  $("hour-says").textContent = hourSays(pieces, need);
   markPieces(pieces);
   markNeed(need);
 }
 
 // The second day: meetings to move.
-const SAMPLE = [
-  { name: "Stand-up", start: 60, length: 30 },
-  { name: "Client call", start: 165, length: 45 },
-  { name: "Lunch", start: 225, length: 45, fixed: true },
-  { name: "1:1", start: 330, length: 30 },
-];
 let meetings = SAMPLE;
 const drawDay = shapes($("day"));
 const els = SAMPLE.map((m, i) => {
@@ -146,7 +134,7 @@ const els = SAMPLE.map((m, i) => {
     const by = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP }[e.key];
     if (!by) return;
     e.preventDefault();
-    move(meetings[i].start + by);
+    move(nextPlace(meetings, i, by));
   };
   return el;
 });
@@ -160,28 +148,26 @@ function day(says) {
   });
   const free = gaps(meetings.map((m) => [m.start, m.start + m.length]));
   const starts = sessions(free, need);
-  const n = starts.length;
   drawDay(starts);
-  show("day-count", n);
-  const longest = Math.max(...free.map(([a, b]) => b - a));
-  $("day-says").textContent =
-    says ??
-    `${capital(word(n))} session${n === 1 ? "" : "s"} of ${length(need)} fit${n === 1 ? "s" : ""}. The longest free stretch is ${length(longest)}.`;
+  show("day-count", starts.length);
+  $("day-says").textContent = says ?? daySays(meetings, need);
 }
 
 $("best").onclick = () => {
   const move = bestMove(meetings, need);
-  if (!move) return day(`No single move makes room for another session of ${length(need)}.`);
-  const m = meetings[move.i];
-  meetings = meetings.with(move.i, { ...m, start: move.start });
-  day(
-    `${m.name} moves from ${clock(m.start)} to ${clock(move.start)}, and ${word(move.count)} session${move.count === 1 ? "" : "s"} of ${length(need)} fit${move.count === 1 ? "s" : ""}. Nothing got shorter.`,
-  );
+  const says = moveSays(meetings, move, need);
+  if (move) meetings = meetings.with(move.i, { ...meetings[move.i], start: move.start });
+  day(says);
 };
 $("again").onclick = () => {
   meetings = SAMPLE;
   day();
 };
+
+// Choosing a length changes both days: the second speaks only while you are in it.
+const second = $("day").closest("section");
+second.addEventListener("focusin", () => $("day-says").setAttribute("aria-live", "polite"));
+second.addEventListener("focusout", () => $("day-says").setAttribute("aria-live", "off"));
 
 hour();
 day();

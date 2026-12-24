@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { bestMove, canMove, gaps, length, room, sessions, spread } from "./day.js";
+import {
+  SAMPLE,
+  bestMove,
+  canMove,
+  daySays,
+  gaps,
+  hourSays,
+  length,
+  moveSays,
+  nextPlace,
+  room,
+  sessions,
+  spread,
+} from "./day.js";
 
 const fit = (pieces, need) => sessions(gaps(spread(pieces)), need).length;
 
@@ -20,12 +33,7 @@ describe("the lost hour", () => {
 });
 
 describe("the sample day", () => {
-  const day = [
-    { start: 60, length: 30 },
-    { start: 165, length: 45 },
-    { start: 225, length: 45, fixed: true },
-    { start: 330, length: 30 },
-  ];
+  const day = SAMPLE;
 
   it("gains a session from the shortest move that helps", () => {
     expect(room(day, 90)).toBe(1);
@@ -35,6 +43,10 @@ describe("the sample day", () => {
   it("has no move to offer when none helps, and never moves lunch", () => {
     expect(bestMove([{ start: 225, length: 45, fixed: true }], 90)).toBeUndefined();
     expect(bestMove([], 90)).toBeUndefined();
+    // Fifteen minutes later would make room for one more, if it could move.
+    const lunch = { start: 75, length: 30 };
+    expect(bestMove([lunch], 90)).toMatchObject({ start: 90 });
+    expect(bestMove([{ ...lunch, fixed: true }], 90)).toBeUndefined();
   });
 
   it("keeps meetings apart and inside the day", () => {
@@ -42,6 +54,41 @@ describe("the sample day", () => {
     expect(canMove(day, 0, 150)).toBe(false);
     expect(canMove(day, 0, -15)).toBe(false);
     expect(canMove(day, 3, 465)).toBe(false);
+  });
+});
+
+it("lets the arrow keys take a meeting past the others", () => {
+  // Client call: from 11:45 to 12:00, then over lunch to 13:30, and back.
+  const at = (start) => SAMPLE.with(1, { ...SAMPLE[1], start });
+  expect(nextPlace(SAMPLE, 1, 15)).toBe(180);
+  expect(nextPlace(at(180), 1, 15)).toBe(270);
+  expect(nextPlace(at(270), 1, -15)).toBe(180);
+  // Nowhere left to go: it stays.
+  expect(nextPlace(at(435), 1, 15)).toBe(435);
+  expect(nextPlace(at(0), 1, -15)).toBe(0);
+});
+
+describe("the sentences", () => {
+  it("say what the first picture shows", () => {
+    // As written in index.html, for a page without scripts.
+    expect(hourSays(1, 90)).toBe(
+      "In one piece, the hour leaves two stretches of 3 h 30 min. Four sessions of 1 h 30 min still fit.",
+    );
+    expect(hourSays(4, 90)).toBe(
+      "Four pieces of 15 minutes leave five stretches of 1 h 24 min. Not one session of 1 h 30 min fits, though seven hours are still free.",
+    );
+  });
+
+  it("say what the second one shows, before and after a move", () => {
+    expect(daySays(SAMPLE, 90)).toBe(
+      "One session of 1 h 30 min fits. The longest free stretch is 2 h.",
+    );
+    expect(moveSays(SAMPLE, bestMove(SAMPLE, 90), 90)).toBe(
+      "Stand-up moves from 10:00 to 9:45, and two sessions of 1 h 30 min fit. Nothing got shorter.",
+    );
+    expect(moveSays(SAMPLE, undefined, 90)).toBe(
+      "No single move makes room for another session of 1 h 30 min.",
+    );
   });
 });
 
