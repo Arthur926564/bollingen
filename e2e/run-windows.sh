@@ -21,8 +21,7 @@ version=$(reg.exe query "$webview" //v pv | sed -n 's/.*REG_SZ *\([0-9.]*\).*/\1
 [[ -n "$version" ]] || { echo "no WebView2 on this machine" >&2; exit 1; }
 curl -fsSL --retry 3 -o "$tmp/driver.zip" \
   "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip"
-mkdir "$tmp/driver"
-unzip -q "$tmp/driver.zip" msedgedriver.exe -d "$tmp/driver"
+powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$E2E_TMP\\driver.zip' -DestinationPath '$E2E_TMP\\driver'"
 EDGE_DRIVER=$(cygpath -w "$tmp/driver/msedgedriver.exe")
 export EDGE_DRIVER
 "$EDGE_DRIVER" --version
