@@ -12,6 +12,8 @@ blocking and no start at login yet: nothing here may promise them.
 
 **Description**
 
+> Needs Microsoft Edge WebView2, which is free and already on most Windows computers.
+>
 > Some work needs an hour or two without interruption: writing, studying, designing, solving something
 > hard. Bollingen helps you find that time, protect it, and see how much of it you really had.
 >
@@ -19,7 +21,7 @@ blocking and no start at login yet: nothing here may promise them.
 > your calendar from a file. When the day changes, plan the rest again from now.
 >
 > Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
-> press D: it is counted, and you carry on. A small window can show the minutes left.
+> press D, or Ctrl+Alt+D from another app: it is counted, and you carry on. A small window can show the minutes left.
 >
 > Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
 >
@@ -30,7 +32,7 @@ blocking and no start at login yet: nothing here may promise them.
 > Bollingen is not a Pomodoro timer. A session lasts as long as the work needs, and only three things ever
 > notify you: the end of a session, the end of your day and your weekly review.
 >
-> Every screen but Settings has a small "Why?" that says what research found about the practice, and what it
+> Most screens have a small "Why?" that says what research found about the practice, and what it
 > doesn't show.
 >
 > Your notes stay on your computer: no account, no tracking, no network requests. Uninstalling the app deletes
@@ -46,7 +48,7 @@ blocking and no start at login yet: nothing here may promise them.
 - Plan the day in blocks on a timeline
 - Import a calendar from an .ics file
 - Sessions as long as the work needs
-- Count an urge with one key instead of following it
+- Count an urge with a keypress instead of following it
 - A small window with the minutes left
 - A shutdown checklist for the end of the day
 - A weekly review and a target of deep hours
@@ -79,13 +81,15 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 - **Why `runFullTrust`:** "Bollingen is a desktop app written in Rust with Tauri. It needs full trust to run as an ordinary
   desktop program: a tray icon, keyboard shortcuts that work from other apps, a small always-on-top timer, and
   a local SQLite database."
-- **Publishing:** choose "Don't publish this submission until I select Publish now".
+- **Audience:** Private audience, with a group holding the email addresses of the testers' personal Microsoft accounts. It
+  can become public later; a public app can't become private.
 
 ## Steps
 
 1. The release is out and its version is not 0.1.0.
 2. Actions → Previews → Run workflow, on `main`. From the run, download `windows-store-package` and unzip it.
 3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
-4. Fill in the fields above and submit. Microsoft reviews it.
-5. Once approved, publish. Then install it from the Store on the computer that refused the installer, with the
-   checklist in [cross-platform-plan.md](cross-platform-plan.md).
+4. Fill in the fields above, with the private audience, and submit. Microsoft reviews it.
+5. Once approved, install it with the testers' link on the computer that refused the installer, signed in with one of
+   those accounts. Follow the checklist in [cross-platform-plan.md](cross-platform-plan.md).
+6. When that went well: a new submission with the audience set to Public.
