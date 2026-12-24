@@ -90,5 +90,6 @@ class Watcher(dbus.service.Object):
 
 
 Watcher()
+snapshot()  # The first OUT.json says the name is ours.
 GLib.timeout_add(250, snapshot)
 GLib.MainLoop().run()

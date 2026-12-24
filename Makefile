@@ -39,12 +39,13 @@ fmt:
 build:
 	$(D) npx tauri build --no-bundle $(DEV_CONFIG)
 	cargo build --release --quiet -p bollingen-blockd
+	cargo build --release --quiet -p bollingen-core --example bollingen-seed
 
 dev:
 	$(D) npx tauri dev $(DEV_CONFIG)
 
 e2e: build
-	$(D) e2e/run.sh
+	$(D) e2e/all.sh
 
 devroot:
 	scripts/devroot-setup.sh

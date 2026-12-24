@@ -1,22 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { at, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-
-/** Today at hh:mm local time, as epoch ms (the app's day starts at 04:00). */
-function todayAt(h) {
-  const d = new Date();
-  if (d.getHours() < 4) d.setDate(d.getDate() - 1);
-  d.setHours(h, 0, 0, 0);
-  return d;
-}
 
 const pad = (n) => String(n).padStart(2, "0");
 
 /** A weekly, open-ended lecture from tomorrow, in floating (local) time. */
 function timetable(name, hour) {
-  const d = todayAt(10);
-  d.setDate(d.getDate() + 1);
+  const d = new Date(at(1, 10));
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const path = join(process.env.E2E_TMP, `${name}.ics`);
   writeFileSync(
@@ -60,7 +52,7 @@ const lecture = (app) =>
 test("a timetable imported from a file fills the plan, and an update moves it", async () => {
   const app = await launch({
     dataDir: freshDataDir(),
-    env: { BOLLINGEN_FAKE_NOW: String(todayAt(10).getTime()) },
+    env: startingAt(at(0, 10)),
   });
   try {
     await app.goTo("settings");

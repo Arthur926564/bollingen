@@ -41,4 +41,5 @@ class Daemon(dbus.service.Object):
 
 
 Daemon()
+open(OUT, "a").close()  # The file says the name is ours.
 GLib.MainLoop().run()

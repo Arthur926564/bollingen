@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
+import { DAY, appToday, now, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, runCli, trayHost, waitFor, xkey } from "./harness.mjs";
-import { appToday, seedSessions } from "./seed.mjs";
+import { seedSessions } from "./seed.mjs";
 
 const count = (app) => app.text("[data-testid=distraction-count]").then(Number);
 
 test("a full session: start, distractions, pause, end, log", async (t) => {
-  const tray = trayHost();
+  const tray = await trayHost();
   t.after(() => tray.stop());
-  await sleep(500);
   const dataDir = freshDataDir();
   const app = await launch({ dataDir });
   try {
@@ -154,7 +154,7 @@ test("a session interrupted by a crash comes back paused, without the lost time"
   }
 
   // Three hours later.
-  app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(Date.now() + 3 * 3600_000) } });
+  app = await launch({ dataDir, env: startingAt(now() + 3 * 3600_000) });
   try {
     await app.waitForText("Paused");
     await app.waitForText("the computer slept");
@@ -200,7 +200,6 @@ test("the start form shows how long sessions planned there really ran", async ()
   let app = await launch({ dataDir });
   await app.quit();
 
-  const DAY = 86_400_000;
   const day = appToday() - DAY;
   seedSessions(dataDir, [
     ...Array.from({ length: 6 }, () => ({ day, minutes: 68, planned: 90 })),

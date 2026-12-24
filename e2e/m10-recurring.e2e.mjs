@@ -1,13 +1,6 @@
 import { test } from "node:test";
+import { at, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-
-/** Today at hh:mm local time, as epoch ms. */
-function todayAt(h, m = 0) {
-  const d = new Date();
-  if (d.getHours() < 4) d.setDate(d.getDate() - 1); // The app's day starts at 04:00.
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
-}
 
 const blocks = (app) =>
   app.execute(`return [...document.querySelectorAll('[data-block]')].map(b => ({
@@ -48,7 +41,7 @@ const only = async (app, title) => {
 
 test("a weekly commitment repeats, follows edits, and stops", async () => {
   const dataDir = freshDataDir();
-  const app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(todayAt(10)) } });
+  const app = await launch({ dataDir, env: startingAt(at(0, 10)) });
   try {
     await app.goTo("plan");
     await app.waitForText("No blocks yet");

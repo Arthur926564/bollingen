@@ -13,6 +13,9 @@ for _ in $(seq 100); do [[ -s "$tmp/display" ]] && break; sleep 0.1; done
 
 mkdir -p "$tmp"/{runtime,data,config,cache}
 chmod 700 "$tmp/runtime"
+# The same day, hour and place everywhere: a Wednesday, 10:00 in Paris (e2e/clock.mjs).
+export TZ=Europe/Paris BOLLINGEN_FAKE_NOW=1796202000000
+
 files=("$@")
 [[ ${#files[@]} -gt 0 ]] || files=(e2e/*.e2e.mjs)
 
