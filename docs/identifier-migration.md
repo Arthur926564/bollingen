@@ -20,7 +20,8 @@ data there yet, so name it `bollingen.db` before the first release on them, and 
 
 ## Rules
 
-1. **Copy, never move.** Once the copy is made, the app never opens or changes the old data again. It
+1. **Copy, never move.** Once the copy is made, the app never changes the old data and never uses it
+   as its database again. It only looks there, read-only, for rows newer than the copy. The old folder
    is the backup, and an older version still opens it.
 2. **One rename decides.** Until `bollingen.db` exists under that name in the new folder, nothing
    has happened, and the next start tries again.
@@ -67,15 +68,19 @@ one, or before the `Builder`, with both names taken by our own code.
    thing kept there, the theme for the first paint, is written again from the settings.
 7. Make the old folder 0700: old versions left it readable by other accounts. If that fails, log it
    and go on.
-8. Flush the copy and the folder to disk, rename the copy to `bollingen.db`, flush the folder again.
+8. If "Start at login" is on, write its entry again for this program: it may name an old AppImage,
+   which would start the old version on the old data at the next login. If that fails, log it and go
+   on. It comes before the rename because step 1 skips everything after it, and it does no harm if
+   the rename then fails.
+9. Flush the copy and the folder to disk, rename the copy to `bollingen.db`, flush the folder again.
    From here rule 3's second half holds, even if that last flush fails.
-9. Open `bollingen.db`. Schema migrations run now, on the copy, with their usual backup.
-10. If "Start at login" is on, write its entry again for this program: it may name an old AppImage,
-    which would start the old version on the old data at the next login.
+10. Open `bollingen.db`. Schema migrations run now, on the copy, with their usual backup.
 
 **This release adds no schema migration.** While the app has to go on with the old database (a copy
 that failed, no session bus), it opens it as today, which would migrate it, and older versions refuse
-a newer database.
+a newer database. Someone who skipped a release still gets that release's migrations on the old
+database in that case; the backup made before them is what their older version can open. The release
+notes must say so.
 
 `BOLLINGEN_DATA_DIR` names a folder outright, so it skips all of this. There the app opens
 `bollingen.db`, or `deepwork.db` if only that one exists.
