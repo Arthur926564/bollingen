@@ -1,4 +1,5 @@
-# Proposes updates every week, in one pull request per kind. A new version waits a week first:
+# Proposes updates every week, in one pull request per kind (a major
+# version of a crate or npm package comes alone). A new version waits a week first:
 # most hijacked releases are found within days. Security fixes don't wait, once "Dependabot
 # security updates" is on in the repo's settings.
 # Held back until we move them by hand (D9): Tauri, whose Rust and npm halves must match and

@@ -57,4 +57,4 @@ session immediately), Q11 (blocking stays on while paused).
   repeat the shutdown reminder once.
 - Tauri is held at 2.12: 2.13 needs a newer Rust than the one pinned in `rust-toolchain.toml` (D9).
 - CI needs a Mac runner, and GitHub sometimes has none free: "Re-run failed jobs" (D46).
-- Not tried: GNOME, KDE and Sway.
+- Not tried: GNOME, KDE and Sway, and the NVIDIA workaround on such a card (D30).
