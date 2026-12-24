@@ -135,8 +135,10 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 
 ## You need to do
 
-1. Publish the v0.1.0 draft (Releases), then check the README's Install link from a
-   private window: it points at `releases/latest`, which is empty until then.
+1. On GitHub, Settings → Advanced Security: turn on Dependabot alerts and security updates.
+   Without them a security fix waits a week like any other update.
+2. Optional, Settings → General → Releases: turn on immutable releases, so that re-running a
+   tag's workflow can't replace files people have downloaded.
 
 ## Open questions
 

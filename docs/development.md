@@ -48,8 +48,9 @@ xorg-x11-server-Xvfb dbus-daemon python3-dbus python3-gobject`.
 
 ### Dependencies
 
-- `make audit`, and CI, refuse a dependency with a known flaw, a licence we can't ship or an
-  unknown origin. Exceptions are in `deny.toml`, each with its reason.
+- `make audit`, and CI, refuse a dependency with a known flaw or, for the Rust ones, a
+  licence we can't ship or an unknown origin. Exceptions are in `deny.toml`, each with its
+  reason.
 - Dependabot proposes updates weekly. Actions in `.github/workflows` are pinned by commit, with
   the tag in a comment (`make check` insists): a tag can be moved, a commit can't.
 
