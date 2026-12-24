@@ -48,6 +48,10 @@ helper_enable: { args: Record<symbol, never>, result: null, }, blocklist_list: {
  */
 data_import_json: { args: { content: string, }, result: Imported, }, plan_load: { args: { date?: string | null, revision?: number | null, }, result: DayPlan, }, plan_save: { args: { date: string, blocks: Array<Draft>, }, result: null, }, plan_replan: { args: Record<symbol, never>, result: number, }, plan_start_block: { args: { blockId: string, }, result: OpenSession, }, plan_add_block: { args: { date: string, block: Draft, }, result: null, }, plan_remove_block: { args: { date: string, blockId: string, }, result: null, }, 
 /**
+ * Undo `plan_remove_block`, or a delete saved with `plan_save`.
+ */
+plan_restore_block: { args: { date: string, blockId: string, }, result: null, }, 
+/**
  * Imported timetables (D29).
  */
 calendar_list: { args: Record<symbol, never>, result: Array<Calendar>, }, 

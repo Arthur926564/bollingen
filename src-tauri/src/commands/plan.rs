@@ -88,6 +88,20 @@ pub fn plan_remove_block(
     Ok(())
 }
 
+/// Undo `plan_remove_block`, or a delete saved with `plan_save`.
+#[tauri::command]
+pub fn plan_restore_block(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    block_id: String,
+) -> CommandResult<()> {
+    state.write(&app, &[Topic::Plan], |db| {
+        planner::restore_block(db, &date, &block_id, now_ms(), &tz())
+    })?;
+    Ok(())
+}
+
 /// Imported timetables (D29).
 #[tauri::command]
 pub fn calendar_list(state: State<'_, AppState>) -> CommandResult<Vec<calendar::Calendar>> {
