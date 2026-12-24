@@ -34,7 +34,7 @@ test("start at login writes and removes the autostart entry", async () => {
 });
 
 test("a login start stays in the tray until opened", async (t) => {
-  const tray = trayHost();
+  const tray = await trayHost();
   t.after(() => tray.stop());
   const dataDir = freshDataDir();
   const app = await launch({ dataDir, args: ["--background"] });

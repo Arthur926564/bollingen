@@ -1,6 +1,8 @@
 // Minimal W3C WebDriver client driving the real app through tauri-driver.
 import { execFileSync, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -11,11 +13,15 @@ import {
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { now, startingAt } from "./clock.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 /** `BOLLINGEN_BINARY` tests another build, e.g. the one inside the Arch package. */
 export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, "target/release/bollingen");
-const DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
+const DEVROOT_DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
+/** `make devroot` installs one; otherwise the one on PATH. */
+const DRIVER =
+  process.env.TAURI_DRIVER ?? (existsSync(DEVROOT_DRIVER) ? DEVROOT_DRIVER : "tauri-driver");
 const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
 const AXE = () => readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
@@ -42,14 +48,17 @@ export const runCli = (dataDir, ...args) =>
     stdio: "ignore",
   });
 
-/** PID of the app instance using `dataDir` (found through /proc, like `pgrep`). */
-export function appPid(dataDir) {
+/** PID of the app instance using `dataDir`, or of any of this run's when null (from /proc). */
+export function appPid(dataDir, binary = BINARY) {
+  const [name, value] = dataDir
+    ? ["BOLLINGEN_DATA_DIR", dataDir]
+    : ["E2E_TMP", process.env.E2E_TMP];
   for (const entry of readdirSync("/proc")) {
     if (!/^\d+$/.test(entry)) continue;
     try {
       const environ = readFileSync(`/proc/${entry}/environ`, "latin1").split("\0");
       const exe = readlinkSync(`/proc/${entry}/exe`);
-      if (exe === BINARY && environ.includes(`BOLLINGEN_DATA_DIR=${dataDir}`)) return Number(entry);
+      if (exe === binary && environ.includes(`${name}=${value}`)) return Number(entry);
     } catch {
       // Process gone or not ours.
     }
@@ -62,11 +71,13 @@ export const xkey = (...keys) =>
   execFileSync("python3", ["-I", join(root, "e2e/xkey.py"), ...keys], { timeout: 5_000 });
 
 /** Start a notification daemon on the test bus; `read()` returns what was shown. */
-export function notificationHost() {
-  const out = join(process.env.E2E_TMP, `notify-${Date.now()}.jsonl`);
+export async function notificationHost() {
+  const out = join(process.env.E2E_TMP, `notify-${randomUUID()}.jsonl`);
   const proc = spawn("python3", ["-I", join(root, "e2e/notifications.py"), out], {
     stdio: "inherit",
   });
+  // It writes the file once it owns its name on the bus.
+  await waitFor(() => existsSync(out), "a fake daemon");
   return {
     read: () => {
       try {
@@ -84,11 +95,13 @@ export function notificationHost() {
 }
 
 /** Start a tray host on the test bus; `read()` returns the registered items. */
-export function trayHost() {
-  const out = join(process.env.E2E_TMP, `tray-${Date.now()}.json`);
+export async function trayHost() {
+  const out = join(process.env.E2E_TMP, `tray-${randomUUID()}.json`);
   const proc = spawn("python3", ["-I", join(root, "e2e/tray_watcher.py"), out], {
     stdio: "inherit",
   });
+  // It writes the file once it owns its name on the bus.
+  await waitFor(() => existsSync(out), "a fake daemon");
   return {
     read: () => {
       try {
@@ -124,6 +137,33 @@ export async function waitFor(probe, what = "condition", timeout = 10_000) {
   }
 }
 
+/** tauri-driver, answering. Another process can take a port between finding and using it. */
+async function startDriver(env) {
+  for (let attempt = 1; ; attempt++) {
+    const [port, nativePort] = [await freePort(), await freePort()];
+    const ports = ["--port", port, "--native-port", nativePort].map(String);
+    const driver = spawn(DRIVER, [...ports, "--native-driver", "/usr/bin/WebKitWebDriver"], {
+      env,
+      stdio: "ignore",
+    });
+    let failed;
+    driver.on("error", (e) => (failed = e));
+    const answers = () =>
+      fetch(`http://127.0.0.1:${port}/status`, { signal: AbortSignal.timeout(2_000) }).then(
+        (r) => r.ok,
+      );
+    try {
+      await waitFor(() => failed || driver.exitCode !== null || answers(), "tauri-driver");
+      if (failed) throw new Error(`cannot run ${DRIVER}: ${failed.message}`);
+      if (driver.exitCode === null) return { driver, port };
+      if (attempt === 3) throw new Error(`tauri-driver exited with ${driver.exitCode}`);
+    } catch (error) {
+      driver.kill();
+      throw error;
+    }
+  }
+}
+
 /** `dataDir: null` lets the app use its platform data folder (under the test's XDG dirs). */
 export async function launch({
   dataDir = freshDataDir(),
@@ -131,26 +171,12 @@ export async function launch({
   binary = BINARY,
   args = [],
 } = {}) {
-  const [port, nativePort] = [await freePort(), await freePort()];
-  const driver = spawn(
-    DRIVER,
-    [
-      "--port",
-      port,
-      "--native-port",
-      nativePort,
-      "--native-driver",
-      "/usr/bin/WebKitWebDriver",
-    ].map(String),
-    {
-      env: {
-        ...process.env,
-        ...(dataDir === null ? {} : { BOLLINGEN_DATA_DIR: dataDir }),
-        ...env,
-      },
-      stdio: "ignore",
-    },
-  );
+  const { driver, port } = await startDriver({
+    ...process.env,
+    ...(dataDir === null ? {} : { BOLLINGEN_DATA_DIR: dataDir }),
+    ...startingAt(now()),
+    ...env,
+  });
   const base = `http://127.0.0.1:${port}`;
 
   async function call(method, path, body) {
@@ -165,9 +191,20 @@ export async function launch({
     return value;
   }
 
-  await waitFor(() => call("GET", "/status"), "tauri-driver");
+  /** End the driver, and the app if that didn't: the next launch must meet neither. */
+  const stop = async () => {
+    driver.kill();
+    await waitFor(() => driver.exitCode !== null || driver.signalCode !== null, "driver gone");
+    await waitFor(() => !appPid(dataDir, binary), "the app gone", 5_000).catch(() => {
+      const pid = appPid(dataDir, binary);
+      if (pid) process.kill(pid, "SIGKILL");
+    });
+  };
   const { sessionId } = await call("POST", "/session", {
     capabilities: { alwaysMatch: { "tauri:options": { application: binary, args } } },
+  }).catch(async (error) => {
+    await stop(); // Left running, it would keep the whole run from ending.
+    throw error;
   });
   const s = `/session/${sessionId}`;
   const execute = (script, ...args) => call("POST", `${s}/execute/sync`, { script, args });
@@ -234,9 +271,18 @@ export async function launch({
       throw new Error(`no window labelled ${label} among ${handles.length}`);
     },
     find,
-    text: (css = "body") => execute("return document.querySelector(arguments[0])?.innerText", css),
+    /** What an element shows. Trimmed: older WebKits end it with a line break. */
+    text: (css = "body") =>
+      execute("return document.querySelector(arguments[0])?.innerText.trim()", css),
     waitForText: (text, css = "body") =>
-      waitFor(async () => (await app.text(css))?.includes(text), `text "${text}" in ${css}`),
+      waitFor(async () => (await app.text(css))?.includes(text), `text "${text}" in ${css}`).catch(
+        async (error) => {
+          const shown = await app.text(css).catch(() => "a page that no longer answers");
+          throw new Error(`${error.message}; it shows:\n${shown?.slice(0, 1500)}`, {
+            cause: error,
+          });
+        },
+      ),
     click: async (css) => call("POST", `${s}/element/${await find(css)}/click`, {}),
     /** Click the first button whose visible text contains `label`. */
     clickButton: (label) =>
@@ -276,6 +322,12 @@ export async function launch({
       );
     },
     press: async (...names) => {
+      // A page is drawn a moment before it listens for keys (React runs effects after painting):
+      // quicker than anyone can press, not quicker than a test on a busy machine.
+      await call("POST", `${s}/execute/async`, {
+        script: "const done = arguments[0]; setTimeout(() => setTimeout(done, 20), 0);",
+        args: [],
+      });
       const keys = names.map((k) => KEYS[k] ?? k);
       const actions = [
         ...keys.map((value) => ({ type: "keyDown", value })),
@@ -353,11 +405,16 @@ export async function launch({
       }),
     quit: async () => {
       await call("DELETE", s).catch(() => {});
-      driver.kill();
-      await sleep(500);
+      await stop();
     },
   };
 
-  await waitFor(() => execute("return document.querySelector('#root > *') !== null"), "app shell");
+  await waitFor(
+    () => execute("return document.querySelector('#root > *') !== null"),
+    "app shell",
+  ).catch(async (error) => {
+    await stop();
+    throw error;
+  });
   return app;
 }

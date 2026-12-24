@@ -1,3 +1,4 @@
+import { Checkbox } from "../components/Checkbox";
 import { LinkButton } from "../components/LinkButton";
 import type { ItemText } from "../bindings/ItemText";
 import type { ShutdownState } from "../bindings/ShutdownState";
@@ -65,11 +66,10 @@ export function ShutdownView({
               return (
                 <li key={item.id}>
                   <label className="hover:bg-wash/60 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 transition-colors duration-150">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="accent-deep size-4"
                       checked={checked}
-                      onChange={(e) => run(api.shutdownCheck(item.id, e.target.checked))}
+                      onChange={(next) => run(api.shutdownCheck(item.id, next))}
                     />
                     <span
                       className={`decoration-muted transition-colors duration-200 ${checked ? "text-muted line-through" : ""}`}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Checkbox } from "../components/Checkbox";
 import { LinkButton } from "../components/LinkButton";
 import type { Settings } from "../bindings/Settings";
 import { DataSection } from "../components/DataSection";
@@ -159,12 +160,11 @@ function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }
       <fieldset className="grid gap-3">
         <legend className="mb-3 font-semibold">During a session</legend>
         <label className="flex items-start gap-3">
-          <input
-            type="checkbox"
+          <Checkbox
             name="miniWindow"
             className="accent-deep mt-1 size-4"
             checked={draft.miniWindow}
-            onChange={(e) => set({ miniWindow: e.target.checked })}
+            onChange={(next) => set({ miniWindow: next })}
           />
           <span>
             Show the mini window when you switch away
@@ -291,13 +291,12 @@ function StartAtLogin({ help }: { help?: DesktopHelp }) {
     <fieldset className="mb-10 grid max-w-md gap-3">
       <legend className="mb-3 font-semibold">Start at login</legend>
       <label className="flex items-start gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           name="autostart"
           className="accent-deep mt-1 size-4"
           checked={enabled}
           disabled={!autostart.data}
-          onChange={(e) => run(api.setAutostart(e.target.checked).then(autostart.reload))}
+          onChange={(next) => run(api.setAutostart(next).then(autostart.reload))}
         />
         <span>
           Open Bollingen when you log in

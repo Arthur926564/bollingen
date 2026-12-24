@@ -1,18 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { at, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-
-/** Today at hh:mm local time, as epoch ms. */
-function todayAt(h, m = 0) {
-  const d = new Date();
-  if (d.getHours() < 4) d.setDate(d.getDate() - 1); // The app's day starts at 04:00.
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
-}
 
 const blocks = (app) =>
   app.execute(`return [...document.querySelectorAll('[data-block]')].map(b => ({
-    kind: b.dataset.kind, text: b.innerText.replace(/\\n/g, ' '), selected: b.getAttribute('aria-current') === 'true',
+    kind: b.dataset.kind, text: b.innerText.trim().replace(/\\n/g, ' '), selected: b.getAttribute('aria-current') === 'true',
     locked: 'locked' in b.dataset }))`);
 
 /** Viewport point at minute `min` on the timeline. */
@@ -25,7 +18,7 @@ const pointAt = (app, min) =>
 
 test("plan a day, re-plan from now, start a session from a deep block", async () => {
   const dataDir = freshDataDir();
-  let app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(todayAt(10)) } });
+  let app = await launch({ dataDir, env: startingAt(at(0, 10)) });
   try {
     await app.goTo("plan");
     await app.waitForText("today", "[data-testid=plan-date]");
@@ -95,7 +88,7 @@ test("plan a day, re-plan from now, start a session from a deep block", async ()
   }
 
   // 10:30: the morning went off plan.
-  app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(todayAt(10, 30)) } });
+  app = await launch({ dataDir, env: startingAt(at(0, 10, 30)) });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-plan from now");

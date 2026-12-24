@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Checkbox } from "../components/Checkbox";
 import { LinkButton } from "../components/LinkButton";
 import type { BlockEntry } from "../bindings/BlockEntry";
 import type { EntryKind } from "../bindings/EntryKind";
@@ -281,12 +282,11 @@ function EntryList({
         <ul className="divide-rule border-rule divide-y border-y" data-testid={`list-${kind}`}>
           {entries.map((x) => (
             <li key={x.id} className="flex items-center gap-3 py-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="accent-deep size-4"
                 aria-label={`Block ${x.value}`}
                 checked={x.enabled}
-                onChange={(e) => run(api.setBlockEntryEnabled(x.id, e.target.checked))}
+                onChange={(next) => run(api.setBlockEntryEnabled(x.id, next))}
               />
               <span className={`flex-1 ${x.enabled ? "" : "text-muted line-through"}`}>
                 {x.value}
@@ -347,12 +347,11 @@ function ScheduleEditor({
         </p>
       </div>
       <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
+        <Checkbox
           name="scheduleEnabled"
           className="accent-deep size-4"
           checked={draft.enabled}
-          onChange={(e) => set({ enabled: e.target.checked })}
+          onChange={(next) => set({ enabled: next })}
         />
         Use scheduled internet blocks
       </label>

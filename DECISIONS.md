@@ -813,6 +813,34 @@ built, is `docs/review/phase-4-plan.md`. Owner answers: keep drafts (Q7), an 8 s
   908). Words in other alphabets are drawn with a system font.
 - **Component tests** drive a flow in each view against one fake backend (`src/test/`).
 
+## D44 — Tests and tooling: every pull request runs the app (2026-12-24)
+
+Phase 5 of `docs/review/a-plus-plan.md`. The owner asked to work on alone, so Q4 follows the
+plan's recommendation.
+
+- **e2e on every pull request** (Q4), on Ubuntu, not nightly: a broken flow shows before the
+  merge. Locally and in CI the suite runs as groups side by side (`e2e/all.sh`), each `run.sh`
+  with its own X server, D-Bus session and folders.
+- **One fixed clock.** Tests and app live on Wednesday 2 December 2026 from 10:00, Paris time,
+  and it advances. Before, a run at 23:50, on a Friday or in another zone could differ. The
+  price: a bug tied to today's date shows in the core's tests, which cover weeks, months and
+  time changes, or not at all.
+- **Test rows go through `repo::insert`** (`crates/core/examples/bollingen-seed.rs`), so a
+  renamed column or a value the app would never write fails there.
+- **Rust is pinned** (`rust-toolchain.toml`), and is the minimum version too: we only ever test
+  one. A new Rust arrives in its own commit instead of breaking CI on some morning.
+- **Coverage has a floor**, `coverage.json`, checked by CI: 95.5% of the core and helper, 72.5%
+  of `src/`, whose remaining screens the e2e tests drive uncounted. A floor, not a target.
+- **A second launch hands over first** (`src-tauri/src/handover.rs`). `bollingen --toggle` used to
+  start GTK and an X11 thread before finding the running app, then crashed while exiting in 3 of
+  3,908 launches; the action had already been handed over. Now it asks over D-Bus before starting
+  anything: 0 of 5,928. It speaks the single-instance plugin's own protocol; if a later version
+  changes that, nobody answers and the plugin takes over as before.
+- **Checkboxes go by the click** (`src/components/Checkbox.tsx`; eslint refuses a plain one). Running
+  the suite on Ubuntu lost a tick now and then: when the backend's answer to one tick arrived while
+  the next was being handled, React redrew the box in between, saw no change and never called
+  `onChange`. In 5 of 7 stress runs a tick vanished, unsaved; since, none in 5,700 pairs.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

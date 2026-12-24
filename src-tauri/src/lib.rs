@@ -6,6 +6,7 @@ mod desktop;
 mod env;
 mod events;
 mod export;
+mod handover;
 mod hotkeys;
 #[cfg(test)]
 mod layout_tests;
@@ -36,11 +37,16 @@ fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 pub fn run() {
+    let context = tauri::generate_context!();
+    let args: Vec<String> = std::env::args().collect();
+    if handover::to_running_app(&context.config().identifier, &args) {
+        return;
+    }
     let desktop = desktop::Desktop::current();
     desktop::apply_rendering_workaround(desktop);
     log::log_panics();
     tauri::Builder::default()
-        // Must be first: a second launch hands its arguments to the running app and exits.
+        // Must be first: a second launch `handover` missed hands its arguments over and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             // A login start while the app already runs (an autostart entry next to a
             // compositor's exec) leaves it as it is.
@@ -68,7 +74,6 @@ pub fn run() {
                 crate::log::error(&format!("tray unavailable: {e}"));
             }
             ticker::spawn(app.handle().clone());
-            let args: Vec<String> = std::env::args().collect();
             // The window starts hidden (tauri.conf.json) so a login start never flashes.
             if let Some(main) = app.get_webview_window("main") {
                 if !args.iter().any(|a| a == autostart::BACKGROUND_FLAG) {
@@ -127,7 +132,7 @@ pub fn run() {
             }
         })
         .invoke_handler(commands::handlers!())
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building Bollingen")
         .run(|app, event| match event {
             // Never leave sites blocked behind us (the helper's lease is the backstop).

@@ -288,3 +288,31 @@ fn a_clear_that_fails_is_retried_until_it_works() {
     assert!(!hosts(&config).contains("a.com"));
     assert!(!d.handle(Request::Status).active);
 }
+
+/// What systemd runs after the helper stops, however it stopped (`ExecStopPost`).
+#[test]
+fn the_clear_flag_restores_the_file_and_exits() {
+    let (_dir, config) = setup();
+    let daemon = Daemon::new(config.clone()).unwrap();
+    let applied = daemon.handle(Request::Apply {
+        domains: vec!["reddit.com".into()],
+        lease_secs: 60,
+    });
+    assert!(applied.ok && hosts(&config).contains(BEGIN));
+
+    let clear = || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_bollingen-blockd"))
+            .arg("--hosts")
+            .arg(&config.hosts)
+            .arg("--journal")
+            .arg(config.journal.as_ref().unwrap())
+            .arg("--clear")
+            .status()
+            .unwrap()
+    };
+    assert!(clear().success());
+    assert_eq!(hosts(&config), ORIGINAL);
+    // Nothing left to clear: still fine, and the file is as it was.
+    assert!(clear().success());
+    assert_eq!(hosts(&config), ORIGINAL);
+}

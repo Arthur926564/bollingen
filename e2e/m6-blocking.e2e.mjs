@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
+import { startingAt } from "./clock.mjs";
 import { appPid, freshDataDir, launch, waitFor } from "./harness.mjs";
 
 const tmp = process.env.E2E_TMP;
@@ -47,7 +48,7 @@ test("blocklist follows the session and the schedule (dry run)", async (t) => {
   // A Monday at 10:00 local time, inside the default schedule and outside its windows.
   const monday = new Date(2026, 10, 30, 10, 0).getTime();
   const app = await launch({
-    env: { BOLLINGEN_BLOCKER: `dry-run:${log}`, BOLLINGEN_FAKE_NOW: String(monday) },
+    env: { BOLLINGEN_BLOCKER: `dry-run:${log}`, ...startingAt(monday) },
   });
   try {
     await waitFor(() => readLog(log).some((l) => l.op === "clear"), "startup clean-up");

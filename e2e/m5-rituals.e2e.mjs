@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "node:test";
+import { DAY, appToday, at, iso, monday, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, notificationHost, waitFor } from "./harness.mjs";
-import { appToday, monday, seedDistractions, seedPlan, seedSessions } from "./seed.mjs";
-
-const DAY = 86_400_000;
-/** Local time on the app's day `offset` days from today. */
-function at(offset, h, m = 0) {
-  const d = new Date(appToday() + offset * DAY);
-  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m).getTime();
-}
-const fake = (ms) => ({ BOLLINGEN_FAKE_NOW: String(ms) });
+import { seedDistractions, seedPlan, seedSessions } from "./seed.mjs";
 
 test("shutdown ritual: edit, review tomorrow, complete, calm until morning", async (t) => {
-  const notes = notificationHost();
+  const notes = await notificationHost();
   t.after(() => notes.stop());
-  await sleep(400);
   const dataDir = freshDataDir();
-  let app = await launch({ dataDir, env: fake(at(0, 18)) });
+  let app = await launch({ dataDir });
+  await app.quit();
+  // A session of today's that ended with a next step is listed as left open.
+  seedSessions(dataDir, [
+    { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
+  ]);
+  app = await launch({ dataDir, env: startingAt(at(0, 18)) });
   try {
     // 18:00 is past the default 17:30 reminder.
     await waitFor(
@@ -25,11 +23,6 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
       "shutdown reminder",
     );
 
-    // A session of today's that ended with a next step is listed as left open (shown once
-    // the checklist's save reloads the state).
-    seedSessions(dataDir, [
-      { day: appToday(), minutes: 50, intention: "Thesis: methods", nextStep: "the sampling" },
-    ]);
     await app.goTo("shutdown");
     await app.waitForText("Check email and messages one last time");
     await app.clickButton("Edit checklist");
@@ -69,11 +62,10 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
   }
 
   // Later that night: still calm. The shutdown reminder is not repeated after the shutdown.
-  // (Only that one: on a Friday, the review day, a restart may repeat the review reminder.)
   const shutdownReminders = () =>
     notes.read().filter((n) => n.summary === "Time to shut down").length;
   const before = shutdownReminders();
-  app = await launch({ dataDir, env: fake(at(0, 23)) });
+  app = await launch({ dataDir, env: startingAt(at(0, 23)) });
   try {
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
     await sleep(1500);
@@ -87,7 +79,7 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
   }
 
   // Next morning the app is back, the checklist fresh.
-  app = await launch({ dataDir, env: fake(at(1, 8)) });
+  app = await launch({ dataDir, env: startingAt(at(1, 8)) });
   try {
     await app.waitForText("Start a deep session", "h1");
     await app.goTo("shutdown");
@@ -98,9 +90,8 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
 });
 
 test("weekly review: numbers, best and worst, distractions, target, next week's blocks", async (t) => {
-  const notes = notificationHost();
+  const notes = await notificationHost();
   t.after(() => notes.stop());
-  await sleep(400);
   const dataDir = freshDataDir();
   let app = await launch({ dataDir });
   await app.quit();
@@ -120,7 +111,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     },
     { day: week + 2 * DAY, minutes: 90, quality: 4, intention: "Refactor parser" },
   ]);
-  seedPlan(dataDir, new Date(week).toISOString().slice(0, 10), [
+  seedPlan(dataDir, iso(week), [
     { blocks: [{ kind: "deep", title: "Proof of lemma 4", start: 540, end: 660 }] },
   ]);
   seedDistractions(dataDir, [
@@ -129,7 +120,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     { day: week + 2 * DAY, hour: 10 },
   ]);
 
-  app = await launch({ dataDir, env: fake(at(friday, 16)) });
+  app = await launch({ dataDir, env: startingAt(at(friday, 16)) });
   try {
     await waitFor(() => notes.read().some((n) => n.summary === "Weekly review"), "review reminder");
     await app.goTo("review");
@@ -163,7 +154,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.type("input[name=nextTarget]", "12");
     await app.clickButton("Next");
 
-    const nextMonday = new Date(week + 7 * DAY).toISOString().slice(0, 10);
+    const nextMonday = iso(week + 7 * DAY);
     const form = `form[aria-label^='Add a deep block'][aria-label$='${new Date(week + 7 * DAY).getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][new Date(week + 7 * DAY).getUTCMonth()]}']`;
     await app.type(`${form} input[aria-label=Focus]`, "Thesis: discussion");
     await app.execute(`document.querySelector("${form.replace(/"/g, '\\"')} button").click()`);
@@ -192,7 +183,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
   }
 
   const plan = "If it's 14:00 and chat pulls me in, then I'll close it and press D.";
-  app = await launch({ dataDir, env: fake(at(friday + 3, 10)) });
+  app = await launch({ dataDir, env: startingAt(at(friday + 3, 10)) });
   try {
     await app.waitForText(`This week's plan: ${plan}`, "[data-testid=context-plan]");
     await app.goTo("scoreboard");
@@ -202,7 +193,7 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
   }
 
   // The next review asks whether the plan happened.
-  app = await launch({ dataDir, env: fake(at(friday + 7, 16)) });
+  app = await launch({ dataDir, env: startingAt(at(friday + 7, 16)) });
   try {
     await app.goTo("review");
     await app.clickButton("Reflect");

@@ -97,7 +97,7 @@ test("with no tray on Wayland, closing keeps a session in reach and quits otherw
 });
 
 test("with a tray on Wayland, closing still hides to the tray", async (t) => {
-  const tray = trayHost();
+  const tray = await trayHost();
   t.after(() => tray.stop());
   const dataDir = freshDataDir();
   const app = await launch({ dataDir, env: GNOME });

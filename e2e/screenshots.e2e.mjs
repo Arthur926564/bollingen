@@ -3,10 +3,10 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { DAY, iso, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedDistractions, seedPlan, seedRows, seedSessions } from "./seed.mjs";
 
-const DAY = 86_400_000;
 // Thursday 3 December 2026, 10:20 local time: the plan and the review.
 const NOW = new Date(2026, 11, 3, 10, 20).getTime();
 // 11:02 the same day: a deep session started at 10:20 is 42 minutes in.
@@ -14,7 +14,6 @@ const SESSION_START = NOW;
 const LATER = new Date(2026, 11, 3, 11, 2).getTime();
 const TODAY = Date.UTC(2026, 11, 3);
 const MONDAY = TODAY - 3 * DAY;
-const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 const INTENTIONS = [
   "Thesis: related work, section 2.3",
@@ -87,23 +86,21 @@ test("README screenshots", async () => {
     },
   ]);
   seedRows(dataDir, {
-    goals: [
-      { statement: "Submit the thesis draft by 1 March", started_on: "2026-09-01", ended_on: null },
-    ],
+    goals: [{ statement: "Submit the thesis draft by 1 March", startedOn: "2026-09-01" }],
     week_targets: [
-      { week_start: iso(MONDAY - 11 * 7 * DAY), target_minutes: 600 },
-      { week_start: iso(MONDAY), target_minutes: 720 },
+      { weekStart: iso(MONDAY - 11 * 7 * DAY), targetMinutes: 600 },
+      { weekStart: iso(MONDAY), targetMinutes: 720 },
     ],
     blocklist: [
-      { kind: "site", value: "news.ycombinator.com", enabled: 1 },
-      { kind: "site", value: "reddit.com", enabled: 1 },
-      { kind: "site", value: "youtube.com", enabled: 1 },
-      { kind: "app", value: "discord", enabled: 1 },
-      { kind: "app", value: "telegram-desktop", enabled: 0 },
+      { kind: "site", value: "news.ycombinator.com" },
+      { kind: "site", value: "reddit.com" },
+      { kind: "site", value: "youtube.com" },
+      { kind: "app", value: "discord" },
+      { kind: "app", value: "telegram-desktop", enabled: false },
     ],
   });
 
-  app = await launch({ dataDir, env: { BOLLINGEN_FAKE_NOW: String(NOW) } });
+  app = await launch({ dataDir, env: startingAt(NOW) });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-planned at 10:00");
@@ -132,15 +129,12 @@ test("README screenshots", async () => {
         intention: "Thesis: results chapter",
         location: "Library, third floor",
         rules: "No email, phone in the bag",
-        planned_minutes: 80,
-        local_date: iso(TODAY),
-        started_at: SESSION_START,
+        plannedMinutes: 80,
+        localDate: iso(TODAY),
+        startedAt: SESSION_START,
         status: "running",
-        last_seen_at: LATER,
-        interrupted: 0,
-        accomplished: "",
-        distraction_notes: "",
-        plan_block_key: keyThesis,
+        lastSeenAt: LATER,
+        planBlockKey: keyThesis,
       },
     ],
   });
@@ -157,7 +151,7 @@ test("README screenshots", async () => {
   );
   app = await launch({
     dataDir,
-    env: { BOLLINGEN_FAKE_NOW: String(LATER), BOLLINGEN_BLOCKD_SOCKET: socket },
+    env: { ...startingAt(LATER), BOLLINGEN_BLOCKD_SOCKET: socket },
   });
   try {
     await app.waitForText("Thesis: results chapter", "[data-testid=intention]");

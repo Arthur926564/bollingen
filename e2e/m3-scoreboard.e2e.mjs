@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DAY, appToday, iso, monday } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-import { appToday, monday, seedSessions } from "./seed.mjs";
-
-const DAY = 86_400_000;
+import { seedSessions } from "./seed.mjs";
 
 test("scoreboard: goal, weekly target, weeks on target and heatmap from logged time only", async () => {
   const dataDir = freshDataDir();
@@ -55,7 +54,7 @@ test("scoreboard: goal, weekly target, weeks on target and heatmap from logged t
     const futureDays = Math.round((thisWeek + 6 * DAY - today) / DAY);
     assert.equal(levels.filter((l) => l === "future").length, futureDays);
 
-    const lastMonday = new Date(thisWeek - 7 * DAY).toISOString().slice(0, 10);
+    const lastMonday = iso(thisWeek - 7 * DAY);
     await app.hover(`[data-date='${lastMonday}']`);
     await waitFor(async () => /: 2 h 30 min/.test(await app.text("[role=tooltip]")), "tooltip");
     await app.screenshot("m3-heatmap");

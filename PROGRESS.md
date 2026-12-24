@@ -126,6 +126,9 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
   deleted blocks, every shortcut in one table and the help a real modal, contrast and `axe`
   checks in every palette, one dark palette, queries that follow their arguments, a component
   test for each view. e2e: m2, m4, m7, m15.
+- **Tests and tooling** (D44, phase 5): e2e, coverage and a fresh clone in CI, a fixed clock and
+  core-written test data for e2e, one pinned Rust, `make coverage`, and no more crash when a second
+  launch hands over.
 
 ## You need to do
 

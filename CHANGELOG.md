@@ -64,6 +64,9 @@ before 1.0, a minor version may change things in ways you notice.
 - **Easier to read.** Nothing fades below a readable contrast any more: the sidebar during a
   session, blocks before a re-plan, block times, hints in empty fields, and the coloured
   blocks in dark mode.
+- A tick made while the previous one was being saved could, rarely, jump back unsaved.
+- `bollingen --toggle`, `--mini` and the like no longer crash on their way out, which happened
+  about once in 1,300 times (the action itself always worked).
 - The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
   weekly target's editor has a Cancel button.
 

@@ -1,23 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DAY, appToday, at, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-import { appToday, seedSessions } from "./seed.mjs";
+import { seedSessions } from "./seed.mjs";
 
 // Every screen, in every palette, has no serious or critical accessibility violation (plan 4.7).
 
-const DAY = 86_400_000;
-/** Today at hh:mm local time, as epoch ms. */
-function todayAt(h, m = 0) {
-  const d = new Date();
-  if (d.getHours() < 4) d.setDate(d.getDate() - 1); // The app's day starts at 04:00.
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
-}
 const SCREENS = ["focus", "plan", "scoreboard", "shutdown", "review", "blocking", "settings"];
 
 test("axe finds nothing serious on any screen, in any theme or in a session", async () => {
   const dataDir = freshDataDir();
-  const env = { BOLLINGEN_FAKE_NOW: String(todayAt(10, 30)) };
+  const env = startingAt(at(0, 10, 30));
   // The first launch makes the database; then some weeks to show.
   await (await launch({ dataDir, env })).quit();
   const today = appToday();
