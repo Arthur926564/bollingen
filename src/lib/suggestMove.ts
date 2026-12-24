@@ -6,7 +6,7 @@ export interface Move {
   block: Draft;
   /** Where it would start. */
   to: number;
-  /** The free stretch this makes, long enough for a block of `LONGEST_FILL`. */
+  /** The free stretch this makes, with room for one more block of `LONGEST_FILL` than before. */
   frees: Bounds;
 }
 
@@ -23,8 +23,8 @@ export const mayMove = (b: Draft) =>
 
 /**
  * The move of one block that makes room for most long blocks, the shortest if several do; none if
- * no move helps. It keeps the block's length, touches no other block, and stays between the start
- * of the day's plan (or `now`, if the day is today) and its end, so the day never gets longer.
+ * no move helps. It keeps the block's length, touches no other block, and stays within the
+ * day as planned (from `now` on, if it is today), so the day never gets longer.
  */
 export function suggestMove(
   blocks: Draft[],
@@ -33,13 +33,15 @@ export function suggestMove(
 ): Move | undefined {
   const before = freeStretches(blocks, now);
   const last = Math.max(...blocks.map((b) => b.endMin));
-  const first =
-    now === null ? Math.min(...blocks.map((b) => b.startMin)) : Math.ceil(now / STEP) * STEP;
+  const first = Math.max(
+    Math.min(...blocks.map((b) => b.startMin)),
+    now === null ? 0 : Math.ceil(now / STEP) * STEP,
+  );
   let most = room(before);
   let least = Infinity;
   let best: Move | undefined;
   for (const block of blocks) {
-    if (!mayMove(block) || stays(block) || (now !== null && block.startMin < now)) continue;
+    if (!mayMove(block) || stays(block) || (now !== null && block.startMin <= now)) continue;
     const length = duration(block);
     const others = blocks.filter((b) => b !== block);
     // Every quarter of an hour, and right against each other block.

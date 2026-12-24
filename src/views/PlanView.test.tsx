@@ -348,7 +348,7 @@ describe("the move that makes room (D52)", () => {
   it("moves nothing until asked, then moves that block only, and back", async () => {
     await open();
     expect(screen.getByTestId("move").textContent).toContain(
-      "Move “Stand-up” from 11:00 to 10:45, and 11:15–12:45 is free in one piece",
+      "Move “Stand-up” from 11:00 to 10:45, and 11:15–12:45 is free in one piece: room for one more block of 1 h 30 min. This changes only your plan here.",
     );
     expect(callsTo("savePlan")).toEqual([]);
     await click("Move it");

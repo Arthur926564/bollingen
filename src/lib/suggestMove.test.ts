@@ -52,6 +52,15 @@ describe("suggestMove", () => {
     // At 9:40 the first place left is 9:45; at 9:50 it is where it already stands.
     expect(says([plan, standUp, call], 580)).toEqual(["Stand-up", 585, 615, 705]);
     expect(says([plan, standUp, call], 590)).toBeUndefined();
+    // The half of a meeting that a re-plan in the middle of it leaves.
+    const halves = [
+      blk("Meeting", 600, 610),
+      blk("Meeting", 610, 630),
+      blk("Work", 715, 800, "deep"),
+      blk("Rest", 830, 840, "break"),
+    ];
+    expect(says(halves, 610)).toBeUndefined();
+    expect(says(halves, 609)).toBeDefined();
   });
 
   it("says nothing when no move helps, or the day is empty", () => {
@@ -59,6 +68,15 @@ describe("suggestMove", () => {
     expect(says([], 600)).toBeUndefined();
     expect(says([standUp])).toBeUndefined();
     expect(says([plan, blk("Tutorial", 570, 600), call])).toBeUndefined();
+  });
+
+  it("never starts the day earlier than planned", () => {
+    const day = [
+      blk("Mail", 500, 530, "admin"),
+      blk("Call", 590, 605, "commitment", { eventId: "e" }),
+    ];
+    // 7:45 would be a shorter move, but the day was planned from 8:20.
+    expect(says(day, 454)).toEqual(["Mail", 555, 455, 555]);
   });
 
   it("never makes the day longer, and overlaps nothing", () => {

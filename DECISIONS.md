@@ -1034,7 +1034,7 @@ The owner liked "So move the meetings, not the work" on the landing page (D51) a
 - **One suggestion, in the day panel, only when it helps:** moving that block makes room for one more
   90-minute block (what **Use** adds) before the end of the day's plan. Of the moves that make most room, the shortest.
 - **The app never moves anything by itself.** **Move it** does it, with Undo; **Leave it there** ends the suggestion for
-  that block until the app closes. Remembering it for good would need a new column: later, if it is missed.
+  that block until you quit the app. Remembering it for good would need a new column: later, if it is missed.
 - **Only blocks that are yours to move:** shallow, admin and one-off commitments. Never the deep work, a break, an imported
   event (moving it here moves nothing in real life), a weekly commitment (a lecture, most often), or a block
   that has begun or has a session.

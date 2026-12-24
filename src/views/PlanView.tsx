@@ -40,7 +40,7 @@ export function PlanView({
   /** Opens Settings at the timetable import. */
   onOpenTimetable: () => void;
   initialDate?: string;
-  /** Keys of the blocks you said not to move, until the app closes. */
+  /** Keys of the blocks you said not to move, until you quit the app. */
   leftAlone: string[];
   onLeaveAlone: (key: string) => void;
 }) {

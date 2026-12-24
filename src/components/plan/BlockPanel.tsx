@@ -304,8 +304,9 @@ export function DaySummary({
               ? `“${move.block.title}”`
               : `the ${KIND_LABEL[move.block.kind].toLowerCase()} block`}{" "}
             from {clockLabel(move.block.startMin)} to {clockLabel(move.to)}, and{" "}
-            {clockLabel(move.frees.start)}–{clockLabel(move.frees.end)} is free in one piece: enough
-            for {formatMinutes(LONGEST_FILL)} of deep work.
+            {clockLabel(move.frees.start)}–{clockLabel(move.frees.end)} is free in one piece: room
+            for one more block of {formatMinutes(LONGEST_FILL)}.
+            {move.block.kind === "commitment" && " This changes only your plan here."}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn px-2.5 py-1" onClick={() => onMove(move)}>
