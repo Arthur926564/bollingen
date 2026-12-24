@@ -91,7 +91,7 @@ export class Sea {
         );
         if (x(need) > 60)
           out.push(
-            `<text class="fits" x="${x(d.start + (a + b) / 2) + 12}" y="${y((a + b) / 2) + 3}">fits</text>`,
+            `<text class="fits" x="${x(d.start + (a + b) / 2) + 10}" y="${y((a + b) / 2) + 3}">fits</text>`,
           );
       }
       // Pulled back up.
