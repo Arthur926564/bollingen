@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: dist check audit coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots
+.PHONY: dist check audit coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots site
 
 check: lint test bindings
 	@echo "check: all green"
@@ -64,6 +64,11 @@ build:
 
 dev:
 	$(D) npx tauri dev $(DEV_CONFIG)
+
+# The landing page, on this computer only. The Site workflow puts it online.
+site:
+	scripts/site.sh
+	python3 -m http.server --bind 127.0.0.1 --directory target/site 8123
 
 e2e: build
 	$(D) e2e/all.sh
