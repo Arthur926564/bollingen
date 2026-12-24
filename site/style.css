@@ -206,6 +206,9 @@ a {
   height: clamp(300px, 52vh, 480px);
 }
 .sea svg {
+  /* The water, over the feet of the meetings. */
+  z-index: 1;
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -258,6 +261,9 @@ a {
   font-size: 14px;
 }
 .sea .guide-says {
+  paint-order: stroke;
+  stroke: var(--water);
+  stroke-width: 6;
   fill: var(--foam);
   font-size: 15px;
 }
@@ -271,9 +277,10 @@ a {
 .meeting {
   position: absolute;
   top: 2px;
+  padding-bottom: 9px;
   display: grid;
   place-items: center;
-  height: 44px;
+  height: 53px;
   overflow: hidden;
   border-radius: 6px 6px 0 0;
   background: var(--coral);
@@ -498,7 +505,7 @@ footer {
   }
   .meeting {
     top: -36px;
-    height: 82px;
+    height: 91px;
     font-size: 13px;
     writing-mode: vertical-rl;
   }
@@ -508,5 +515,28 @@ footer {
   .js .caption.on,
   .meeting {
     transition: none;
+  }
+}
+/* Too low for the text and the sea together: only the text, unpinned */
+@media (max-height: 560px) {
+  .js .story,
+  .js .stage {
+    height: auto;
+  }
+  .js .stage {
+    position: static;
+    display: block;
+    padding-bottom: 40px;
+  }
+  .js .captions {
+    display: block;
+  }
+  .js .caption {
+    padding-block: 12px;
+    opacity: 1;
+  }
+  .js .story .sea,
+  .js .tally {
+    display: none;
   }
 }

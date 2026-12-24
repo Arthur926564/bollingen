@@ -94,6 +94,7 @@ const els = SAMPLE.map((m, i) => {
   };
   let grip;
   el.onpointerdown = (e) => {
+    if (e.button) return;
     el.setPointerCapture(e.pointerId);
     grip = e.clientX - el.getBoundingClientRect().left;
     el.classList.add("held");
