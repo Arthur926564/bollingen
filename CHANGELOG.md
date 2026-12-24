@@ -5,6 +5,12 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Easier to begin.** The start form's "Last time…" line has **Start now**, which picks the work up
+  again in one press, and there is a 10-minute length for short gaps.
+- **Free between your blocks.** Plan lists the free stretches of the day from now on; **Use** puts a
+  deep block in one. It never fills your day by itself.
+- **No verdict on weeks before you started.** The review and the Scoreboard no longer compare them
+  with a target you never set.
 - **Start at login** (Settings): Bollingen then starts in the tray, or minimised where there is no
   tray, so reminders and scheduled blocks run all day. Off until you turn it on.
 - **At home on more desktops.** On Wayland, Settings shows how to bind the shortcuts on yours (GNOME,

@@ -11,22 +11,13 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 | macOS and Windows  | The code builds and is checked on both (stages 1 and 2, D32, D34, D35); never yet run there                                                                     |
 | Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen |
 | Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                     |
-| Your installed app | `cloister 0.1.0-1`, until you switch (below)                                                                                                                    |
+| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                              |
 
 ## You need to do
 
-1. **Switch your installed app to Bollingen** (D33). Your data stays where it is.
-   1. `sudo systemctl disable --now cloister-blockd@$(id -u).service`, before upgrading: the old
-      Arch package has no removal script that would do it.
-   2. `make package`, then `sudo pacman -U` with the file it names (it replaces `cloister`).
-   3. `sudo systemctl enable --now bollingen-blockd@$(id -u).service`
-   4. In `hyprland.lua`: `cloister` → `bollingen` in the binds and exec, and the window rule title
-      `^Cloister mini$` → `^Bollingen mini$`.
-   5. Check once by hand what no test can: the tray in Waybar, the mini window on Hyprland, and
-      the Blocking page's **Turn on site blocking** button (it asks for your password).
-2. **On GitHub, Settings → Advanced Security:** turn on Dependabot alerts and security updates.
+1. **On GitHub, Settings → Advanced Security:** turn on Dependabot alerts and security updates.
    Without them a security fix waits up to a week, like any other update.
-3. Optional, Settings → General → Releases: turn on immutable releases, so that re-running a
+2. Optional, Settings → General → Releases: turn on immutable releases, so that re-running a
    tag's workflow can't replace files people have downloaded.
 
 ## Next
