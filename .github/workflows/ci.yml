@@ -1,6 +1,6 @@
 # Checks every pull request and push to main on Linux, macOS and Windows (D32).
 # `make check` stays the local gate on Linux; this calls cargo and npm directly, because
-# `make` and scripts/with-devroot.sh exist only there. The e2e suite runs locally (Xvfb).
+# `make` and scripts/with-devroot.sh exist only there. `fresh-clone` runs it as a newcomer would.
 name: CI
 
 on:
@@ -25,9 +25,8 @@ jobs:
             build-essential libssl-dev libxdo-dev \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+      # The version rust-toolchain.toml pins, with clippy and rustfmt.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
@@ -55,6 +54,77 @@ jobs:
           git add --intent-to-add src/bindings
           git diff --exit-code --stat -- src/bindings
 
+  # Coverage of the core, the helper and src/ may not fall below coverage.json.
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install && rustup component add llvm-tools
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/coverage.sh
+
+  # The real app driven end to end (e2e/), headless: Xvfb, WebDriver, a private D-Bus.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential libssl-dev libxdo-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            webkit2gtk-driver xvfb dbus-daemon python3-dbus python3-gi desktop-file-utils
+      - run: desktop-file-validate packaging/bollingen.desktop
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # tauri-driver, kept between runs; the script holds its version.
+      - uses: actions/cache@v5
+        with:
+          path: .devroot/cargo
+          key: tauri-driver-${{ hashFiles('scripts/devroot-setup.sh') }}
+      - run: make devroot
+      # The system's own Python: the D-Bus and GObject modules belong to it.
+      - run: PATH="/usr/bin:$PATH" make e2e
+        env:
+          E2E_JOBS: 2
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: artifacts/screenshots
+          if-no-files-found: ignore
+
+  # The first commands docs/development.md gives a newcomer, on the distribution they are for.
+  fresh-clone:
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+      # bubblewrap, which overlays the dev root, needs namespaces of its own.
+      options: --privileged
+    steps:
+      - name: What docs/development.md asks for
+        run: pacman -Syu --noconfirm --needed base-devel git nodejs npm rustup bubblewrap gtk3 libsoup3
+      - uses: actions/checkout@v7
+      - name: npm ci && make devroot && make check, as an ordinary user
+        run: |
+          useradd --create-home newcomer
+          chown -R newcomer .
+          su newcomer -c 'npm ci && make devroot && make check'
+
   # The site-blocking helper installed and driven for real (root, systemd, /etc/hosts), on the
   # throwaway VM: lease expiry, Clear, stop, SIGKILL, a renamed-over hosts file, other users
   # refused, and the unit's hardening score. Nothing else can test that without a spare machine.
@@ -62,7 +132,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      # The version rust-toolchain.toml pins, with clippy and rustfmt.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: scripts/ci-blockd.sh
 
@@ -76,9 +147,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
+      # The version rust-toolchain.toml pins, with clippy and rustfmt.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v7
         with:
