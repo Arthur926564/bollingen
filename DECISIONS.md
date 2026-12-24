@@ -1011,11 +1011,13 @@ not evidence of what real people want: nobody real was asked.
 
 ## D51 — A landing page that shows the problem first, published by hand (2026-12-24)
 
-- **It opens with one moving picture,** not a list of features: the day as a dive. The line goes down for as long as
-  nobody interrupts, so its depth is only the time since the last interruption, and each time it passes the length your work
-  needs, one session fits. Scrolling cuts one lost hour into pieces until every dive stops six minutes short; then you move the meetings of a sample day.
-  Plain arithmetic, and the page says so. Every frame is computed from the day it shows. It names no study and promises no result (D49).
-- **Motion is kept for that picture.** Nothing else on the page moves, and with "reduce motion" on it changes without moving.
+- **It opens with a short film anyone can follow:** work fits in a day, four short interruptions push all of it out, and the
+  same four together cost one piece. Then you move the meetings of a sample day yourself. Plain arithmetic, tested, and
+  the page says so; it names no study and promises no result (D49).
+- **First tried and dropped:** the day as a graph of depth, told while scrolling. The owner found it neither smooth nor clear to someone new. The graph stays
+  only under the meetings, where moving one shows what it means.
+- **Motion is kept for those two pictures.** The film can be skipped, and with "reduce motion" on nothing slides.
+
 - **It says what puts people off before they download:** Linux only, young, nobody has tested it.
 - **It loads only its own files** (its content policy enforces it): no fonts, scripts or counters from elsewhere, as
   the app makes no requests. We can't count visitors, and accept that.
