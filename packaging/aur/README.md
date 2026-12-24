@@ -5,7 +5,7 @@ and its systemd unit. Nothing is compiled. Only the maintainer publishes it.
 
 It waits for the first release under the name Bollingen (D33): 0.1.0 shipped as
 `Cloister_0.1.0_amd64.deb`. Set `pkgver` and `sha256sums` from the new release before
-publishing.
+publishing. Until then the checksum is zeros and it doesn't build.
 
 ## Publish the first time
 

@@ -1,7 +1,9 @@
-# Builds the package from the surrounding working tree (tracked and untracked files,
-# minus .gitignore'd ones). Run through `make package`.
+# Builds the package from the surrounding repo, at the commit its version names. Run through
+# `make package`, or `makepkg -si` here.
+_repo="$(realpath "$startdir/../..")"
 pkgname=bollingen
-pkgver=0.1.0
+# Once, by `make package`: makepkg reads this file several times. Empty (refused) stops makepkg.
+pkgver=${BOLLINGEN_PKGVER:-$("$_repo/scripts/package-version.sh")}
 pkgrel=1
 pkgdesc="Bollingen: time-block planner and focus app inspired by the book Deep Work"
 arch=('x86_64')
@@ -9,7 +11,7 @@ license=('GPL-3.0-or-later')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'glibc' 'gcc-libs')
 makedepends=('rust' 'cargo' 'nodejs' 'npm' 'git')
 # The app was called Deep Work (package `deepwork`) before 0.1.0 (D26), then Cloister (D33).
-conflicts=('cloister' 'deepwork')
+conflicts=('cloister' 'cloister-bin' 'deepwork')
 replaces=('cloister' 'deepwork')
 optdepends=('systemd: run the site-blocking helper (bollingen-blockd@UID.service)')
 options=('!lto' '!debug')
@@ -17,13 +19,14 @@ options=('!lto' '!debug')
 install=bollingen.install
 source=()
 
-_repo="$(realpath "$startdir/../..")"
-
 prepare() {
   mkdir -p "$srcdir/$pkgname"
-  git -C "$_repo" ls-files -z -co --exclude-standard \
-    | tar -C "$_repo" --null -T - -cf - \
-    | tar -C "$srcdir/$pkgname" -xf -
+  if [[ $pkgver == *.dirty ]]; then
+    git -C "$_repo" ls-files -z -co --exclude-standard \
+      | tar -C "$_repo" --null -T - -cf -
+  else
+    git -C "$_repo" archive "${pkgver##*.g}"
+  fi | tar -C "$srcdir/$pkgname" -xf -
 }
 
 build() {

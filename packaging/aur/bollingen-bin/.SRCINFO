@@ -20,11 +20,15 @@ pkgbase = bollingen-bin
 	optdepends = systemd: run the site-blocking helper (bollingen-blockd@UID.service)
 	provides = bollingen
 	conflicts = bollingen
-	conflicts = bollingen
+	conflicts = cloister
+	conflicts = cloister-bin
 	conflicts = deepwork
+	replaces = cloister
+	replaces = cloister-bin
+	replaces = deepwork
 	options = !strip
 	options = !debug
 	source = https://github.com/Arthur926564/bollingen/releases/download/v0.1.0/Bollingen_0.1.0_amd64.deb
-	sha256sums = d7d6575a6a57d6e26225bd234deb4f95b74f33800ea7fe7d196489e10f6ffcb5
+	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
 
 pkgname = bollingen-bin

@@ -13,11 +13,13 @@ depends=('webkit2gtk-4.1' 'gtk3' 'libsoup3' 'glib2' 'cairo' 'gdk-pixbuf2' 'dbus'
 optdepends=('systemd: run the site-blocking helper (bollingen-blockd@UID.service)')
 provides=('bollingen')
 # The app was called Deep Work (package `deepwork`) before 0.1.0, then Cloister (0.1.0).
-conflicts=('bollingen' 'bollingen' 'deepwork')
+conflicts=('bollingen' 'cloister' 'cloister-bin' 'deepwork')
+replaces=('cloister' 'cloister-bin' 'deepwork')
 options=('!strip' '!debug')
 install=bollingen-bin.install
 source=("$url/releases/download/v$pkgver/Bollingen_${pkgver}_amd64.deb")
-sha256sums=('d7d6575a6a57d6e26225bd234deb4f95b74f33800ea7fe7d196489e10f6ffcb5')
+# No release is called Bollingen yet: set pkgver and this from the first one (../README.md).
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
