@@ -30,7 +30,7 @@ Node 24 and [rustup](https://rustup.rs), which installs the Rust version pinned 
 libayatana-appindicator3-dev librsvg2-dev`. For the e2e tests also `webkit2gtk-driver xvfb
 dbus-daemon python3-dbus python3-gi`.
 - **Fedora** (not tested by CI): `gcc openssl-devel libxdo-devel webkit2gtk4.1-devel
-libappindicator-gtk3-devel librsvg2-devel`. For the e2e tests also `webkit2gtk-driver
+libappindicator-gtk3-devel librsvg2-devel`. For the e2e tests also `webkitgtk6.0
 xorg-x11-server-Xvfb dbus-daemon python3-dbus python3-gobject`.
 
 `make devroot` also installs `tauri-driver` into the project, unless one is on your `PATH`
