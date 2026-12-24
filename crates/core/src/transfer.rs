@@ -221,8 +221,10 @@ fn validate_plans(conn: &Connection) -> Result<()> {
         }
     }
     // Nothing to check beyond that they can be read.
-    repo::find::<ShutdownItem>(conn, "1", &[])?;
-    repo::find::<CalendarRow>(conn, "1", &[])?;
+    repo::find::<ShutdownItem>(conn, "1", &[])
+        .map_err(|e| refuse("a shutdown step".into(), e.to_string()))?;
+    repo::find::<CalendarRow>(conn, "1", &[])
+        .map_err(|e| refuse("a timetable".into(), e.to_string()))?;
     for s in repo::find::<Session>(conn, "1", &[])? {
         day("a session of", &s.local_date)?;
     }
@@ -642,7 +644,7 @@ mod tests {
                 "shutdown_items",
                 "position",
                 json!("x"),
-                "position",
+                "shutdown step",
             ),
             (
                 "session day",

@@ -77,7 +77,7 @@ before 1.0, a minor version may change things in ways you notice.
 - Planner: starting a session or re-planning right after an edit waits for it to be saved, and
   stops if it wasn't. The two halves of a re-planned block no longer mix up their titles.
 - Importing a damaged export can no longer leave Plan, Shutdown and Review unable to open: it is
-  refused, and the message names the row. A calendar file with an absurd duration no longer hangs
+  refused, and the message says where. A calendar file with an absurd duration no longer hangs
   the import.
 - Imported shortcuts work at once instead of after a restart. The internet schedule keeps your
   unsaved edits when you switch screens.
