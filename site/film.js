@@ -115,29 +115,29 @@ export function film() {
     void $("track").offsetWidth; // Starts from there, not from where the last film ended.
     $("track").classList.remove("instant");
     void say(SAY.day);
-    if (!(await hold(1500))) return;
+    if (!(await hold(900))) return;
     void say(SAY.full);
     for (let i = 0; i < pieces.length; i++) {
       fit(i, FILM.full[i]);
-      if (!(await hold(230))) return;
+      if (!(await hold(160))) return;
     }
-    if (!(await hold(3000))) return;
+    if (!(await hold(2000))) return;
     void say(SAY.landing);
-    if (!(await hold(1100))) return;
+    if (!(await hold(700))) return;
     for (let i = 0; i < stops.length; i++) {
       stops[i].classList.remove("away");
       put(stops[i], FILM.apart[i]);
-      if (!(await hold(300))) return;
+      if (!(await hold(220))) return;
       hits(FILM.apart[i]).forEach(drop);
-      if (!(await hold(750))) return;
+      if (!(await hold(480))) return;
     }
-    if (!(await hold(300))) return;
+    if (!(await hold(200))) return;
     void say(SAY.apart);
     scenes.apart();
-    if (!(await hold(4200))) return;
+    if (!(await hold(2800))) return;
     void say(SAY.together);
     scenes.together();
-    if (!(await hold(4200))) return;
+    if (!(await hold(2800))) return;
     finish();
   }
   function finish() {
