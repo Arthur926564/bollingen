@@ -4,7 +4,7 @@ export type Strength = "strong" | "moderate" | "thin" | "none";
 export const STRENGTH: Record<Strength, string> = {
   strong: "Strong: many studies agree",
   moderate: "Moderate: probably real, but small, indirect or narrowly tested",
-  thin: "Thin: one or two studies, or only an analogy",
+  thin: "Thin: one or two papers, or only an analogy",
   none: "No good evidence",
 };
 
@@ -64,10 +64,11 @@ export const EVIDENCE = {
       },
       {
         practice: "Write a short log when you finish",
-        strength: "strong",
+        strength: "moderate",
         found:
           "Across 138 randomised studies (about 20,000 people), keeping track of progress helped people reach their goals: a small to medium effect (d = 0.40), larger when it was written down.",
-        limits: "Most of the goals were about health, such as losing weight or quitting smoking.",
+        limits:
+          "Most of the goals were about health, such as losing weight or quitting smoking. A log of each work session has not been tested.",
         sources: [{ cite: "Harkin et al. 2016", doi: "10.1037/bul0000025" }],
       },
       {
@@ -147,7 +148,7 @@ export const EVIDENCE = {
         found:
           "In a study of 103 employees, planning where, when and how to finish open tasks helped them switch off, but only those who usually find it hard.",
         limits:
-          "A later two-week field experiment found no benefit from such plans overall, and a worse evening for people who already plan a lot. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.",
+          "A later two-week field experiment found no benefit from such plans overall, and people who already plan a lot switched off less. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.",
         sources: [
           { cite: "Smit 2016", doi: "10.1111/joop.12137" },
           { cite: "van Eerde et al. 2023", doi: "10.1007/s41542-022-00135-7" },
@@ -189,8 +190,11 @@ export const EVIDENCE = {
         found:
           "In a randomised trial with 467 people, blocking the internet on their phones for two weeks improved a measured attention test a little, and wellbeing more.",
         limits:
-          "Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. It was about phones, not computers.",
-        sources: [{ cite: "Castelo et al. 2025", doi: "10.1093/pnasnexus/pgaf017" }],
+          "Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. That was about phones. On computers, 32 office workers rated their focus higher with distracting sites blocked, but those with most control over their work took fewer breaks and were more stressed. In an unpublished trial with 455 online workers (Marotta & Acquisti 2017), sites blocked for them raised hourly earnings; blocks they chose themselves, as here, made no clear difference.",
+        sources: [
+          { cite: "Castelo et al. 2025", doi: "10.1093/pnasnexus/pgaf017" },
+          { cite: "Mark, Czerwinski & Iqbal 2018", doi: "10.1145/3173574.3173666" },
+        ],
       },
       {
         practice: "Keep the list as strict as you set it",

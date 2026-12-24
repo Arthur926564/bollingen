@@ -12,7 +12,7 @@ d and r say how large an effect is. For d, 0.2 is small and 0.5 medium; for r, 0
 
 ### Say what you will produce before you start
 
-**Thin: one or two studies, or only an analogy**
+**Thin: one or two papers, or only an analogy**
 
 In lab experiments, people given a specific target reacted faster on a dull attention task, and their attention faded less over time.
 
@@ -32,11 +32,11 @@ Sources: [Leroy 2009](https://doi.org/10.1016/j.obhdp.2009.04.002) · [Leroy & G
 
 ### Write a short log when you finish
 
-**Strong: many studies agree**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 Across 138 randomised studies (about 20,000 people), keeping track of progress helped people reach their goals: a small to medium effect (d = 0.40), larger when it was written down.
 
-_What it doesn't show:_ Most of the goals were about health, such as losing weight or quitting smoking.
+_What it doesn't show:_ Most of the goals were about health, such as losing weight or quitting smoking. A log of each work session has not been tested.
 
 Sources: [Harkin et al. 2016](https://doi.org/10.1037/bul0000025)
 
@@ -64,7 +64,7 @@ Sources: [Aeon, Faber & Panaccio 2021](https://doi.org/10.1371/journal.pone.0245
 
 ### Give focused work its own time in the calendar
 
-**Thin: one or two studies, or only an analogy**
+**Thin: one or two papers, or only an analogy**
 
 In one randomised study, office workers who had focus time booked in their calendars felt more absorbed in their work, and were active on their computers about 20 minutes less a day. They also rated their performance higher, but that could be chance.
 
@@ -86,7 +86,7 @@ Sources: [Harkin et al. 2016](https://doi.org/10.1037/bul0000025)
 
 ### Count weeks on target, so one missed week doesn't reset the main number
 
-**Thin: one or two studies, or only an analogy**
+**Thin: one or two papers, or only an analogy**
 
 In seven studies, people shown a broken streak were less likely to carry on than people shown an unbroken one, most of all when they blamed themselves.
 
@@ -108,11 +108,11 @@ Sources: [Wendsche & Lohmann-Haislah 2017](https://doi.org/10.3389/fpsyg.2016.02
 
 ### Write the next step for what is unfinished
 
-**Thin: one or two studies, or only an analogy**
+**Thin: one or two papers, or only an analogy**
 
 In a study of 103 employees, planning where, when and how to finish open tasks helped them switch off, but only those who usually find it hard.
 
-_What it doesn't show:_ A later two-week field experiment found no benefit from such plans overall, and a worse evening for people who already plan a lot. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.
+_What it doesn't show:_ A later two-week field experiment found no benefit from such plans overall, and people who already plan a lot switched off less. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.
 
 Sources: [Smit 2016](https://doi.org/10.1111/joop.12137) · [van Eerde et al. 2023](https://doi.org/10.1007/s41542-022-00135-7)
 
@@ -146,9 +146,9 @@ Sources: [Sheeran, Listrom & Gollwitzer 2025](https://doi.org/10.1080/10463283.2
 
 In a randomised trial with 467 people, blocking the internet on their phones for two weeks improved a measured attention test a little, and wellbeing more.
 
-_What it doesn't show:_ Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. It was about phones, not computers.
+_What it doesn't show:_ Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. That was about phones. On computers, 32 office workers rated their focus higher with distracting sites blocked, but those with most control over their work took fewer breaks and were more stressed. In an unpublished trial with 455 online workers (Marotta & Acquisti 2017), sites blocked for them raised hourly earnings; blocks they chose themselves, as here, made no clear difference.
 
-Sources: [Castelo et al. 2025](https://doi.org/10.1093/pnasnexus/pgaf017)
+Sources: [Castelo et al. 2025](https://doi.org/10.1093/pnasnexus/pgaf017) · [Mark, Czerwinski & Iqbal 2018](https://doi.org/10.1145/3173574.3173666)
 
 ### Keep the list as strict as you set it
 

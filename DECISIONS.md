@@ -984,7 +984,7 @@ The idea was to set Bollingen apart by resting on current research. A second lit
   evidence for, such as the 90-minute default.
 - **One list, `src/lib/evidence.ts`;** a test writes `docs/evidence.md` from it, so the two can't
   differ. A claim changes in `docs/research/` first.
-- **The number behind D38 was too good.** It leaned on d ≈ 0.65 for if-then plans; the effect is real but much smaller. The plan stays: it
+- **The number behind D38 was too good.** It leaned on d ≈ 0.65 for if-then plans; the effect is probably real but smaller. The plan stays: it
   costs one sentence a week.
 - **Not built:** background noise (it slightly hurts people without ADHD), and advice on sleep,
   caffeine or exercise (not a planner's job).
