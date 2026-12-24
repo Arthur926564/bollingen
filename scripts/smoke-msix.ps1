@@ -17,7 +17,7 @@ $data = $null
 trap {
   Save-Screen 'msix-failed'
   if ($data) { Get-Content (Join-Path $data 'bollingen.log') -ErrorAction SilentlyContinue }
-  Get-AppxLog -ErrorAction SilentlyContinue | Select-Object -First 20 | Out-Host
+  Get-AppxLog -ErrorAction SilentlyContinue | Where-Object Message -Match 'Bollingen' | Select-Object -Last 15 | Format-List | Out-Host
   break
 }
 
@@ -25,8 +25,8 @@ $certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUs
   -CertStoreLocation Cert:\CurrentUser\My `
   -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
 $cer = Join-Path $env:RUNNER_TEMP 'smoke.cer'
-Export-Certificate $certificate -FilePath $cer | Out-Null
-Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+[IO.File]::WriteAllBytes($cer, $certificate.RawData)
+Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 function New-Package([string]$version) {
   $file = & $PSScriptRoot/msix.ps1 -Name $name -Publisher $publisher -PublisherName 'Smoke test' `
@@ -52,8 +52,8 @@ function Close-App {
 $first = New-Package '0.1.0'
 $second = New-Package '0.1.1'
 
-Add-AppxPackage $first
-$package = Get-AppxPackage $name
+Add-AppxPackage -Path $first
+$package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.0.0') { throw "installed version: $($package.Version)" }
 Open-App
 Save-Screen 'msix-open'
@@ -68,8 +68,8 @@ Close-App
 
 $db = Join-Path $data 'deepwork.db'
 $before = (Get-FileHash $db).Hash
-Add-AppxPackage $second
-$package = Get-AppxPackage $name
+Add-AppxPackage -Path $second
+$package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.1.0') { throw "updated version: $($package.Version)" }
 if ((Get-FileHash $db).Hash -ne $before) { throw 'the update changed the database' }
 Write-Host 'ok: an update keeps the data'
@@ -78,7 +78,7 @@ if (Test-Path (Join-Path $data 'bollingen.log')) { throw 'the app logged an erro
 Write-Host 'ok: the updated app opens it'
 Close-App
 
-Remove-AppxPackage $package.PackageFullName
+Remove-AppxPackage -Package $package.PackageFullName
 Wait-Until 'uninstalled' { -not (Get-AppxPackage $name) }
 # Not a pass or a fail: what people have to be told before they uninstall.
 Start-Sleep 5
