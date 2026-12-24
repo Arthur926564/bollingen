@@ -70,6 +70,16 @@ before 1.0, a minor version may change things in ways you notice.
 - The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
   weekly target's editor has a Cancel button.
 - A file crafted to crash the app on import no longer can.
+- **Planner: a title or time you are typing is no longer lost** when you press the timeline
+  before leaving the field: another block, an empty spot, or a drag of the same block.
+- **The Blocking page tells you when your sites are not blocked**, and why. It said they were
+  even when the helper couldn't write the block.
+- Importing a damaged export can no longer leave Plan, Shutdown and Review unable to open: it is
+  refused, and the message names the row. A calendar file with an absurd duration no longer hangs
+  the import.
+- Imported shortcuts work at once instead of after a restart. The internet schedule keeps your
+  unsaved edits when you switch screens.
+- Screen readers hear which block you are on in the planner.
 - **You can check a download.** Each file of a release comes with a signed statement of the
   commit it was built from; the release notes say how to verify it.
 
