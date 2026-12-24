@@ -59,9 +59,8 @@ describe("Plan mouse", () => {
   /** Press on a block, then drag down by `minutes` (the timeline draws 1.2 px a minute). */
   const drag = async (id: string, minutes: number) => {
     const el = document.querySelector(`[data-block=${id}]`) as HTMLElement;
-    el.setPointerCapture = () => {};
-    HTMLElement.prototype.setPointerCapture ??= () => {};
-    fireEvent.pointerDown(el, { button: 0, clientY: 400 });
+    // 1 is the mouse: like a browser, jsdom captures no pointer it doesn't know.
+    fireEvent.pointerDown(el, { button: 0, pointerId: 1, clientY: 400 });
     await settle();
     fireEvent.pointerMove(el, { clientY: 400 + minutes * 1.2 });
     fireEvent.pointerUp(el);

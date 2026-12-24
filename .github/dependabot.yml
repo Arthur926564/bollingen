@@ -1,4 +1,5 @@
-# Proposes updates every week, in one pull request per kind. A new version waits a week first:
+# Proposes updates every week, in one pull request per kind (a major
+# version of a crate or npm package comes alone). A new version waits a week first:
 # most hijacked releases are found within days. Security fixes don't wait, once "Dependabot
 # security updates" is on in the repo's settings.
 # Held back until we move them by hand (D9): Tauri, whose Rust and npm halves must match and
@@ -15,9 +16,13 @@ updates:
     directory: /
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    # A major version comes alone: one that doesn't build would hold back the others.
     groups:
-      cargo: { patterns: ["*"] }
+      cargo: { patterns: ["*"], update-types: ["minor", "patch"] }
     ignore:
+      # 6 doesn't build as is, and the single-instance plugin is still on 5: move with it.
+      - dependency-name: zbus
+        update-types: ["version-update:semver-major"]
       - dependency-name: "tauri*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
   - package-ecosystem: npm
@@ -25,7 +30,7 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
-      npm: { patterns: ["*"] }
+      npm: { patterns: ["*"], update-types: ["minor", "patch"] }
     ignore:
       - dependency-name: "@tauri-apps/*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]

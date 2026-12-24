@@ -5,6 +5,12 @@ before 1.0, a minor version may change things in ways you notice.
 
 ## Unreleased
 
+- **Start at login** (Settings): Bollingen then starts in the tray, or minimised where there is no
+  tray, so reminders and scheduled blocks run all day. Off until you turn it on.
+- **At home on more desktops.** On Wayland, Settings shows how to bind the shortcuts on yours (GNOME,
+  KDE, Sway, Hyprland), and outside Hyprland the mini window starts turned off on a new install, since it can't stay on
+  top there. A workaround for NVIDIA cards on Wayland, where the window could open blank, is applied by itself. Without a tray, closing
+  the window minimises it during a session and quits otherwise.
 - **Where you stopped.** While paused, press `N` and write where you stopped; it shows when you
   resume and in the mini window. A session that stopped before its plan asks for a next step,
   the start form offers it next time ("Continue this"), and Shutdown lists what you left open

@@ -1,5 +1,8 @@
 # PLAN
 
+The original plan of the first version, finished: kept for the record. What is next is in
+[PROGRESS.md](PROGRESS.md).
+
 Status: `[ ]` todo · `[x]` done (tests + lint + typecheck + build + run-verified, committed).
 
 ## Definition of done (every milestone)
@@ -7,7 +10,7 @@ Status: `[ ]` todo · `[x]` done (tests + lint + typecheck + build + run-verifie
 1. `make check` green (prettier, eslint, tsc, vitest, rustfmt, clippy `-D warnings`, cargo test).
 2. `make build` produces the app binary.
 3. The feature is exercised in the real app (headless Xvfb + WebDriver, `make e2e`).
-4. Committed on `feat/deep-work`; ticked here with a short note.
+4. Committed on a branch off `main`; ticked here with a short note.
 
 ## M1 — Scaffold `[x]`
 

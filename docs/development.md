@@ -2,7 +2,7 @@
 
 Bollingen is Tauri 2 (Rust) with a React and TypeScript front end, and SQLite through
 `rusqlite`. Design decisions and open questions are in [DECISIONS.md](../DECISIONS.md), the
-original plan in [PLAN.md](../PLAN.md).
+original plan in [PLAN.md](../PLAN.md). [docs/README.md](README.md) lists the rest.
 
 ## Build and test
 

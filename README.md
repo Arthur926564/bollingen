@@ -79,7 +79,7 @@ What the helper does, and doesn't:
 - It only edits its own marked section of `/etc/hosts`, and only while Bollingen keeps asking
   it to: if Bollingen crashes or is killed, the block lifts by itself within 90 seconds.
 - It clears its section when it stops, when it starts, and when the package is removed.
-- It is about 250 lines of Rust, runs under a hardened systemd unit, and talks only to your
+- It is a few hundred lines of Rust, runs under a hardened systemd unit, and talks only to your
   user through a socket only your user can open. Turn it off with
   `sudo systemctl disable --now bollingen-blockd@$(id -u).service`.
 
@@ -211,8 +211,8 @@ Nothing ever leaves your computer.
 ## How this was built
 
 Bollingen is a personal project that I use every day. It was built with a lot of help from AI
-coding tools, and it is tested in depth: over a hundred and fifty Rust and TypeScript tests,
-plus an end-to-end suite that drives the real app. It is still young software, so export your
+coding tools, and it is tested in depth: unit tests in Rust and TypeScript, plus an end-to-end suite that
+drives the real app, run on every change. It is still young software, so export your
 data now and then (Settings → Your data), and please [report](../../issues) what breaks.
 Contributions are welcome: [docs/development.md](docs/development.md) explains how to build
 and test it.

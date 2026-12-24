@@ -43,6 +43,9 @@ bindings:
 
 	@! grep -rhE '^[ -]*uses:' .github | grep -vE '@[0-9a-f]{40} # v|uses: \./' \
 		|| { echo "Pin the actions above by commit, with the tag in a comment" >&2; exit 1; }
+	@d=$$(grep -oE '^## D[0-9]+' DECISIONS.md | tr -d '# '); \
+		i=$$(grep -oE '^- \*\*D[0-9]+' DECISIONS.md | tr -d '* -'); \
+		[ "$$d" = "$$i" ] || { echo "DECISIONS.md: list every decision in the index, in order" >&2; exit 1; }
 
 # Known flaws, licences and origins of the dependencies (deny.toml). Needs the network, so it
 # isn't part of `make check`; CI runs it. Once: cargo install cargo-deny --locked
