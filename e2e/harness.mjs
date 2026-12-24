@@ -204,6 +204,8 @@ async function startDriver(env) {
  * tauri-driver no session starts on GitHub's machines (actions/runner-images#14738).
  */
 async function startAttached(env, binary, args) {
+  // `appPid` can't tell a test's app from your own there, and `stop` ends what it finds.
+  if (process.env.GITHUB_ACTIONS !== "true") throw new Error("on Windows, these run in CI only");
   const [port, debugPort] = [await freePort(), process.env.DEBUG_PORT];
   const app = spawn(binary, args, {
     env: {

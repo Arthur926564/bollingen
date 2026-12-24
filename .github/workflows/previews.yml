@@ -12,9 +12,18 @@ on:
       - src-tauri/tauri*.conf.json
       - src-tauri/Cargo.toml
       - src-tauri/build.rs
+      - src-tauri/src/mini.rs
       - e2e/harness.mjs
       - e2e/seed.mjs
       - e2e/run-windows.sh
+      # What run-windows.sh runs.
+      - e2e/m1-scaffold.e2e.mjs
+      - e2e/m3-scoreboard.e2e.mjs
+      - e2e/m4-planner.e2e.mjs
+      - e2e/m9-mini.e2e.mjs
+      - e2e/m10-recurring.e2e.mjs
+      - e2e/m11-timetable.e2e.mjs
+      - e2e/m15-a11y.e2e.mjs
 
 permissions:
   contents: read
