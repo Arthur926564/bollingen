@@ -135,6 +135,8 @@ pub struct Engine {
     real_helper: bool,
     lease_secs: u64,
     applied: Option<Vec<String>>,
+    /// An `apply` failed: the helper may still have done it (its answer came too late).
+    unsure: bool,
     next_site_sync: Option<Instant>,
     next_scan: Option<Instant>,
     stopped: VecDeque<StoppedApp>,
@@ -171,6 +173,7 @@ impl Engine {
             real_helper,
             lease_secs,
             applied: None,
+            unsure: false,
             next_site_sync: None,
             next_scan: None,
             stopped: VecDeque::new(),
@@ -213,7 +216,13 @@ impl Engine {
                     }
                     Err(e) => self.error = Some(format!("Could not lift the site block: {e}")),
                 }
+            } else if self.unsure {
+                // Once: a helper that isn't there has nothing to clear, and the lease ends a
+                // block nobody could lift.
+                let _ = self.sites.clear();
+                self.error = None;
             }
+            self.unsure = false;
             self.next_site_sync = None;
         } else {
             let changed = self.applied.as_ref() != Some(&plan.sites);
@@ -222,10 +231,12 @@ impl Engine {
                 match self.sites.apply(&plan.sites, self.lease_secs) {
                     Ok(()) => {
                         self.applied = Some(plan.sites.clone());
+                        self.unsure = false;
                         self.error = None;
                     }
                     Err(e) => {
                         self.applied = None;
+                        self.unsure = true;
                         self.error = Some(e);
                     }
                 }
@@ -254,7 +265,7 @@ impl Engine {
 
     /// Lift everything (on exit).
     pub fn shutdown(&mut self) {
-        if self.applied.take().is_some() {
+        if self.applied.take().is_some() || self.unsure {
             let _ = self.sites.clear();
         }
     }
@@ -279,5 +290,95 @@ impl Engine {
             error: self.error.clone(),
             plan,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bollingen_core::blocking::policy::Decision;
+    use std::sync::{Arc, Mutex};
+
+    /// A helper that does what it is asked but, while `late`, answers after the timeout.
+    #[derive(Clone, Default)]
+    struct Slow {
+        late: Arc<Mutex<bool>>,
+        asked: Arc<Mutex<Vec<&'static str>>>,
+    }
+
+    impl SiteBlocker for Slow {
+        fn apply(&mut self, _: &[String], _: u64) -> Result<(), String> {
+            self.asked.lock().unwrap().push("apply");
+            if *self.late.lock().unwrap() {
+                return Err("no answer".into());
+            }
+            Ok(())
+        }
+        fn clear(&mut self) -> Result<(), String> {
+            self.asked.lock().unwrap().push("clear");
+            Ok(())
+        }
+        fn helper(&mut self) -> Helper {
+            Helper::Connected
+        }
+    }
+
+    impl AppStopper for Slow {
+        fn stop(&mut self, _: i32, _: &str) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn engine(helper: &Slow) -> Engine {
+        Engine {
+            sites: Box::new(helper.clone()),
+            sites_supported: true,
+            apps: Box::new(helper.clone()),
+            real_helper: false,
+            lease_secs: 90,
+            applied: None,
+            unsure: false,
+            next_site_sync: None,
+            next_scan: None,
+            stopped: VecDeque::new(),
+            error: None,
+            plan: None,
+            helper_seen: None,
+            next_helper_check: None,
+        }
+    }
+
+    fn plan(sites: &[&str]) -> Plan {
+        Plan {
+            sites: sites.iter().map(|s| (*s).to_string()).collect(),
+            decision: Decision {
+                active: !sites.is_empty(),
+                reason: None,
+                changes_at: None,
+                in_window: false,
+            },
+            apps: Vec::new(),
+            site_entries: sites.len(),
+            app_entries: 0,
+        }
+    }
+
+    #[test]
+    fn a_block_applied_too_late_to_hear_of_is_lifted_too() {
+        let helper = Slow::default();
+        *helper.late.lock().unwrap() = true;
+        let mut e = engine(&helper);
+        e.sync(plan(&["a.com"]), 0);
+        let status = e.status().unwrap();
+        assert!(!status.sites_blocked);
+        assert_eq!(status.error.as_deref(), Some("no answer"));
+        e.sync(plan(&[]), 1);
+        e.sync(plan(&[]), 2);
+        assert_eq!(*helper.asked.lock().unwrap(), ["apply", "clear"], "once");
+        assert_eq!(e.status().unwrap().error, None);
+
+        e.sync(plan(&["a.com"]), 3);
+        e.shutdown();
+        assert_eq!(helper.asked.lock().unwrap().last(), Some(&"clear"));
     }
 }
