@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHORTCUTS, isSubmitKey, shortcutFor, shortcutRows, type Scope } from "./shortcuts";
+import { SHORTCUTS, shortcutFor, shortcutRows, type Scope } from "./shortcuts";
 
 const press = (key: string, held: Partial<KeyboardEvent> = {}) => ({
   key,
@@ -59,7 +59,7 @@ describe("shortcutFor", () => {
   it("takes Ctrl or ⌘ where a shortcut asks for it, and only then", () => {
     expect(shortcutFor("undo", press("z", { metaKey: true }))).toBe("undo");
     expect(shortcutFor("undo", press("z"))).toBeUndefined();
-    expect(isSubmitKey(press("Enter", { ctrlKey: true }))).toBe(true);
-    expect(isSubmitKey(press("Enter"))).toBe(false);
+    expect(shortcutFor("form", press("Enter", { ctrlKey: true }))).toBe("submit");
+    expect(shortcutFor("form", press("Enter"))).toBeUndefined();
   });
 });

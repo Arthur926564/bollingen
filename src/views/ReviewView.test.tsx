@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewInput } from "../bindings/ReviewInput";
 import type { ReviewData } from "../bindings/ReviewData";
 import { clearDrafts } from "../lib/drafts";
-import { callsTo, refuse, reply, resetApi, settle } from "../test/api";
-import { reviewData } from "../test/fixtures";
+import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
+import { reviewData, week } from "../test/fixtures";
 import { ReviewView } from "./ReviewView";
 
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
@@ -30,14 +30,18 @@ describe("Weekly review", () => {
   it("goes through its steps with Ctrl Enter and saves what you wrote", async () => {
     render(<ReviewView />);
     await settle();
-    const steps = document.querySelector(".min-h-80") as HTMLElement;
-    for (let i = 0; i < 3; i++) fireEvent.keyDown(steps, { key: "Enter", ctrlKey: true });
+    // With the focus on nothing, as after a click on Next.
+    const next = () => fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true, repeat: true });
+    for (let i = 0; i < 3; i++) next();
     type("wentWell", "Phone in the other room");
     type("planIf", "it's 14:00");
     type("planThen", "close the door");
-    fireEvent.keyDown(steps, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(field("planThen"), { key: "Enter", ctrlKey: true });
     type("nextTarget", "12");
-    fireEvent.keyDown(steps, { key: "Enter", ctrlKey: true });
+    next();
+    next(); // The last step: completing stays a click.
+    expect(saved().every(([, complete]) => !complete)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Complete review" }));
     await settle();
     expect(saved().at(-1)).toEqual([
@@ -125,6 +129,40 @@ describe("Weekly review", () => {
     type("nextTarget", "12");
     view.unmount();
     expect(saved().at(-1)).toMatchObject([{ nextTargetMinutes: 720 }, true]);
+  });
+
+  it("plans a 50-minute block, with Ctrl Enter from its own row", async () => {
+    render(<ReviewView />);
+    await settle();
+    await goTo("Plan deep blocks");
+    const minutes = screen.getAllByLabelText<HTMLInputElement>("Minutes")[0]!;
+    fireEvent.change(minutes, { target: { value: "52" } });
+    fireEvent.blur(minutes);
+    expect(screen.getByText("In steps of 5.")).toBeTruthy();
+    fireEvent.change(minutes, { target: { value: "50" } });
+    fireEvent.keyDown(minutes, { key: "Enter", ctrlKey: true });
+    await settle();
+    expect(callsTo("addBlock")).toEqual([
+      ["2026-12-14", { kind: "deep", title: "", startMin: 540, endMin: 590 }],
+    ]);
+  });
+
+  it("waits until you stop typing before the next week's review replaces this one", async () => {
+    render(<ReviewView />);
+    await settle();
+    await goTo("Reflect");
+    field("wentWell").focus();
+    fireEvent.input(field("wentWell"), { target: { value: "Mornings" } });
+    reply("review", reviewData({ week: week("2026-12-14") }));
+    await changed("review");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("7 Dec");
+    field("wentWell").blur();
+    await act(() => new Promise((r) => setTimeout(r, 5)));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("14 Dec");
+    expect(saved().at(-1)).toMatchObject([
+      { weekStart: "2026-12-07", wentWell: "Mornings" },
+      false,
+    ]);
   });
 
   it("undoes a block deleted from next week", async () => {

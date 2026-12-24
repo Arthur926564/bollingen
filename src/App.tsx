@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { VIEWS, isTyping, type ViewId } from "./lib/nav";
+import { VIEWS, leaveField, type ViewId } from "./lib/nav";
 import { useAppShortcuts } from "./lib/shortcuts";
 import { api } from "./lib/api";
 import { useQuery } from "./lib/useQuery";
@@ -20,11 +20,6 @@ import { PlanView } from "./views/PlanView";
 import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
 import { keyLabel } from "./lib/platform";
-
-/** A field that saves when you leave it (a block's title) saves before its page goes. */
-function leaveField() {
-  if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
-}
 
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
@@ -135,6 +130,8 @@ export function App() {
               <ShutdownView
                 state={shutdown.state}
                 loadError={shutdown.error}
+                unlogged={sessions.awaitingLog.length}
+                onOpenLog={() => setView("focus")}
                 onOpenPlan={(date) => {
                   setPlanDate(date);
                   setView("plan");

@@ -7,6 +7,7 @@ import { enforcement, scoreboard, settings, shutdownState } from "../test/fixtur
 import { BlockingView } from "./BlockingView";
 import { ScoreboardView } from "./ScoreboardView";
 import { SettingsView } from "./SettingsView";
+import { TimetableSection } from "../components/TimetableSection";
 import { ShutdownView } from "./ShutdownView";
 
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
@@ -146,14 +147,54 @@ describe("Scoreboard", () => {
 });
 
 describe("Shutdown", () => {
-  const show = () => render(<ShutdownView state={shutdownState()} onOpenPlan={() => {}} />);
+  const onOpenLog = vi.fn();
+  const show = (unlogged = 0) =>
+    render(
+      <ShutdownView
+        state={shutdownState()}
+        unlogged={unlogged}
+        onOpenLog={onOpenLog}
+        onOpenPlan={() => {}}
+      />,
+    );
+  const ctrlEnter = async (held: object = {}) => {
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Enter",
+      ctrlKey: true,
+      ...held,
+    });
+    await settle();
+  };
 
-  it("ticks a step and completes with Ctrl Enter", () => {
+  it("ticks a step and completes with Ctrl Enter", async () => {
     show();
     fireEvent.click(screen.getByRole("checkbox", { name: "Check the calendar" }));
     expect(callsTo("shutdownCheck")).toEqual([["i1", true]]);
-    fireEvent.keyDown(screen.getByRole("form"), { key: "Enter", ctrlKey: true });
+    await ctrlEnter({ repeat: true });
+    expect(callsTo("shutdownComplete")).toHaveLength(0);
+    expect(document.activeElement).toBe(document.body); // As when you arrive on the page.
+    await ctrlEnter();
     expect(callsTo("shutdownComplete")).toHaveLength(1);
+  });
+
+  it("never completes the day while the checklist is being edited", async () => {
+    show();
+    await click("Edit checklist");
+    await ctrlEnter();
+    expect(callsTo("shutdownSetItems")).toHaveLength(0);
+    field("item-0").focus();
+    await ctrlEnter();
+    expect(callsTo("shutdownSetItems")).toHaveLength(1);
+    expect(callsTo("shutdownComplete")).toHaveLength(0);
+  });
+
+  it("says when sessions still wait for their log, and links to it", async () => {
+    show().unmount();
+    expect(screen.queryByTestId("unlogged")).toBeNull();
+    show(2);
+    expect(screen.getByTestId("unlogged").textContent).toContain("2 sessions aren't logged yet");
+    await click("Log them");
+    expect(onOpenLog).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a checklist being edited, and closes it once saved", async () => {
@@ -173,6 +214,39 @@ describe("Shutdown", () => {
       [{ id: "i1", text: "Check the calendar" }, { text: "Plan tomorrow" }],
     ]);
     expect(screen.getByRole("button", { name: "Edit checklist" })).toBeTruthy();
+  });
+});
+
+describe("Timetables in Settings", () => {
+  const autumn = { id: "c1", name: "Autumn", fileName: "autumn.ics", importedAt: 1, upcoming: 5 };
+
+  it("asks from the keyboard, cancels with Esc, and gives the focus back", async () => {
+    reply("calendarList", [autumn]);
+    render(<TimetableSection />);
+    await settle();
+    const opener = screen.getByRole("button", { name: "Remove from today on" });
+    opener.focus();
+    await click("Remove from today on");
+    const panel = screen.getByRole("alertdialog", { name: "Confirm removal" });
+    expect(document.activeElement).toBe(panel); // Not "Remove": Enter must not confirm.
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(callsTo("calendarRemove")).toHaveLength(0);
+  });
+
+  it("gives the focus to the title when the row that asked is gone", async () => {
+    reply("calendarList", [autumn]);
+    render(<TimetableSection />);
+    await settle();
+    screen.getByRole("button", { name: "Remove from today on" }).focus();
+    await click("Remove from today on");
+    // An import replaces everything meanwhile: the list, and the question, go.
+    reply("calendarList", []);
+    await changed("plan");
+    expect(screen.queryByTestId("calendar")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Timetable");
   });
 });
 

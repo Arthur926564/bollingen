@@ -5,7 +5,7 @@ import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
 import { useDraft } from "../lib/drafts";
-import { isSubmitKey } from "../lib/shortcuts";
+import { useSubmitKey } from "../lib/shortcuts";
 import { useRun } from "../lib/useRun";
 import { KIND_LABEL, clockLabel } from "../lib/timeline";
 import { keyLabel } from "../lib/platform";
@@ -13,16 +13,23 @@ import { keyLabel } from "../lib/platform";
 export function ShutdownView({
   state,
   loadError,
+  unlogged,
+  onOpenLog,
   onOpenPlan,
 }: {
   state: ShutdownState | undefined;
   /** Reading the state failed (the last one read stays on screen). */
   loadError?: string;
+  /** Sessions that ended without a log, from any day. */
+  unlogged: number;
+  onOpenLog: () => void;
   onOpenPlan: (date: string) => void;
 }) {
   // The checklist being edited, null while it isn't; a kept draft opens the editor again.
   const editing = useDraft<ItemText[] | null>("checklist", null);
   const { error, run } = useRun();
+  // While the checklist is being edited, the key saves it from its own form and does nothing else.
+  useSubmitKey(() => state && !editing.value && run(api.shutdownComplete()));
   if (!state) return <ErrorNote message={loadError} />;
   const left = state.items.length - state.checked.length;
 
@@ -53,12 +60,6 @@ export function ShutdownView({
             e.preventDefault();
             run(api.shutdownComplete());
           }}
-          onKeyDown={(e) => {
-            if (isSubmitKey(e)) {
-              e.preventDefault();
-              run(api.shutdownComplete());
-            }
-          }}
         >
           <ul className="grid gap-1">
             {state.items.map((item) => {
@@ -84,6 +85,16 @@ export function ShutdownView({
           {state.items.length === 0 && (
             <p className="text-muted">
               Your checklist is empty. Add the steps that close your day.
+            </p>
+          )}
+
+          {unlogged > 0 && (
+            <p className="border-rule mt-8 border-t pt-6" data-testid="unlogged">
+              {unlogged === 1 ? "One session isn't" : `${unlogged} sessions aren't`} logged yet, so{" "}
+              {unlogged === 1 ? "its" : "their"} minutes don&apos;t count.{" "}
+              <LinkButton tone="deep" onClick={onOpenLog}>
+                {unlogged === 1 ? "Log it" : "Log them"}
+              </LinkButton>
             </p>
           )}
 

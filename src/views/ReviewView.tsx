@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LinkButton } from "../components/LinkButton";
 import type { PlanOutcome } from "../bindings/PlanOutcome";
 import type { ReviewData } from "../bindings/ReviewData";
@@ -20,8 +20,10 @@ import {
 } from "../lib/review";
 import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
-import { isSubmitKey } from "../lib/shortcuts";
+import { useSubmitKey } from "../lib/shortcuts";
 import { useChanged } from "../lib/useChanged";
+import { useEveryMinute } from "../lib/useEveryMinute";
+import { useWhenFree } from "../lib/useWhenFree";
 import { useQuery } from "../lib/useQuery";
 import { useRun } from "../lib/useRun";
 import { keyLabel } from "../lib/platform";
@@ -29,8 +31,19 @@ import { UndoNote, useUndo } from "../components/UndoNote";
 import { NumberField } from "../components/NumberField";
 
 export function ReviewView() {
-  const data = useQuery(api.review);
+  // Another week's review replaces this one only once you have finished typing.
+  const whenFree = useWhenFree();
+  const week = useRef<string>(undefined);
+  const load = useCallback(async () => {
+    let next = await api.review();
+    const wait = week.current && week.current !== next.week.start ? whenFree() : undefined;
+    if (wait) next = await wait.then(api.review);
+    week.current = next.week.start;
+    return next;
+  }, [whenFree]);
+  const data = useQuery(load);
   useChanged(["review", "plan", "sessions", "settings"], data.reload);
+  useEveryMinute(data.reload);
   if (!data.data) return <ErrorNote message={data.error} />;
   return <Review key={data.data.week.start} data={data.data} />;
 }
@@ -108,6 +121,8 @@ function Review({ data }: { data: ReviewData }) {
   };
   const id = REVIEW_STEPS[step]?.id;
   const last = step === REVIEW_STEPS.length - 1;
+  // Completing is a click: on the last step the key only adds the block being typed.
+  useSubmitKey(() => last || go(step + 1));
 
   return (
     <Page title={`Week of ${shortDate(data.week.start)}`}>
@@ -131,15 +146,7 @@ function Review({ data }: { data: ReviewData }) {
         ))}
       </ol>
 
-      <div
-        className="min-h-80"
-        onKeyDown={(e) => {
-          if (isSubmitKey(e) && !last) {
-            e.preventDefault();
-            go(step + 1);
-          }
-        }}
-      >
+      <div className="min-h-80">
         {id === "hours" && (
           <div className="grid gap-8">
             <WeekChart week={data.week} today={data.week.days[6]?.date ?? ""} past />
@@ -570,7 +577,7 @@ function AddDeepBlock({ date }: { date: string }) {
       <NumberField
         aria-label="Minutes"
         min={15}
-        step={15}
+        step={5}
         className="field w-20 py-1"
         value={minutes}
         onChange={setMinutes}
