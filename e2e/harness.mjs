@@ -158,7 +158,8 @@ export async function waitFor(probe, what = "condition", timeout = 10_000) {
   }
 }
 
-/** tauri-driver, answering. Another process can take a port between finding and using it. */
+/** tauri-driver, answering. Another process can take a port between finding and using it: then
+ * tauri-driver exits, or, if the native driver's port was taken, runs on and never answers. */
 async function startDriver(env) {
   for (let attempt = 1; ; attempt++) {
     const [port, nativePort] = [await freePort(), await freePort()];
@@ -173,15 +174,17 @@ async function startDriver(env) {
       fetch(`http://127.0.0.1:${port}/status`, { signal: AbortSignal.timeout(2_000) }).then(
         (r) => r.ok,
       );
-    try {
-      await waitFor(() => failed || driver.exitCode !== null || answers(), "tauri-driver");
-      if (failed) throw new Error(`cannot run ${DRIVER}: ${failed.message}`);
-      if (driver.exitCode === null) return { driver, port };
-      if (attempt === 3) throw new Error(`tauri-driver exited with ${driver.exitCode}`);
-    } catch (error) {
-      driver.kill();
-      throw error;
-    }
+    const problem = await waitFor(
+      () => failed || driver.exitCode !== null || answers(),
+      "tauri-driver",
+    ).then(
+      () => driver.exitCode !== null && new Error(`tauri-driver exited with ${driver.exitCode}`),
+      (error) => error,
+    );
+    if (failed) throw new Error(`cannot run ${DRIVER}: ${failed.message}`);
+    if (!problem) return { driver, port };
+    driver.kill();
+    if (attempt === 3) throw problem;
   }
 }
 
