@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Calendar } from "../bindings/Calendar";
 import type { Preview } from "../bindings/Preview";
 import { api } from "../lib/api";
@@ -20,6 +20,7 @@ interface Pending {
 
 /** Import a timetable from an .ics file; update or remove one imported before (D29). */
 export function TimetableSection() {
+  const heading = useRef<HTMLHeadingElement>(null);
   const calendars = useQuery(api.calendarList);
   useChanged(["plan"], calendars.reload);
   const [pending, setPending] = useState<Pending>();
@@ -70,6 +71,8 @@ export function TimetableSection() {
     api
       .calendarRemove(c.id)
       .then(() => {
+        // The row goes, with the button that has the focus.
+        if (document.activeElement?.closest("[data-testid=calendar]")) heading.current?.focus();
         calendars.reload();
         setStatus({ ok: true, text: `Removed “${c.name}” from today on.` });
       })
@@ -79,7 +82,9 @@ export function TimetableSection() {
   return (
     <section className="grid max-w-xl gap-4" aria-labelledby="timetable-heading">
       <div>
-        <h2 id="timetable-heading">Timetable</h2>
+        <h2 id="timetable-heading" ref={heading} tabIndex={-1}>
+          Timetable
+        </h2>
         <p className="text-muted mt-1 text-sm">
           Import lectures and fixed appointments from a calendar file (.ics: from your
           university&apos;s timetable, Google Calendar, Outlook). They become commitments in your

@@ -957,7 +957,7 @@ A fresh agent graded the whole app after phase 7; another reviewed the plan for 
 - **Pages that show the time or "today" refresh every minute.** The planner read the clock only when
   something changed: its red line stood still, and left open overnight it stayed on yesterday.
 - **A new day waits until you stop typing or dragging** (`useWhenFree`), five minutes at most for a
-  field left untouched. An edit to a day that has ended can't be saved, by the planner's rules: the
+  field or a press left untouched. An edit to a day that has ended can't be saved, by the planner's rules: the
   page says it is lost.
 - **Ctrl Enter belongs to the page, not to a form inside it.** From a form it submits that form; it
   never completes the shutdown while the checklist is being edited, nor a review: that stays a
@@ -966,7 +966,8 @@ A fresh agent graded the whole app after phase 7; another reviewed the plan for 
 - **A reminder before the day's start is late that night.** Friday 00:30 is the night after Friday,
   as everywhere else in the app a day runs until its next start.
 - **Calendar exceptions are read the way their series writes its times**, since some exporters leave
-  the zone out. The stored key of an occurrence is unchanged, so updates still match.
+  the zone out. Stored keys stay the same, except for extra dates (RDATE) without a zone, which an
+  update matches by day.
 - **The CI failure of the typed-title test was the test's:** it measured the page while it slid in.
 - **Left as they are:** the planner's save queue (subtle, but tested); chrono (D45).
 

@@ -81,7 +81,8 @@ export function NumberField({
         }}
       />
       {invalid && (
-        <span id={id} className="text-alert text-xs">
+        // Hidden from the label around it, or it would join the field's name; still its description.
+        <span id={id} aria-hidden className="text-alert text-xs">
           {problem}
         </span>
       )}

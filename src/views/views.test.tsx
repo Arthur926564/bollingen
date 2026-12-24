@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { clearDrafts } from "../lib/drafts";
@@ -146,6 +146,15 @@ describe("Scoreboard", () => {
   });
 });
 
+it("Scoreboard keeps up with the clock", async () => {
+  vi.useFakeTimers();
+  reply("scoreboard", scoreboard());
+  render(<ScoreboardView />);
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(callsTo("scoreboard")).toHaveLength(2);
+  vi.useRealTimers();
+});
+
 describe("Shutdown", () => {
   const onOpenLog = vi.fn();
   const show = (unlogged = 0) =>
@@ -233,6 +242,22 @@ describe("Timetables in Settings", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
     expect(callsTo("calendarRemove")).toHaveLength(0);
+  });
+
+  it("gives the focus to the title once the timetable is removed", async () => {
+    reply("calendarList", [autumn]);
+    render(<TimetableSection />);
+    await settle();
+    screen.getByRole("button", { name: "Remove from today on" }).focus();
+    await click("Remove from today on");
+    screen.getByRole("button", { name: "Remove" }).focus();
+    reply("calendarRemove", null);
+    reply("calendarList", []);
+    await click("Remove");
+    await settle();
+    expect(callsTo("calendarRemove")).toEqual([["c1"]]);
+    expect(screen.queryByTestId("calendar")).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Timetable");
   });
 
   it("gives the focus to the title when the row that asked is gone", async () => {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { isTyping, leaveField } from "./nav";
 
-/** A field untouched for this long holds nothing back: you left the page open. */
+/** Untouched for this long, nothing is held back: you left the page open. (A press can also end
+ * unseen, under a native menu.) */
 const IDLE_MS = 5 * 60_000;
 
 /**
@@ -16,8 +17,8 @@ export function useWhenFree(): () => Promise<void> | undefined {
   const waiting = useRef<(() => void)[]>([]);
 
   const free = useCallback(() => {
-    const typing = isTyping(document.activeElement) && Date.now() - touched.current < IDLE_MS;
-    if (pressed.current || typing) return false;
+    const busy = pressed.current || isTyping(document.activeElement);
+    if (busy && Date.now() - touched.current < IDLE_MS) return false;
     leaveField();
     return true;
   }, []);
@@ -30,7 +31,10 @@ export function useWhenFree(): () => Promise<void> | undefined {
     // A moment later: the page first does its own part (saves the field, drops the block).
     const soon = () => setTimeout(finish);
     const touch = () => (touched.current = Date.now());
-    const press = () => (pressed.current = true);
+    const press = () => {
+      touch();
+      pressed.current = true;
+    };
     const release = () => {
       pressed.current = false;
       soon();
@@ -40,6 +44,7 @@ export function useWhenFree(): () => Promise<void> | undefined {
       ["input", touch],
       ["keydown", touch],
       ["pointerdown", press],
+      ["pointermove", touch],
       ["pointerup", release],
       ["pointercancel", release],
       ["focusout", soon],

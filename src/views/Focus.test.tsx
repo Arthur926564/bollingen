@@ -67,7 +67,8 @@ describe("Focus", () => {
     await changed("sessions");
     type("accomplished", "Lemma 4");
     fireEvent.click(screen.getByRole("button", { name: /Focused/ }));
-    fireEvent.submit(screen.getByRole("form", { name: "Log the session" }));
+    // Ctrl Enter saves the log, with the focus on nothing as after a click.
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     expect(callsTo("logSession")).toEqual([
       [
         "s1",

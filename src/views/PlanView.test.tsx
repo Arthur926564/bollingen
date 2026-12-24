@@ -235,6 +235,38 @@ describe("Plan left open", () => {
     expect(screen.getByRole("alert").textContent).toContain("ended before your last change");
   });
 
+  it("waits while the mouse is down, but not for a release that never came", async () => {
+    vi.useFakeTimers();
+    await open();
+    fireEvent.pointerDown(document.body);
+    midnight();
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+    expect(heading()).toContain("8 December");
+    fireEvent.pointerUp(document.body);
+    await act(() => vi.advanceTimersByTimeAsync(5));
+    expect(heading()).toContain("9 December");
+
+    cleanup();
+    reply("loadPlan", () => dayPlan(stored));
+    await open();
+    fireEvent.pointerDown(document.body);
+    midnight();
+    await act(() => vi.advanceTimersByTimeAsync(7 * 60_000));
+    expect(heading()).toContain("9 December");
+  });
+
+  it("forgets yesterday's selected block on the new day", async () => {
+    await open();
+    await press("j");
+    expect(document.querySelector("input[name=blockTitle]")).toBeTruthy();
+    // The weekly copy of the same block, under the same key.
+    reply("loadPlan", () => dayPlan(stored, { date: TOMORROW, today: TOMORROW }));
+    await changed("plan");
+    await later();
+    expect(heading()).toContain("9 December");
+    expect(document.querySelector("input[name=blockTitle]")).toBeNull();
+  });
+
   it("clears a failed read's message once one works, never a refused save's", async () => {
     await open();
     refuse("loadPlan", "database is locked");
