@@ -153,6 +153,14 @@ const freePort = () =>
     });
   });
 
+/** Whether nothing holds `port` any more: a closed app's webview can, for a moment. */
+const isFree = (port) =>
+  new Promise((done) => {
+    const server = createServer()
+      .once("error", () => done(false))
+      .listen(port, "127.0.0.1", () => server.close(() => done(true)));
+  });
+
 export async function waitFor(probe, what = "condition", timeout = 10_000) {
   const end = Date.now() + timeout;
   let last;
@@ -207,6 +215,8 @@ async function startAttached(env, binary, args) {
   // `appPid` can't tell a test's app from your own there, and `stop` ends what it finds.
   if (process.env.GITHUB_ACTIONS !== "true") throw new Error("on Windows, these run in CI only");
   const [port, debugPort] = [await freePort(), process.env.DEBUG_PORT];
+  // Else the driver could attach to the last test's webview, or this one go without the port.
+  await waitFor(() => isFree(debugPort), "the last app to let go of the debugging port", 30_000);
   const app = spawn(binary, args, {
     env: {
       ...env,
@@ -338,15 +348,17 @@ export async function launch({
     /** Switch WebDriver to the window whose Tauri label is `label`. */
     switchTo: async (label) => {
       const handles = await call("GET", `${s}/window/handles`);
+      const seen = [];
       for (const handle of handles) {
         await call("POST", `${s}/window`, { handle });
-        if (
-          (await execute("return window.__TAURI_INTERNALS__.metadata.currentWindow.label")) ===
-          label
-        )
-          return;
+        // A page that isn't the app's, or not yet, has no label: the next one may be it.
+        const [is, url] = await execute(
+          "return [window.__TAURI_INTERNALS__?.metadata.currentWindow.label ?? null, location.href]",
+        );
+        if (is === label) return;
+        seen.push(`${is} at ${url}`);
       }
-      throw new Error(`no window labelled ${label} among ${handles.length}`);
+      throw new Error(`no window labelled ${label} among: ${seen.join(", ")}`);
     },
     find,
     /** What an element shows. Trimmed: older WebKits end it with a line break. */
