@@ -296,7 +296,7 @@ export function DaySummary({
       {move && (
         <section aria-labelledby="move-heading" className="grid gap-2 text-sm" data-testid="move">
           <h2 id="move-heading" className="text-sm">
-            Room for a longer block
+            Room for one more long block
           </h2>
           <p>
             Move{" "}
