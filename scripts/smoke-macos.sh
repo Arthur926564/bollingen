@@ -22,20 +22,24 @@ lipo "$app/Contents/MacOS/bollingen" -verify_arch x86_64 arm64
 codesign --verify --deep --strict --verbose=2 "$app"
 
 export BOLLINGEN_DATA_DIR=$RUNNER_TEMP/smoke-data
-"$app/Contents/MacOS/bollingen" &
-pid=$!
+# As the Finder would open it, not as a program of this shell.
+open --env BOLLINGEN_DATA_DIR="$BOLLINGEN_DATA_DIR" "$app"
+pid=
 finish() {
   local status=$?
   if [[ $status -ne 0 ]]; then
     cat "$BOLLINGEN_DATA_DIR/bollingen.log" 2>/dev/null || true
     screencapture -x artifacts/smoke/macos-failed.png || true
   fi
-  kill "$pid" 2>/dev/null || true
+  [[ -z "$pid" ]] || kill "$pid" 2>/dev/null || true
 }
 trap finish EXIT
 for _ in $(seq 60); do [[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]] && break; sleep 1; done
 [[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]]
+pid=$(pgrep -f "^$app/Contents/MacOS/bollingen")
 sleep 10
+# An ordinary app, with a place in the Dock ("Foreground"), not a background one.
+lsappinfo info -only ApplicationType "$pid" | tee /dev/stderr | grep -q Foreground
 screencapture -x artifacts/smoke/macos-open.png || echo "::warning::no screenshot"
 kill -0 "$pid"
 
