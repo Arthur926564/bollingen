@@ -9,10 +9,15 @@ on:
     paths:
       - .github/workflows/previews.yml
       - scripts/smoke-*
+      - scripts/msix.ps1
+      - packaging/windows/**
       - src-tauri/tauri*.conf.json
       - src-tauri/Cargo.toml
       - src-tauri/build.rs
       - src-tauri/src/mini.rs
+      - src-tauri/src/store.rs
+      - src-tauri/src/events.rs
+      - src-tauri/src/export.rs
       - e2e/harness.mjs
       - e2e/seed.mjs
       - e2e/run-windows.sh
@@ -50,6 +55,16 @@ jobs:
       - run: npx tauri build
       - name: Install, open, uninstall
         run: scripts/smoke-windows.ps1
+      - name: The Store package, installed, updated, removed
+        run: scripts/smoke-msix.ps1
+      # Unsigned, so it installs nowhere: it is for uploading to the Store, which signs it.
+      - run: scripts/msix.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-store-package
+          path: target/release/bundle/msix/*.msix
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-unsigned-preview

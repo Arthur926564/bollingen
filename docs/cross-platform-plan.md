@@ -23,6 +23,7 @@ and opens both packages, and runs ten end-to-end tests on Windows (D53): stage 3
   `cmd /c start`.
 - **MSIX spike questions:** does a Store build see an earlier NSIS install's data, and does a
   Store update keep it? If not, signed NSIS beats the Store for an app whose value is its history.
+  **Answered 2026-12-24 (D54):** an update keeps it, uninstalling deletes it. Nobody has an earlier install to carry over.
 - **Alt+Shift (Q3) risks to test in the VM:** left Alt+Shift is Windows' default input-language
   switch; Word uses Alt+Shift+D. A Windows-made database carries its shortcuts to Linux via export.
 - `.gitattributes` `* text=auto eol=lf` is safe today (no CRLF files in the index).

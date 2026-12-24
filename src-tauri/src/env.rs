@@ -45,7 +45,7 @@ pub const VARS: &[Var] = &[
     Var {
         name: FAKE_PLATFORM,
         read_by: "app",
-        purpose: "`macos` or `windows`: the pages render as on that system (keys, Settings, \
+        purpose: "`macos`, `windows` or `windows-store`: the pages render as on that system (keys, Settings, \
                   Blocking); the shell still acts as Linux.",
     },
     Var {

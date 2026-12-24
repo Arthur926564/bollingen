@@ -58,3 +58,18 @@ test("Linux: as before", async () => {
     await app.quit();
   }
 });
+
+test("The Store's copy: no other way to new versions, and a warning before uninstalling", async () => {
+  const app = await launch(as("windows-store"));
+  try {
+    assert.equal(await app.execute("return window.__BOLLINGEN_PLATFORM__"), "windows");
+    await app.goTo("settings");
+    await app.waitForText("Uninstalling Bollingen also deletes your data");
+    const text = await app.text();
+    assert.ok(!text.includes("Check for new versions"), "the Store brings them");
+    assert.ok(!text.includes("Your data is in"), "Windows keeps it in a folder of its own");
+    await app.screenshot("m14-store-settings");
+  } finally {
+    await app.quit();
+  }
+});

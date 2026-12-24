@@ -11,11 +11,13 @@ pub(crate) fn stamp() -> String {
 
 /// Where exports go, in order: `BOLLINGEN_EXPORT_DIR` (tests), else Downloads, else the data
 /// folder. On macOS and Windows the data folder also comes after Downloads, for when the
-/// system refuses access to it (macOS asks the user first; D34).
+/// system refuses access to it (macOS asks the user first; D34). Never in the Store's copy, where
+/// uninstalling deletes that folder and the export with it (D54).
 pub(crate) fn export_dirs(app: &AppHandle, state: &AppState) -> Vec<PathBuf> {
     let fallback = state.data_dir.join("exports");
     let first = crate::env::export_dir().or_else(|| app.path().download_dir().ok());
     match first {
+        first if crate::store::app_id().is_some() => first.into_iter().collect(),
         Some(dir) if cfg!(any(target_os = "macos", windows)) => vec![dir, fallback],
         Some(dir) => vec![dir],
         None => vec![fallback],

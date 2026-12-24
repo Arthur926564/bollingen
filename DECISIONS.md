@@ -58,6 +58,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D51** A landing page that shows the problem first, published by hand
 - **D52** Plan suggests the one move that makes room for a long block
 - **D53** Windows and macOS packages, tried on GitHub's machines before anyone else's
+- **D54** Windows through the Microsoft Store
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1059,6 +1060,30 @@ We own neither a Windows computer nor a Mac. Stage 3 of `docs/cross-platform-pla
   Apple-chip half is built and never run, and the tests no longer run on an Apple chip.
 - **The smoke tests set `BOLLINGEN_DATA_DIR`** like all others. That uninstalling keeps your data is checked with a stand-in file
   where the real folder would be.
+
+## D54 — Windows through the Microsoft Store (2026-12-24)
+
+The first real computer to get the Windows installer refused it: Smart App Control blocks files with
+no known author, and has no exception for a single app. So an unsigned
+installer isn't good enough, not even as a preview.
+
+- **The Store signs the app itself,** and an account for one person is free. Paid signing (Microsoft's Artifact Signing)
+  is open to individuals in the US and Canada only. That Smart App Control lets a Store app through is expected, not yet seen.
+- **What had to be true first: an update keeps the data.** Windows gives a Store app a private place in AppData.
+  `scripts/smoke-msix.ps1` installs the package, opens it, updates it and opens it again: the database is still
+  there, unchanged by the update.
+- **Uninstalling deletes the data,** unlike the installer. Settings says so in the Store's copy, and to export first. The
+  Store page must say it too. Keeping the data outside needs a restricted permission, and
+  Microsoft's pages don't say when the Store allows it.
+- **Versions:** the Store refuses one that starts with 0, so the package's first number is always one more than the app's
+  (0.2.0 is 1.2.0.0).
+- **The Store's copy knows it is one** from the folder it runs in. It has no "Check for new versions", since the Store
+  brings them, and it sends notifications under the id Windows gave it.
+- **The Store's name and publisher** are in `packaging/windows/identity.json`. They aren't secret: they are in every
+  package, and publishing takes the account.
+- **Not done:** the Store page, and a person trying it. Some Windows 10 computers
+  lack WebView2, which the installer fetches and the Store package can't: the app must say so and link to it before it is
+  submitted.
 
 ## Open questions for me
 
