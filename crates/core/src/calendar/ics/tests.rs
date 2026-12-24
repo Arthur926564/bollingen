@@ -478,3 +478,31 @@ fn an_event_repeating_by_the_minute_is_left_out_and_said() {
     assert_eq!(p.occurrences.len(), 365);
     assert!(p.occurrences.iter().all(|o| o.title == "daily"));
 }
+
+#[test]
+fn extra_dates_without_a_zone_can_be_moved_and_cancelled() {
+    let p = parse_zh(&cal("BEGIN:VEVENT\r
+UID:r\r
+DTSTART;TZID=Europe/Zurich:20260930T091500\r
+DTEND;TZID=Europe/Zurich:20260930T110000\r
+RDATE:20261007T091500,20261014T091500,20261021T091500\r
+EXDATE:20261014T091500\r
+SUMMARY:Lab\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:r\r
+RECURRENCE-ID:20261007T091500\r
+DTSTART;TZID=Europe/Zurich:20261008T140000\r
+DTEND;TZID=Europe/Zurich:20261008T150000\r
+SUMMARY:Lab (moved)\r
+END:VEVENT\r
+"));
+    assert_eq!(
+        starts(&p),
+        vec![
+            "Wed 30 Sep 09:15 Lab",
+            "Thu 08 Oct 14:00 Lab (moved)",
+            "Wed 21 Oct 09:15 Lab",
+        ]
+    );
+}

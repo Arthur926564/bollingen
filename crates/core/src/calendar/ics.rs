@@ -527,7 +527,7 @@ pub fn parse<Tz: TimeZone>(
             // Timed values only: a DATE or a PERIOD isn't a lecture time.
             for v in times.values(p) {
                 if let Some(w @ (When::Floating(_) | When::Zoned(_))) = v {
-                    starts.push(w);
+                    starts.push(w.like(start, tz));
                 }
             }
         }
