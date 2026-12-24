@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 jobs=${E2E_JOBS:-4}
 logs=$(mktemp -d "${TMPDIR:-/tmp}/bollingen-e2e-logs.XXXXXX")
 trap 'rm -rf "$logs"' EXIT
+trap 'exit 130' INT TERM
 
 # Biggest file first, one to each group in turn: size is a fair guess at time.
 mapfile -t files < <(ls -S e2e/m[0-9]*.e2e.mjs)
@@ -29,4 +30,5 @@ for ((g = 0; g < jobs; g++)); do
 done
 count() { cat "$logs"/* | awk -v k="$1" '$1 == "ℹ" && $2 == k { n += $3 } END { print n + 0 }'; }
 echo "e2e: $(count pass) of $(count tests) tests passed, $(count skipped) skipped"
+[[ $(count tests) -gt 0 ]] || { echo "e2e: no test ran" >&2; exit 1; }
 exit "$failed"

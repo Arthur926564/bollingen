@@ -40,10 +40,18 @@ const KEYS = {
 
 export const freshDataDir = () => mkdtempSync(join(process.env.E2E_TMP, "app-"));
 
-/** Run the binary as a second instance; it forwards its flags to the running app and exits. */
+/**
+ * Run the binary as a second instance; it forwards its flags to the running app and exits.
+ * It gets no display: GTK would fail to start, so this throws unless the launch hands over
+ * before starting anything (src-tauri/src/handover.rs).
+ */
 export const runCli = (dataDir, ...args) =>
   execFileSync(BINARY, args, {
-    env: { ...process.env, ...(dataDir ? { BOLLINGEN_DATA_DIR: dataDir } : {}) },
+    env: {
+      ...process.env,
+      DISPLAY: undefined,
+      ...(dataDir ? { BOLLINGEN_DATA_DIR: dataDir } : {}),
+    },
     timeout: 10_000,
     stdio: "ignore",
   });
