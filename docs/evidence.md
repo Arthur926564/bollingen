@@ -146,7 +146,7 @@ Sources: [Sheeran, Listrom & Gollwitzer 2025](https://doi.org/10.1080/10463283.2
 
 In a randomised trial with 467 people, blocking the internet on their phones for two weeks improved a measured attention test a little, and wellbeing more.
 
-_What it doesn't show:_ Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. That was about phones. On computers, 32 office workers rated their focus higher with distracting sites blocked, but those with most control over their work took fewer breaks and were more stressed. In an unpublished trial with 455 online workers (Marotta & Acquisti 2017), sites blocked for them raised hourly earnings; blocks they chose themselves, as here, made no clear difference.
+_What it doesn't show:_ Only about one in four kept the block on for at least 10 of the 14 days, and people knew whether they were blocked. That was about phones. On computers, 32 office workers rated their focus higher with distracting sites blocked, but those with most control over their work took fewer breaks and were more stressed. In an unpublished trial with 455 online workers (Marotta & Acquisti 2017), sites blocked for them raised hourly earnings; people left to choose their own blocks, as here, used them little and showed no clear difference.
 
 Sources: [Castelo et al. 2025](https://doi.org/10.1093/pnasnexus/pgaf017) · [Mark, Czerwinski & Iqbal 2018](https://doi.org/10.1145/3173574.3173666)
 

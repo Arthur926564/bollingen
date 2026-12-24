@@ -19,7 +19,7 @@ page brings their findings together. The full reports, with every citation, are 
 
 ## 1. What the evidence says, in ten points
 
-1. **Leaving unfinished work leaves residue, and a one-line plan may reduce it.** When you switch away from an unfinished task, thoughts about it linger and hurt the next task (Leroy 2009; independent conceptual replication, Newton et al. 2020). A short written "ready to-resume" plan (where I am, what I'll do next) reduced the residue and protected the _next_ task, in small studies from one lab (Leroy & Glomb 2018); whether it helps when you return was not tested. Unfinished tasks pull you back (Ovsiankina effect, 2025 meta-analysis); the famous Zeigarnik _memory_ effect does not hold. **B for residue and the pull to resume; B− (to C) for the plan.**
+1. **Leaving unfinished work leaves residue, and a one-line plan may reduce it.** When you switch away from an unfinished task, thoughts about it linger and hurt the next task (Leroy 2009; independent conceptual replication, Newton et al. 2020). A short written "ready-to-resume" plan (where I am, what I'll do next) reduced the residue and protected the _next_ task, in small studies from one lab (Leroy & Glomb 2018); whether it helps when you return was not tested. Unfinished tasks pull you back (Ovsiankina effect, 2025 meta-analysis); the famous Zeigarnik _memory_ effect does not hold. **B for residue and the pull to resume; B− (to C) for the plan.**
 2. **People plan too optimistically, and seeing their own past durations is the fix that works.** The planning fallacy is robust (**A**); people also misremember how long past tasks took. Being shown your measured past durations improved predictions (Roy et al. 2008, **B**); telling people to "be realistic" does little.
 3. **Self-monitoring works, best when it is written down** (Harkin et al. 2016, 138 RCTs, d = 0.40, **A**). The end-of-session log rests on this, by analogy: most of the goals were about health.
 4. **If-then plans help, less than their fame suggests** (**B**; corrected 2026-12-24, first graded A).
@@ -52,7 +52,7 @@ page brings their findings together. The full reports, with every citation, are 
    openings by 57% (Grüning 2023, **B**). Batching notifications beats both "always on" and "never"
    (Fitz 2019, **B**). Caveats: a co-author of the delay trial founded the app tested, and
    blocking gave people with control over their own work fewer breaks and more stress (Mark 2018,
-   **C**).
+   **C**); and in an unpublished trial, sites blocked for people raised hourly earnings but self-chosen blocks did not clearly do so (Marotta & Acquisti 2017, **C**, [06](06-update-2026-12-24.md)).
 9. **Self-reported time is only moderately accurate** (r ≈ .38 with logs, errors in both directions;
    Parry 2021, **A**, measured on digital media use, not work time). And the step from tracking to
    insight to change is thinly supported (Kersten-van Dijk 2017, **B**): records help most when they
