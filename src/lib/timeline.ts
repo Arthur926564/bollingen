@@ -128,6 +128,26 @@ export function drawBlock(
   return { kind: "deep", title: "", startMin: start, endMin: end };
 }
 
+/** A shorter gap is a breather, not a place for work. */
+export const SHORTEST_FREE = 20;
+/** The longest block put in a free stretch at once. */
+export const LONGEST_FILL = 90;
+
+/**
+ * The free stretches between the day's blocks, from `now` on if the day is today. What comes
+ * after the last block is the evening, not free time to fill; a day without blocks has none.
+ */
+export function freeStretches(blocks: Draft[], now: number | null): Bounds[] {
+  const sorted = [...blocks].sort((x, y) => x.startMin - y.startMin);
+  const free: Bounds[] = [];
+  let cursor = now === null ? (sorted[0]?.startMin ?? 0) : Math.ceil(now / SNAP) * SNAP;
+  for (const b of sorted) {
+    if (b.startMin - cursor >= SHORTEST_FREE) free.push({ start: cursor, end: b.startMin });
+    cursor = Math.max(cursor, b.endMin);
+  }
+  return free;
+}
+
 /** First free slot of up to `length` minutes at or after `from`. */
 export function nextGap(
   blocks: Draft[],

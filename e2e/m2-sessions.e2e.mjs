@@ -127,6 +127,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
       "Draft the methods section: Write up the sampling",
       "[data-testid=context-pick-up]",
     );
+    await app.waitForText("Start now");
     await app.clickButton("Continue this");
     await waitFor(
       async () =>

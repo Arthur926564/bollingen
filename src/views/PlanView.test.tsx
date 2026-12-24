@@ -435,6 +435,25 @@ describe("undoing a delete", () => {
   });
 });
 
+describe("free stretches", () => {
+  it("lists them from now on, and puts a deep block in one", async () => {
+    stored = [block("a", "Email", 600, 630), block("b", "Seminar", 780, 840)];
+    await open();
+    // Now is 10:00: only the time between the two is free.
+    expect(screen.getByTestId("free").textContent).toBe("10:30–13:00 2 h 30 minUse");
+    fireEvent.click(screen.getByRole("button", { name: "Use 10:30–13:00 for a deep block" }));
+    await settle();
+    expect(stored.map((b) => [b.kind, b.startMin, b.endMin])).toContainEqual(["deep", 630, 720]);
+  });
+
+  it("offers none on a day that can't be edited", async () => {
+    stored = [block("a", "Email", 600, 630), block("b", "Seminar", 780, 840)];
+    reply("loadPlan", () => dayPlan(stored, { editable: false }));
+    await open();
+    expect(screen.queryByTestId("free")).toBeNull();
+  });
+});
+
 describe("a day you left", () => {
   it("never replaces the one on screen, however late it answers", async () => {
     const answers = new Map<string | undefined, () => void>();

@@ -7,6 +7,7 @@ const week = (start: string): Week => {
   return {
     start,
     targetMinutes: 600,
+    beforeStart: false,
     totalMinutes: 0,
     days: Array.from({ length: 7 }, (_, i) => ({
       date: new Date(s.getTime() + i * 86_400_000).toISOString().slice(0, 10),

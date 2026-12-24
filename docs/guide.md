@@ -29,11 +29,12 @@ The numbers in brackets are the keys that open each screen.
 
 1. **Morning: plan.** Open Plan (`2`) and lay out the day in blocks. Fixed hours (lectures,
    meetings, TA hours) are _commitments_; set them to repeat weekly once and every day starts
-   from them, or import your timetable from an .ics file (Settings → Timetable). A
+   from them, or import your calendar from an .ics file (Settings → Timetable). A
    commitment may overlap other blocks (they are drawn side by side): you choose which one
    you attend. Drawing on a lone commitment selects it: to overlap one, drag a block onto it
    or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put
-   your deep blocks where your energy is.
+   your deep blocks where your energy is: the panel lists the free stretches from now
+   to your last block, and **Use** puts a deep block in one.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`
@@ -42,7 +43,8 @@ The numbers in brackets are the keys that open each screen.
 3. **End of a session: log it.** Press `E`. The timer's minutes are filled in; change them if
    some didn't count (both stay visible). Say how focused it felt, what got done and what
    pulled you away. A crash or a sleeping laptop never adds time you didn't work. If the session stopped before its plan, write the next step: the
-   start form offers it next time ("Continue this").
+   start form offers it next time: **Start now** starts on it at once, **Continue this** fills
+   the form first.
 4. **The day changes: re-plan.** A meeting overruns? Press `R` in Plan. The past stays as it
    was, you redraw the rest, and the earlier version is kept. Re-planning is the method
    working, not failing.

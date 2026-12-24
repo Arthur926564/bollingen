@@ -120,6 +120,54 @@ describe("Focus", () => {
     expect(field("intention").value).toBe("");
   });
 
+  it("starts at once where the last session stopped, or fills the form with it", async () => {
+    reply("focusContext", {
+      welcomeBack: null,
+      lengthHistory: null,
+      plan: null,
+      pickUp: { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" },
+      lines: ["pickUp"],
+    });
+    render(<Page />);
+    await settle();
+    type("intention", "Something else");
+    type("location", "Library");
+    type("plannedMinutes", "900");
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    expect(callsTo("startSession")).toEqual([]);
+    type("plannedMinutes", "90");
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    expect(callsTo("startSession")).toEqual([
+      [{ intention: "Lemma 4", location: "Library", rules: "", plannedMinutes: 90 }],
+    ]);
+    // What you had typed for later is kept, on the next form too.
+    cleanup();
+    render(<Page />);
+    await settle();
+    expect(field("intention").value).toBe("Something else");
+    fireEvent.click(screen.getByRole("button", { name: "Continue this" }));
+    expect(field("intention").value).toBe("Lemma 4");
+    expect(callsTo("startSession")).toHaveLength(1);
+    // Filled in, then started: the form is empty next time.
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    cleanup();
+    render(<Page />);
+    await settle();
+    expect(field("intention").value).toBe("");
+
+    // Only a length chosen for this start: the default is back next time.
+    fireEvent.click(screen.getByRole("button", { name: "10 min" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    expect(callsTo("startSession").at(-1)).toMatchObject([{ plannedMinutes: 10 }]);
+    cleanup();
+    render(<Page />);
+    await settle();
+    expect(field("plannedMinutes").value).toBe("90");
+  });
+
   it("keeps the log per session", async () => {
     reply("awaitingLog", [endedSession()]);
     const first = render(<Page />);

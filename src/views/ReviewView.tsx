@@ -154,8 +154,9 @@ function Review({ data }: { data: ReviewData }) {
             {data.history.map((r) => (
               <li key={r.id}>
                 <p className="font-medium">
-                  Week of {shortDate(r.weekStart)}: {formatMinutes(r.loggedMinutes)} of{" "}
-                  {formatMinutes(r.targetMinutes)}
+                  Week of {shortDate(r.weekStart)}: {formatMinutes(r.loggedMinutes)}
+                  {/* A week before you started is one of these: it had no target of yours. */}
+                  {r.loggedMinutes > 0 && ` of ${formatMinutes(r.targetMinutes)}`}
                 </p>
                 {r.wentWell && <p className="text-muted">Helped: {r.wentWell}</p>}
                 {r.toChange && <p className="text-muted">Change: {r.toChange}</p>}

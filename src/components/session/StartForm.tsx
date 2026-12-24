@@ -43,6 +43,14 @@ export function StartForm({
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
 
+  const startNow = (fill: { intention: string }) => {
+    // Not a submit, so ask for what a submit checks: a length out of range.
+    if (!form.current?.reportValidity()) return;
+    const used = !draft.intention.trim() || draft.intention === fill.intention;
+    // Something else you had typed stays for later.
+    void run(onStart({ ...draft, ...fill }).then(() => used && typed.saved(typed.value)));
+  };
+
   return (
     <form
       ref={form}
@@ -59,16 +67,26 @@ export function StartForm({
             <li key={line.key} data-testid={`context-${line.key}`}>
               {line.text}
               {line.fill && (
-                <LinkButton
-                  tone="deep"
-                  className="ml-2"
-                  onClick={() => {
-                    set(line.fill ?? {});
-                    intention.current?.focus();
-                  }}
-                >
-                  Continue this
-                </LinkButton>
+                <>
+                  <LinkButton
+                    tone="deep"
+                    className="ml-2"
+                    title={`Start ${draft.plannedMinutes} min on this at once`}
+                    onClick={() => line.fill && startNow(line.fill)}
+                  >
+                    Start now
+                  </LinkButton>
+                  <LinkButton
+                    className="ml-3"
+                    title="Fill the form with it, to change first"
+                    onClick={() => {
+                      set(line.fill ?? {});
+                      intention.current?.focus();
+                    }}
+                  >
+                    Continue this
+                  </LinkButton>
+                </>
               )}
             </li>
           ))}
@@ -81,7 +99,7 @@ export function StartForm({
           name="intention"
           rows={2}
           className="field words text-xl"
-          placeholder="A finished draft of the methods section"
+          placeholder="A first draft of the introduction"
           value={draft.intention}
           onChange={(e) => set({ intention: e.target.value })}
         />

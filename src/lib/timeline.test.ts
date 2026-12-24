@@ -3,6 +3,7 @@ import type { Draft } from "../bindings/Draft";
 import {
   clockLabel,
   cycleKind,
+  freeStretches,
   drawBlock,
   moveBlock,
   nextGap,
@@ -19,6 +20,30 @@ const blk = (startMin: number, endMin: number, kind: Draft["kind"] = "deep"): Dr
   title: "",
   startMin,
   endMin,
+});
+
+describe("free stretches", () => {
+  const day = [blk(720, 780, "break"), blk(540, 600), blk(610, 640, "commitment")];
+
+  it("lie between the blocks, and leave out breathers and the evening", () => {
+    expect(freeStretches(day, null)).toEqual([{ start: 640, end: 720 }]);
+    expect(freeStretches([], null)).toEqual([]);
+  });
+
+  it("start from now on the day itself", () => {
+    expect(freeStretches(day, 481)).toEqual([
+      { start: 485, end: 540 },
+      { start: 640, end: 720 },
+    ]);
+    expect(freeStretches(day, 690)).toEqual([{ start: 690, end: 720 }]);
+    expect(freeStretches(day, 705)).toEqual([]);
+    expect(freeStretches([], 600)).toEqual([]);
+  });
+
+  it("count overlapping commitments as busy until the last one ends", () => {
+    const lectures = [blk(540, 700, "commitment"), blk(560, 600, "commitment"), blk(760, 800)];
+    expect(freeStretches(lectures, null)).toEqual([{ start: 700, end: 760 }]);
+  });
 });
 
 describe("clock", () => {

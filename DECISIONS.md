@@ -54,6 +54,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D47** Docs that say what is true now
 - **D48** What a second grading found
 - **D49** Show the evidence with its limits; no "science-based" slogan
+- **D50** The first five minutes: begin with less, judge nothing, no tour
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -988,6 +989,24 @@ The idea was to set Bollingen apart by resting on current research. A second lit
   costs one sentence a week.
 - **Not built:** background noise (it slightly hurts people without ADHD), and advice on sleep,
   caffeine or exercise (not a planner's job).
+
+## D50 — The first five minutes: begin with less, judge nothing, no tour (2026-12-24)
+
+What makes the app worth keeping for someone who opens it for the first time? Six invented people (two
+students, a developer, a tax consultant, a freelancer, a teacher), played by an AI, looked at the empty screens. That is a way to notice problems,
+not evidence of what real people want: nobody real was asked.
+
+- **Weeks before you started are not compared with a target.** The first review said "10 h under
+  the target" for a week before the app was installed. A week counts from the first logged
+  session, or from the first target you set. In "Earlier reviews" any week with nothing logged shows no target.
+- **Start now** next to "Continue this": resuming is one press, at the length on the form.
+- **Free before your last block:** Plan lists the free stretches from now on. The app lists and you choose; it never schedules. Gaps
+  under 20 minutes and the time after the last block are left out. **Use** adds at most 90 minutes.
+- **A 10-minute length** for short gaps. It is a length like the others, not a Pomodoro.
+- **No tour or picture on first opening.** A drawing of what interruptions do to a day was tried as a web page; the
+  invented people liked it once and did not want it in the way. It fits a landing page better.
+- **Not built:** a summary to send to others (five of the six would never use it), and
+  showing a "busy" status elsewhere (it needs the network).
 
 ## Open questions for me
 

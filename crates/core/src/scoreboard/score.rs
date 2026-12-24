@@ -22,6 +22,21 @@ pub fn target_for(week: NaiveDate, targets: &BTreeMap<NaiveDate, i64>) -> i64 {
         .map_or(DEFAULT_TARGET_MINUTES, |(_, m)| *m)
 }
 
+/// Whether `week` came before you started: nothing logged by its end, and no target of yours
+/// for it. Such a week has nothing to fall short of.
+#[must_use]
+pub fn before_start(
+    week: NaiveDate,
+    daily: &DailyMinutes,
+    targets: &BTreeMap<NaiveDate, i64>,
+) -> bool {
+    let logged = daily
+        .keys()
+        .next()
+        .is_some_and(|d| *d < week + Days::new(7));
+    !logged && targets.range(..=week).next_back().is_none()
+}
+
 #[must_use]
 pub fn days_of_week(week: NaiveDate) -> [NaiveDate; 7] {
     std::array::from_fn(|i| week + Days::new(i as u64))
@@ -130,6 +145,21 @@ mod tests {
         assert_eq!(target_for(d("2026-11-23"), &t), 480);
         assert_eq!(target_for(d("2026-11-30"), &t), 720);
         assert_eq!(target_for(d("2026-12-07"), &t), 720);
+    }
+
+    #[test]
+    fn weeks_before_the_first_session_or_target_have_nothing_to_fall_short_of() {
+        let none = BTreeMap::new();
+        assert!(before_start(d("2026-11-30"), &daily(&[]), &none));
+        let m = daily(&[("2026-12-06", 60)]);
+        assert!(before_start(d("2026-11-23"), &m, &none));
+        // The week whose last day holds the first session, and any later one, however empty.
+        assert!(!before_start(d("2026-11-30"), &m, &none));
+        assert!(!before_start(d("2026-12-07"), &m, &none));
+        // A target you set counts from its week on.
+        let set = BTreeMap::from([(d("2026-11-23"), 480)]);
+        assert!(before_start(d("2026-11-16"), &m, &set));
+        assert!(!before_start(d("2026-11-23"), &daily(&[]), &set));
     }
 
     #[test]

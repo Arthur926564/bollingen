@@ -81,7 +81,7 @@ export function Heatmap({ weeks }: { weeks: Week[] }) {
               <tr key={w.start}>
                 <td className="pr-6">{shortDate(w.start)}</td>
                 <td className="pr-6">{formatMinutes(w.totalMinutes)}</td>
-                <td>{formatMinutes(w.targetMinutes)}</td>
+                <td>{w.beforeStart ? "–" : formatMinutes(w.targetMinutes)}</td>
               </tr>
             ))}
           </tbody>

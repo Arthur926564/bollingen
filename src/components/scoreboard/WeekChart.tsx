@@ -22,6 +22,21 @@ export function WeekChart({
   const share = week.targetMinutes / 5;
   const left = week.targetMinutes - week.totalMinutes;
 
+  if (week.beforeStart) {
+    return (
+      <div>
+        <p className="text-4xl font-light tracking-tight" data-testid="week-total">
+          {formatMinutes(week.totalMinutes)}
+        </p>
+        <p className="text-muted mt-2">
+          {past
+            ? "Nothing logged yet, so nothing to compare."
+            : "Your first logged session starts the count."}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div data-chart className="relative">
       <p className="text-4xl font-light tracking-tight" data-testid="week-total">

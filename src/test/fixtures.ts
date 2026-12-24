@@ -114,6 +114,7 @@ export const week = (start = "2026-12-07", over: Partial<Week> = {}): Week => ({
   start,
   targetMinutes: 600,
   totalMinutes: 0,
+  beforeStart: false,
   days: Array.from({ length: 7 }, (_, i) => ({
     date: addDays(start, i),
     minutes: 0,
