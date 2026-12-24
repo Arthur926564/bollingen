@@ -1,0 +1,91 @@
+# The Microsoft Store page
+
+What to enter in Partner Center, and in which order (D54). The Windows version has no site or app
+blocking and no start at login yet: nothing here may promise them.
+
+## Texts
+
+**Short description** (the first 270 characters show)
+
+> A quiet notebook for deep work. Plan your day in blocks, give one thing your full attention, write
+> down how it went, and end the day properly. Free, open source, no account.
+
+**Description**
+
+> Some work needs an hour or two without interruption: writing, studying, designing, solving something
+> hard. Bollingen helps you find that time, protect it, and see how much of it you really had.
+>
+> Plan your day in blocks. Put your deep work, meetings, email and breaks on one timeline. Import
+> your calendar from a file. When the day changes, plan the rest again from now.
+>
+> Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
+> press D: it is counted, and you carry on. A small window can show the minutes left.
+>
+> Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
+>
+> End the day. A short checklist you can edit, then the workday is over.
+>
+> Look back once a week. See your hours, what pulled you away, and choose next week's target.
+>
+> Bollingen is not a Pomodoro timer. A session lasts as long as the work needs, and only three things ever
+> notify you: the end of a session, the end of your day and your weekly review.
+>
+> Every screen but Settings has a small "Why?" that says what research found about the practice, and what it
+> doesn't show.
+>
+> Your notes stay on your computer: no account, no tracking, no network requests. Uninstalling the app deletes
+> them, so export them from Settings first if you want to keep them.
+>
+> On Windows, Bollingen does not block websites or apps yet.
+>
+> Bollingen is free software (GPL-3.0). It is inspired by the book Deep Work and is not affiliated with its
+> author or publisher.
+
+**Features** (one per line)
+
+- Plan the day in blocks on a timeline
+- Import a calendar from an .ics file
+- Sessions as long as the work needs
+- Count an urge with one key instead of following it
+- A small window with the minutes left
+- A shutdown checklist for the end of the day
+- A weekly review and a target of deep hours
+- Light and dark
+- Export everything as JSON or CSV
+
+**What's new:** leave empty the first time.
+
+## Pictures
+
+From [`screenshots/store/`](screenshots/store) (`make store-screenshots`), in this order, with these captions:
+
+1. `plan.png`: Your day on one timeline. When it changes, plan the rest again.
+2. `session.png`: One thing, your full attention.
+3. `log.png`: Write down what got done and how it felt.
+4. `scoreboard.png`: The deep hours you really had, against your own target.
+5. `weekly-review.png`: Once a week, see what pulled you away.
+6. `shutdown.png`: End the day on purpose.
+7. `plan-in-session.png`: During a session the whole app goes quiet.
+
+App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
+
+## Other fields
+
+- **Price:** free. **Category:** Productivity.
+- **Privacy policy:** `https://github.com/Arthur926564/bollingen/blob/main/PRIVACY.md`
+- **Website:** `https://github.com/Arthur926564/bollingen`. **Support:** its `/issues` page.
+- **Age rating:** answer the questionnaire as it applies: no violence, no chat, no purchases, no location, nothing
+  shared with others.
+- **Why `runFullTrust`:** "Bollingen is a desktop app written in Rust with Tauri. It needs full trust to run as an ordinary
+  desktop program: a tray icon, keyboard shortcuts that work from other apps, a small always-on-top timer, and
+  a local SQLite database."
+- **Publishing:** choose "Don't publish this submission until I select Publish now".
+
+## Steps
+
+1. The release is out and its version is not 0.1.0.
+2. Actions → Previews → Run workflow, on `main`. From the run, download `windows-store-package` and unzip it.
+3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
+4. Fill in the fields above and submit. Microsoft reviews it.
+5. Once approved, publish. Then install it from the Store on the computer that refused the installer, with the
+   checklist in [cross-platform-plan.md](cross-platform-plan.md).

@@ -6,6 +6,7 @@
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | [guide.md](guide.md)                                           | Using the app: each practice of the book and its screen                      |
 | [evidence.md](evidence.md)                                     | What studies found about each practice; generated from `src/lib/evidence.ts` |
+| [store-page.md](store-page.md)                                 | What the Microsoft Store page says, its pictures, and the steps to submit    |
 | [development.md](development.md)                               | Building, testing, releasing, environment variables                          |
 | [../packaging/README-blockd.md](../packaging/README-blockd.md) | Installing the site-blocking helper by hand                                  |
 | [../PROGRESS.md](../PROGRESS.md)                               | Where the project stands, what is next, known limits                         |
