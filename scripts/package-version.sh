@@ -18,5 +18,5 @@ new=$(git ls-files --others --exclude-standard)
 if [[ -n $new && -z $dirty ]]; then
   printf 'Not in the package, because git does not track them:\n%s\n' "$new" >&2
 fi
-# A package version can't hold a hyphen (0.2.0-rc.1).
-echo "${version//-/_}.r$(git rev-list --count HEAD).g$(git rev-parse --short HEAD)$dirty"
+# 0.2.0-rc.1 becomes 0.2.0rc.1: no hyphen allowed, and pacman sorts it before 0.2.0.
+echo "${version//-/}.r$(git rev-list --count HEAD).g$(git rev-parse --short HEAD)$dirty"

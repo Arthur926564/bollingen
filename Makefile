@@ -73,8 +73,7 @@ devroot:
 # own installer and webkit2gtk-4.1 from the dev root (D7); a missing tool still fails the build.
 # Output: packaging/arch/*.pkg.tar.zst
 package:
-	version=$$(scripts/package-version.sh) && cd packaging/arch && \
-		BOLLINGEN_PKGVER=$$version ../../$(D) makepkg -f -d --noconfirm --cleanbuild
+	cd packaging/arch && ../../$(D) makepkg -f -d --noconfirm --cleanbuild
 
 # The release packages (.deb, .rpm, AppImage) as .github/workflows/release.yml builds them,
 # with the real identity, in target/prod/release/bundle. The .deb and .rpm include the helper.

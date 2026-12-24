@@ -2,8 +2,10 @@
 # `make package`, or `makepkg -si` here.
 _repo="$(realpath "$startdir/../..")"
 pkgname=bollingen
-# Once, by `make package`: makepkg reads this file several times. Empty (refused) stops makepkg.
+# Asked once: makepkg reads this file again after the build, when the commit may have moved.
+# Empty (refused) stops makepkg.
 pkgver=${BOLLINGEN_PKGVER:-$("$_repo/scripts/package-version.sh")}
+export BOLLINGEN_PKGVER=$pkgver
 pkgrel=1
 pkgdesc="Bollingen: time-block planner and focus app inspired by the book Deep Work"
 arch=('x86_64')
@@ -20,6 +22,8 @@ install=bollingen.install
 source=()
 
 prepare() {
+  # Nothing left from an earlier build: only what the commit holds.
+  rm -rf "${srcdir:?}/$pkgname"
   mkdir -p "$srcdir/$pkgname"
   if [[ $pkgver == *.dirty ]]; then
     git -C "$_repo" ls-files -z -co --exclude-standard \
