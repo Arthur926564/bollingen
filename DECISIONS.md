@@ -57,6 +57,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D50** The first five minutes: begin with less, judge nothing, no tour
 - **D51** A landing page that shows the problem first, published by hand
 - **D52** Plan suggests the one move that makes room for a long block
+- **D53** Windows and macOS packages, tried on GitHub's machines before anyone else's
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1039,6 +1040,22 @@ The owner liked "So move the meetings, not the work" on the landing page (D51) a
   event (moving it here moves nothing in real life), a weekly commitment (a lecture, most often), or a block
   that has begun or has a session.
 - **It promises room, not results** (D49): where the time goes is arithmetic; what you do with it is yours.
+
+## D53 — Windows and macOS packages, tried on GitHub's machines before anyone else's (2026-12-24)
+
+We own neither a Windows computer nor a Mac. Stage 3 of `docs/cross-platform-plan.md` starts anyway.
+
+- **The Previews workflow** builds the Windows installer and a macOS disk image for both kinds of chip, then does what a user
+  would: installs, opens, opens a second time, and on Windows uninstalls. Files stay with the run for 14 days.
+- **On Windows the end-to-end tests run too,** those that need nothing from Linux. The harness starts the app itself and attaches Edge's
+  driver to its webview: through tauri-driver no session starts on those machines.
+- **Nobody is offered these files yet.** Windows waits until a person has tried it on a real computer: tray, notifications,
+  sleep and keyboard layouts can't be judged from here. macOS also waits for notarization (Apple's paid membership).
+- **macOS is signed ad hoc:** no known author, but a whole seal. Without it Apple chips call a downloaded app damaged.
+- **CI's Mac is an Intel one.** The Apple-chip ones often had no machine free and the job was cancelled. The
+  Apple-chip half is therefore built, and never run.
+- **The smoke tests set `BOLLINGEN_DATA_DIR`** like all others. That uninstalling keeps your data is checked with a stand-in file
+  where the real folder would be.
 
 ## Open questions for me
 
