@@ -24,6 +24,8 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 - **The next release.** Its provenance (D45) is the one part of the release job that no trial run
   could prove. `CLAUDE.md` has the steps.
+- **The landing page** (`site/`, D51) is built, not online. After the next release: Settings → Pages →
+  Source: GitHub Actions, then Actions → Site → Run workflow. `make site` shows it on this computer.
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
 - **macOS and Windows, stage 3 onwards:** [docs/cross-platform-plan.md](docs/cross-platform-plan.md).

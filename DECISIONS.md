@@ -55,6 +55,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D48** What a second grading found
 - **D49** Show the evidence with its limits; no "science-based" slogan
 - **D50** The first five minutes: begin with less, judge nothing, no tour
+- **D51** A landing page that shows the problem first, published by hand
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1007,6 +1008,19 @@ not evidence of what real people want: nobody real was asked.
   invented people liked it once and did not want it in the way. It fits a landing page better.
 - **Not built:** a summary to send to others (five of the six would never use it), and
   showing a "busy" status elsewhere (it needs the network).
+
+## D51 — A landing page that shows the problem first, published by hand (2026-12-24)
+
+- **It opens with a picture you can change,** not a list of features: one lost hour, cut into more pieces until no long
+  session fits; then a day whose meetings you move. Plain arithmetic, and the page says so. It names no study and
+  promises no result (D49).
+- **It says what puts people off before they download:** Linux only, young, nobody has tested it.
+- **It loads only its own files** (its content policy enforces it): no fonts, scripts or counters from elsewhere, as
+  the app makes no requests. We can't count visitors, and accept that.
+- **`site/` is plain HTML, CSS and JavaScript,** no framework. `scripts/site.sh` adds the screenshots, icon and
+  fonts the repo already has, so nothing is kept twice. The arithmetic is in `site/day.js`, tested with the rest.
+- **The Site workflow runs only when someone presses it.** The page sends people to the latest release, and today
+  that is still Cloister 0.1.0: publish after the next release.
 
 ## Open questions for me
 
