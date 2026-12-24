@@ -46,7 +46,7 @@ export function StartForm({
   const startNow = (fill: { intention: string }) => {
     // Not a submit, so ask for what a submit checks: a length out of range.
     if (!form.current?.reportValidity()) return;
-    const used = draft.intention === fill.intention;
+    const used = !draft.intention.trim() || draft.intention === fill.intention;
     // Something else you had typed stays for later.
     void run(onStart({ ...draft, ...fill }).then(() => used && typed.saved(typed.value)));
   };

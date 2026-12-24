@@ -141,7 +141,10 @@ describe("Focus", () => {
     expect(callsTo("startSession")).toEqual([
       [{ intention: "Lemma 4", location: "Library", rules: "", plannedMinutes: 90 }],
     ]);
-    // What you had typed for later is kept.
+    // What you had typed for later is kept, on the next form too.
+    cleanup();
+    render(<Page />);
+    await settle();
     expect(field("intention").value).toBe("Something else");
     fireEvent.click(screen.getByRole("button", { name: "Continue this" }));
     expect(field("intention").value).toBe("Lemma 4");
@@ -153,6 +156,16 @@ describe("Focus", () => {
     render(<Page />);
     await settle();
     expect(field("intention").value).toBe("");
+
+    // Only a length chosen for this start: the default is back next time.
+    fireEvent.click(screen.getByRole("button", { name: "10 min" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    expect(callsTo("startSession").at(-1)).toMatchObject([{ plannedMinutes: 10 }]);
+    cleanup();
+    render(<Page />);
+    await settle();
+    expect(field("plannedMinutes").value).toBe("90");
   });
 
   it("keeps the log per session", async () => {
