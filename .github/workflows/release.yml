@@ -2,7 +2,8 @@
 # attaches them to a *draft* GitHub Release: check it, then press "Publish". Run it by hand
 # (Actions → Release → Run workflow) to build the files without making a release; they stay as
 # an artifact. When GitHub has no Mac free, that CI job is cancelled and no draft appears: use
-# "Re-run failed jobs" on the same run. Nothing here uses a cache: a poisoned one would end up in the packages.
+# "Re-run failed jobs" on the same run.
+# The packages are built without a cache: a poisoned one would end up in them.
 name: Release
 
 on:
@@ -136,6 +137,7 @@ jobs:
         if: github.event_name == 'push'
         with:
           draft: true
+          prerelease: ${{ contains(needs.version.outputs.version, '-') }}
           name: Bollingen ${{ needs.version.outputs.version }}
           body_path: notes.md
           files: release/*
