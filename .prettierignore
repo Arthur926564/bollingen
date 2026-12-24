@@ -8,3 +8,4 @@ src-tauri/gen
 src/bindings
 package-lock.json
 Cargo.lock
+docs/evidence.md

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
 import { keyLabel } from "../lib/platform";
 import { shortcutRows, useHelpShortcuts, type Scope } from "../lib/shortcuts";
+import { Dialog } from "./Dialog";
 
 const GROUPS: [string, Scope[]][] = [
   ["Everywhere", ["everywhere", "form"]],
@@ -9,36 +9,11 @@ const GROUPS: [string, Scope[]][] = [
   ["Plan", ["plan", "undo"]],
 ];
 
-/** Every shortcut, in a modal dialog: the page behind it is inert until it closes. */
+/** Every shortcut. */
 export function KeyboardHelp({ onClose }: { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  // Closed before it leaves the page, so the browser gives the focus back.
-  useLayoutEffect(() => {
-    const el = dialog.current;
-    if (el && !el.open) el.showModal();
-    return () => el?.close();
-  }, []);
   useHelpShortcuts({ close: onClose });
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="help-heading"
-      className="help-dialog bg-sheet text-ink border-rule m-auto max-h-[85vh] w-[36rem] overflow-y-auto rounded-lg border p-6 shadow-lg"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      // The dialog fills its box, so a click on the element itself is on the backdrop or its edge.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 id="help-heading" className="text-lg">
-          Keyboard shortcuts
-        </h2>
-        <button type="button" className="btn px-2.5 py-1 text-sm" onClick={onClose}>
-          Close <kbd>Esc</kbd>
-        </button>
-      </div>
+    <Dialog title="Keyboard shortcuts" onClose={onClose}>
       <div className="grid gap-5">
         {GROUPS.map(([title, scopes]) => (
           <section key={title}>
@@ -59,6 +34,6 @@ export function KeyboardHelp({ onClose }: { onClose: () => void }) {
           Global shortcuts (start, log an urge, open the app) are set in Settings.
         </p>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
