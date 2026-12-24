@@ -16,6 +16,10 @@ describe("viewForKey", () => {
     expect(press("1", { target: document.createElement("input") })).toBeUndefined();
   });
 
+  it("goes by position, so the top row of a French keyboard works without Shift", () => {
+    expect(press("&", { code: "Digit1" })).toBe(VIEWS[0].id);
+  });
+
   it("Alt+digit works while typing, whatever the layout prints", () => {
     const input = document.createElement("textarea");
     expect(press("¡", { altKey: true, code: "Digit2", target: input })).toBe(VIEWS[1].id);

@@ -3,6 +3,7 @@ import { LinkButton } from "../components/LinkButton";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
+import { isSubmitKey } from "../lib/shortcuts";
 import { useRun } from "../lib/useRun";
 import { KIND_LABEL, clockLabel } from "../lib/timeline";
 import { keyLabel } from "../lib/platform";
@@ -37,7 +38,7 @@ export function ShutdownView({
             run(api.shutdownComplete());
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            if (isSubmitKey(e)) {
               e.preventDefault();
               run(api.shutdownComplete());
             }

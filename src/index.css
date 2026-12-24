@@ -220,6 +220,10 @@
       inset 3px 0 0 color-mix(in srgb, var(--ink) 55%, transparent),
       inset 0 0 0 1px var(--rule);
   }
+  /* A literal colour: older WebKit gives ::backdrop no custom properties. */
+  .help-dialog::backdrop {
+    background: rgb(11 36 51 / 0.4);
+  }
   .words {
     font-family: var(--font-serif);
     font-weight: 300;

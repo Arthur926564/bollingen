@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { VIEWS, isTyping, viewForKey, type ViewId } from "./lib/nav";
+import { VIEWS, isTyping, type ViewId } from "./lib/nav";
+import { useAppShortcuts } from "./lib/shortcuts";
 import { api } from "./lib/api";
 import { useQuery } from "./lib/useQuery";
 import { useSessionState } from "./lib/useSessionState";
@@ -46,29 +47,13 @@ export function App() {
     [],
   );
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      // Escape leaves a text field so single-key shortcuts work again.
-      if (event.key === "Escape" && isTyping(event.target)) {
-        (event.target as HTMLElement).blur();
-        return;
-      }
-      if (event.key === "?" && !isTyping(event.target)) {
-        event.preventDefault();
-        setHelp((h) => !h);
-        return;
-      }
-      if (event.key === "Escape") setHelp(false);
-      const next = viewForKey(event);
-      if (next) {
-        event.preventDefault();
-        if (next === "plan") setPlanDate(undefined);
-        setView(next);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  const goTo = (next: ViewId) => {
+    // A field that saves when you leave it (a block's title) saves before its page goes.
+    if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    if (next === "plan") setPlanDate(undefined);
+    setView(next);
+  };
+  useAppShortcuts({ showHelp: () => setHelp(true), goTo });
 
   if (shutdown.state?.done && !deep) return <Calm state={shutdown.state} />;
 
@@ -96,10 +81,7 @@ export function App() {
             data-view={item.id}
             aria-current={view === item.id ? "page" : undefined}
             className="text-muted hover:text-ink hover:bg-wash/50 aria-[current=page]:bg-wash aria-[current=page]:text-ink flex cursor-pointer items-center justify-between rounded-md px-3 py-1.5 text-left transition-colors duration-150 aria-[current=page]:font-medium"
-            onClick={() => {
-              if (item.id === "plan") setPlanDate(undefined);
-              setView(item.id);
-            }}
+            onClick={() => goTo(item.id)}
           >
             {item.label}
             <kbd aria-hidden title={`${i + 1} or ${keyLabel(`Alt+${i + 1}`)}`}>

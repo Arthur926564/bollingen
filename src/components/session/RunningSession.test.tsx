@@ -70,11 +70,14 @@ describe("RunningSession keys", () => {
     vi.restoreAllMocks();
   });
 
-  it("binds its key listener once, however often the clock re-renders it (plan 2.7)", () => {
+  it("binds its key listeners once, however often the clock re-renders it (plan 2.7)", () => {
     const add = vi.spyOn(window, "addEventListener");
     setup();
+    const bound = () => add.mock.calls.filter(([type]) => type === "keydown").length;
+    const atFirst = bound();
+    expect(atFirst).toBeGreaterThan(0);
     act(() => vi.advanceTimersByTime(5000));
-    expect(add.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(1);
+    expect(bound()).toBe(atFirst);
   });
 
   it("Space pauses after a click on Urge resisted: the click leaves no focus (plan 2.6)", () => {

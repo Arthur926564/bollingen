@@ -3,6 +3,7 @@ import { LinkButton } from "../LinkButton";
 import type { NewSession } from "../../bindings/NewSession";
 import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
+import { isSubmitKey } from "../../lib/shortcuts";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
@@ -48,7 +49,7 @@ export function StartForm({
         void run(onStart(draft));
       }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        if (isSubmitKey(e)) {
           e.preventDefault();
           // Through the form, so its fields are checked first (a minutes field over 720).
           e.currentTarget.requestSubmit();

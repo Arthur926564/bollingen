@@ -6,6 +6,7 @@ import type { PlanBlock } from "../../bindings/PlanBlock";
 import type { Recurring } from "../../bindings/Recurring";
 import { describeRule } from "../../lib/recurring";
 import { formatMinutes } from "../../lib/session";
+import { shortcutRows } from "../../lib/shortcuts";
 import {
   KINDS,
   KIND_LABEL,
@@ -273,26 +274,17 @@ export function DaySummary({
           it.
         </p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {(
-            [
-              ["N", "New block"],
-              ["J K", "Next, previous"],
-              ["Shift ↑↓", "Move 15 min"],
-              ["Alt ↑↓", "Resize 15 min"],
-              ["T", "Change kind"],
-              ["Enter", "Rename"],
-              ["S", "Start session"],
-              ["R", "Re-plan from now"],
-              ["[ ] .", "Previous, next day, today"],
-            ] as const
-          ).map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt>
-                <kbd>{keyLabel(k)}</kbd>
-              </dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
+          {shortcutRows("plan").map(
+            (s) =>
+              s.panel && (
+                <div key={s.show} className="contents">
+                  <dt>
+                    <kbd>{keyLabel(s.show)}</kbd>
+                  </dt>
+                  <dd>{s.panel}</dd>
+                </div>
+              ),
+          )}
         </dl>
         <p className="mt-2">
           Lectures in a calendar app?{" "}

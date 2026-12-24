@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { OpenSession } from "../../bindings/OpenSession";
 import type { PickUp } from "../../bindings/PickUp";
 import { pickUpLine } from "../../lib/focus";
-import { forFocusedControl, isTyping } from "../../lib/nav";
 import { formatClock, liveFocusedMs, remainingMs, sameWork } from "../../lib/session";
+import { useShortcuts } from "../../lib/shortcuts";
 import { useNow } from "../../lib/useNow";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
@@ -46,31 +46,25 @@ export function RunningSession({
   const { error, run } = useRun();
   const noteField = useRef<HTMLInputElement>(null);
 
-  // Bound once (plan 2.7); it reads the latest state through `onKeyRef`.
-  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  useEffect(() => {
-    onKeyRef.current = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || forFocusedControl(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-      const key = e.key.toLowerCase();
-      if (ending) {
-        if (key === "escape") setEnding(false);
-        else if (key === "enter") run(controls.end(false));
-        else if (key === "a") run(controls.end(true));
-        else return;
-      } else if (key === "n" && paused) noteField.current?.focus();
-      else if (key === " ") run(controls.toggle());
-      else if (key === "d") run(controls.distraction());
-      else if (key === "e") setEnding(true);
-      else if (key === "m") run(controls.mini());
-      else return;
-      e.preventDefault();
-    };
+  // `false` leaves the key alone: these work only while the end choices aren't shown, and the
+  // others only while they are.
+  const choosing = (does: () => unknown) => () => (ending ? does() : false);
+  const working = (does: () => unknown) => () => (ending ? false : does());
+  useShortcuts("ending", {
+    log: choosing(() => run(controls.end(false))),
+    abandon: choosing(() => run(controls.end(true))),
+    keepGoing: choosing(() => setEnding(false)),
   });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => onKeyRef.current(e);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useShortcuts("session", {
+    toggle: working(() => run(controls.toggle())),
+    note: () => {
+      if (ending || !paused) return false;
+      noteField.current?.focus();
+    },
+    urge: working(() => run(controls.distraction())),
+    end: working(() => setEnding(true)),
+    mini: working(() => run(controls.mini())),
+  });
 
   const focusedMin = Math.floor(liveFocusedMs(open, now) / 60_000);
 
