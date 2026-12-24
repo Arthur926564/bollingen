@@ -5,13 +5,13 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Where things stand (2026-12-24)
 
-| Part               | State                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux app          | v0.1.0 is public (as Cloister). `main` is well ahead of it, as Bollingen, not yet released                                                                      |
-| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). No person has tried either; no download yet                           |
-| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen |
-| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                     |
-| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                              |
+| Part               | State                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux app          | v0.1.0 is public (as Cloister). `main` is well ahead of it, as Bollingen, not yet released                                                                                                        |
+| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Smart App Control refused the unsigned installer on a real PC: the Store is next (D54); no download yet |
+| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                   |
+| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                                                       |
+| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                                                                |
 
 ## You need to do
 
@@ -28,9 +28,9 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
   Source: GitHub Actions, then Actions → Site → Run workflow. `make site` shows it on this computer.
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
-- **macOS and Windows:** the Previews workflow makes an installer for each (D53). Next, someone tries the Windows one on a
-  real computer with the checklist in [docs/cross-platform-plan.md](docs/cross-platform-plan.md), then the release job
-  can offer it.
+- **Windows through the Microsoft Store (D54):** the package builds, updates and keeps its data on GitHub's machine.
+  Next, the user opens a free account and reserves the name, then a person tries it from the Store.
+- **macOS:** waits for Apple's paid membership (D53, [docs/cross-platform-plan.md](docs/cross-platform-plan.md)).
 - Ideas, not planned: a browser extension for a friendlier "blocked" page
   (`docs/blocking-research.md`, option 4); an import that merges, the first step towards sync.
 
