@@ -22,13 +22,16 @@ export const toDraft = (b: PlanBlock): Draft => ({
 /**
  * A day's plan with optimistic edits: the screen updates first, the backend confirms.
  * Saves are serialised and always send the latest state; reloads that arrive while a
- * save is pending are ignored so they cannot undo newer edits.
+ * save is pending are ignored so they cannot undo newer edits. A save sends the whole day, so
+ * undoing a delete goes through the same queue.
  */
 export function usePlan(date: string | undefined, revision: number | undefined) {
   const [plan, setPlan] = useState<DayPlan>();
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState<string>();
   const pending = useRef<{ date: string; blocks: Draft[] }>(undefined);
+  /** Deleted blocks to bring back, before the next save: that save lists them again. */
+  const restoring = useRef<{ date: string; id: string }[]>([]);
   const saving = useRef(false);
   const flushing = useRef<Promise<void>>(undefined);
 
@@ -58,12 +61,19 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     if (saving.current) return flushing.current;
     saving.current = true;
     try {
-      for (let next = pending.current; next; next = pending.current) {
+      while (restoring.current.length > 0 || pending.current) {
+        const restore = restoring.current.shift();
+        if (restore) {
+          await api.restoreBlock(restore.date, restore.id);
+          continue;
+        }
+        const next = pending.current;
         pending.current = undefined;
-        await api.savePlan(next.date, next.blocks);
+        if (next) await api.savePlan(next.date, next.blocks);
       }
     } catch (e: unknown) {
       pending.current = undefined;
+      restoring.current = [];
       setError(errorMessage(e));
     } finally {
       saving.current = false;
@@ -82,10 +92,26 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     [plan, flush],
   );
 
+  /** Undo deleting `block` from the day on screen. */
+  const restore = useCallback(
+    (block: Draft) => {
+      const next = [...drafts, block];
+      // Never saved, so there is no row to bring back.
+      if (!plan || !block.id) return commit(next);
+      setDrafts(next);
+      setError(undefined);
+      // A save still waiting (the delete itself, perhaps) must not delete it again.
+      if (pending.current) pending.current.blocks = next;
+      restoring.current.push({ date: plan.date, id: block.id });
+      flushing.current = flush();
+    },
+    [plan, drafts, commit, flush],
+  );
+
   /** Resolves once every edit made so far has reached the backend. */
   const saved = useCallback(async () => {
     await flushing.current;
   }, []);
 
-  return { plan, drafts, error, setError, commit, reload, saved };
+  return { plan, drafts, error, setError, commit, restore, saved };
 }

@@ -19,10 +19,12 @@ import {
 } from "../lib/review";
 import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
+import { isSubmitKey } from "../lib/shortcuts";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { useRun } from "../lib/useRun";
 import { keyLabel } from "../lib/platform";
+import { UndoNote, useUndo } from "../components/UndoNote";
 import { NumberField } from "../components/NumberField";
 
 export function ReviewView() {
@@ -99,7 +101,7 @@ function Review({ data }: { data: ReviewData }) {
       <div
         className="min-h-80"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !last) {
+          if (isSubmitKey(e) && !last) {
             e.preventDefault();
             go(step + 1);
           }
@@ -441,6 +443,9 @@ function DistractionsStep({ data }: { data: ReviewData }) {
 
 function PlanStep({ data }: { data: ReviewData }) {
   const { error, run } = useRun();
+  const undo = useUndo<{ date: string; id: string; title: string }>();
+  const remove = (date: string, { id, title }: { id: string; title: string }) =>
+    run(api.removeBlock(date, id).then(() => undo.offer({ date, id, title })));
   const total = data.nextWeek.reduce(
     (sum, d) => sum + d.deepBlocks.reduce((s, b) => s + b.endMin - b.startMin, 0),
     0,
@@ -479,9 +484,7 @@ function PlanStep({ data }: { data: ReviewData }) {
                       <span>
                         {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title}
                       </span>
-                      <LinkButton onClick={() => run(api.removeBlock(day.date, b.id))}>
-                        Remove
-                      </LinkButton>
+                      <LinkButton onClick={() => remove(day.date, b)}>Delete</LinkButton>
                     </div>
                   ),
                 )}
@@ -491,6 +494,13 @@ function PlanStep({ data }: { data: ReviewData }) {
         ))}
       </ul>
       <ErrorNote message={error} />
+      <UndoNote
+        title={undo.deleted?.title}
+        onUndo={() => {
+          if (undo.deleted) void run(api.restoreBlock(undo.deleted.date, undo.deleted.id));
+          undo.forget();
+        }}
+      />
     </div>
   );
 }

@@ -32,5 +32,19 @@ export default tseslint.config(
       "no-restricted-imports": ["error", { patterns: ["@tauri-apps/*"] }],
     },
   },
+  {
+    // Shortcuts are bound from the table in src/lib/shortcuts.ts, which the help lists.
+    files: ["src/views/**", "src/components/**", "src/App.tsx", "src/Mini.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.property.name='addEventListener'][arguments.0.value='keydown']",
+          message: "Bind shortcuts with useShortcuts (src/lib/shortcuts.ts).",
+        },
+      ],
+    },
+  },
   { files: ["e2e/**", "scripts/**", "*.config.*"], languageOptions: { globals: globals.node } },
 );

@@ -3,9 +3,10 @@ import type { Draft } from "../bindings/Draft";
 import { ErrorNote } from "../components/Page";
 import { BlockPanel, DaySummary } from "../components/plan/BlockPanel";
 import { Timeline } from "../components/plan/Timeline";
+import { UndoNote, useUndo } from "../components/UndoNote";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-import { forFocusedControl, isTyping } from "../lib/nav";
+import { useShortcuts } from "../lib/shortcuts";
 import { addDays, longDate } from "../lib/dates";
 import {
   STEP,
@@ -34,10 +35,11 @@ export function PlanView({
 }) {
   const [date, setDate] = useState<string | undefined>(initialDate);
   const [revision, setRevision] = useState<number>();
-  const { plan, drafts, error, setError, commit, saved } = usePlan(date, revision);
+  const { plan, drafts, error, setError, commit, restore, saved } = usePlan(date, revision);
   const rules = useQuery(api.recurringList);
   useChanged(["plan"], rules.reload);
   const [selected, setSelected] = useState<string>();
+  const undo = useUndo<Draft>();
   const titleRef = useRef<HTMLInputElement>(null);
   const [focusTitle, setFocusTitle] = useState(0);
 
@@ -67,6 +69,7 @@ export function PlanView({
     setDate(next);
     setRevision(undefined);
     setSelected(undefined);
+    undo.forget();
   };
   const replace = (next: Draft) => commit(drafts.map((d) => (blockRef(d) === selected ? next : d)));
   const others = () => drafts.filter((d) => blockRef(d) !== selected);
@@ -74,10 +77,21 @@ export function PlanView({
 
   const run = (p: Promise<unknown>) => p.catch((e: unknown) => setError(errorMessage(e)));
   const start = () => sel?.id && run(api.startBlock(sel.id).then(onSessionStarted));
-  const replan = () => run(api.replan().then(() => setRevision(undefined)));
+  const replan = () => {
+    undo.forget();
+    return run(api.replan().then(() => setRevision(undefined)));
+  };
   const remove = () => {
+    if (!sel) return;
     commit(others());
     setSelected(undefined);
+    undo.offer(sel);
+  };
+  const putBack = () => {
+    if (!undo.deleted) return;
+    restore(undo.deleted);
+    setSelected(blockRef(undo.deleted));
+    undo.forget();
   };
   const rule = rules.data?.find((r) => r.id === sel?.recurringId);
   const removeLater = () => {
@@ -96,43 +110,36 @@ export function PlanView({
     setFocusTitle((n) => n + 1);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!plan || !bounds || isTyping(e.target) || forFocusedControl(e) || e.ctrlKey || e.metaKey)
-        return;
-      const sorted = [...drafts].sort((a, b) => a.startMin - b.startMin);
-      const index = sorted.findIndex((d) => blockRef(d) === selected);
-      const editable = plan.editable && sel && !(info?.locked ?? false);
-      const k = e.key;
-      if ((k === "ArrowDown" || k === "ArrowUp") && (e.shiftKey || e.altKey)) {
-        if (!editable) return;
-        const delta = k === "ArrowDown" ? STEP : -STEP;
-        replace(
-          e.shiftKey
-            ? moveBlock(sel, delta, blockers(others(), sel), bounds)
-            : resizeBlock(sel, sel.endMin + delta, blockers(others(), sel), bounds),
-        );
-      } else if (k === "j" || k === "ArrowDown") {
-        const next = sorted[Math.min(sorted.length - 1, index + 1)];
-        if (next) setSelected(blockRef(next));
-      } else if (k === "k" || k === "ArrowUp") {
-        const prev = sorted[Math.max(0, index - 1)];
-        if (prev) setSelected(blockRef(prev));
-      } else if (k === "n" && plan.editable) addBlock();
-      else if (k === "Enter" && sel) setFocusTitle((n) => n + 1);
-      else if (k === "t" && editable) replace({ ...sel, kind: cycleKind(sel.kind) });
-      else if ((k === "Delete" || k === "Backspace") && editable) remove();
-      else if (k === "s" && canStart) start();
-      else if (k === "r" && plan.canReplan) replan();
-      else if (k === "[") goTo(addDays(plan.date, -1));
-      else if (k === "]") goTo(addDays(plan.date, 1));
-      else if (k === ".") goTo(undefined);
-      else if (k === "Escape") setSelected(undefined);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const editable = Boolean(plan?.editable && sel && !info?.locked);
+  const step = (by: number) => {
+    const sorted = [...drafts].sort((a, b) => a.startMin - b.startMin);
+    const index = sorted.findIndex((d) => blockRef(d) === selected);
+    const next = sorted[Math.min(sorted.length - 1, Math.max(0, index + by))];
+    if (next) setSelected(blockRef(next));
+  };
+  const nudge = (change: typeof moveBlock, minutes: number) => {
+    if (!editable || !sel || !bounds) return false;
+    replace(change(sel, minutes, blockers(others(), sel), bounds));
+  };
+  const lengthen: typeof moveBlock = (block, by, others, bounds) =>
+    resizeBlock(block, block.endMin + by, others, bounds);
+  useShortcuts("plan", {
+    add: () => (plan?.editable ? addBlock() : false),
+    moveLater: () => nudge(moveBlock, STEP),
+    moveEarlier: () => nudge(moveBlock, -STEP),
+    longer: () => nudge(lengthen, STEP),
+    shorter: () => nudge(lengthen, -STEP),
+    next: () => step(1),
+    previous: () => step(-1),
+    rename: () => (sel ? setFocusTitle((n) => n + 1) : false),
+    kind: () => (editable && sel ? replace({ ...sel, kind: cycleKind(sel.kind) }) : false),
+    remove: () => (editable ? remove() : false),
+    start: () => (canStart ? start() : false),
+    replan: () => (plan?.canReplan ? replan() : false),
+    previousDay: () => plan && goTo(addDays(plan.date, -1)),
+    nextDay: () => plan && goTo(addDays(plan.date, 1)),
+    today: () => goTo(undefined),
+    deselect: () => setSelected(undefined),
   });
 
   if (!plan) return <ErrorNote message={error} />;
@@ -184,6 +191,7 @@ export function PlanView({
                     onClick={() => {
                       setRevision(r.number === latest ? undefined : r.number);
                       setSelected(undefined);
+                      undo.forget();
                     }}
                   >
                     {r.number}
@@ -252,6 +260,7 @@ export function PlanView({
           />
         )}
       </aside>
+      <UndoNote title={undo.deleted?.title} onUndo={putBack} />
     </div>
   );
 }
