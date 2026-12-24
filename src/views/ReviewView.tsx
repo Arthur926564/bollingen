@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LinkButton } from "../components/LinkButton";
 import type { PlanOutcome } from "../bindings/PlanOutcome";
 import type { ReviewData } from "../bindings/ReviewData";
@@ -7,6 +7,7 @@ import type { Session } from "../bindings/Session";
 import { ErrorNote, Page } from "../components/Page";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
+import { useDraft } from "../lib/drafts";
 import { WEEKDAYS, shortDate, weekdayShort } from "../lib/dates";
 import {
   OUTCOMES,
@@ -34,25 +35,40 @@ export function ReviewView() {
   return <Review key={data.data.week.start} data={data.data} />;
 }
 
+/** What you answer in a review: kept while you are on another page. */
+interface Answers {
+  wentWell: string;
+  /** The change in one of two forms: free text (older reviews) or an if-then plan. */
+  freeText: boolean;
+  toChange: string;
+  planIf: string;
+  planThen: string;
+  outcome: PlanOutcome | null;
+  hours: number;
+}
+
+function asStored({ review, change, nextWeekTarget }: ReviewData): Answers {
+  return {
+    wentWell: review?.wentWell ?? "",
+    freeText: change?.kind === "freeText",
+    toChange: change?.kind === "freeText" ? change.text : "",
+    planIf: change?.kind === "plan" ? change.planIf : "",
+    planThen: change?.kind === "plan" ? change.planThen : "",
+    outcome: review?.previousPlanOutcome ?? null,
+    hours: targetHours(review?.nextTargetMinutes ?? nextWeekTarget),
+  };
+}
+
 function Review({ data }: { data: ReviewData }) {
-  const [step, setStep] = useState(0);
-  const [wentWell, setWentWell] = useState(data.review?.wentWell ?? "");
-  // How the stored review wrote its change: free text (older reviews) or an if-then plan.
-  const stored = data.change;
-  const [toChange, setToChange] = useState(stored?.kind === "freeText" ? stored.text : "");
-  const [planIf, setPlanIf] = useState(stored?.kind === "plan" ? stored.planIf : "");
-  const [planThen, setPlanThen] = useState(stored?.kind === "plan" ? stored.planThen : "");
-  const [outcome, setOutcome] = useState<PlanOutcome | null>(
-    data.review?.previousPlanOutcome ?? null,
-  );
-  const [freeText, setFreeText] = useState(stored?.kind === "freeText");
-  const [hours, setHours] = useState(
-    targetHours(data.review?.nextTargetMinutes ?? data.nextWeekTarget),
-  );
+  const week = data.week.start;
+  const { value: step, set: setStep } = useDraft(`review-step:${week}`, 0);
+  const draft = useDraft(`review:${week}`, () => asStored(data));
+  const { wentWell, toChange, planIf, planThen, outcome, freeText, hours } = draft.value;
+  const set = (patch: Partial<Answers>) => draft.set((d) => ({ ...d, ...patch }));
   const { error, setError, run } = useRun();
   const completed = data.review?.completedAt != null;
   const input = () => ({
-    weekStart: data.week.start,
+    weekStart: week,
     wentWell,
     nextTargetMinutes: Math.round(hours * 60),
     // Only the mode on screen: the core keeps that one and clears the other.
@@ -61,13 +77,27 @@ function Review({ data }: { data: ReviewData }) {
       : { kind: "plan" as const, planIf, planThen },
     previousPlanOutcome: outcome ?? undefined,
   });
-  const save = (complete: boolean) => run(api.saveReview(input(), complete));
+  const store = (complete: boolean) =>
+    api.saveReview(input(), complete).then(() => draft.saved(draft.value));
+  const save = (complete: boolean) => run(store(complete));
   // A target being typed that isn't a valid number yet: never save the last valid one.
   const [targetProblem, setTargetProblem] = useState<string>();
   const refuse = () => {
     if (targetProblem) setError(`Next week's target: ${targetProblem}`);
     return targetProblem !== undefined;
   };
+  // Leaving the page saves too, unless the target isn't a number: then, or if saving fails, the
+  // draft is still here when you come back.
+  const leave = useRef(() => {});
+  useEffect(() => {
+    leave.current = () => {
+      if (draft.unsaved() && !targetProblem) store(false).catch(() => {});
+    };
+  });
+  useEffect(() => {
+    const now = () => leave.current();
+    return now;
+  }, []);
   const go = (to: number) => {
     if (refuse()) return;
     void save(false);
@@ -118,7 +148,11 @@ function Review({ data }: { data: ReviewData }) {
         {id === "reflect" && (
           <div className="grid gap-5">
             {data.previousPlan && (
-              <PreviousPlan review={data.previousPlan} outcome={outcome} onChange={setOutcome} />
+              <PreviousPlan
+                review={data.previousPlan}
+                outcome={outcome}
+                onChange={(outcome) => set({ outcome })}
+              />
             )}
             <label className="grid gap-1.5">
               What helped you go deep this week?
@@ -127,7 +161,7 @@ function Review({ data }: { data: ReviewData }) {
                 rows={4}
                 className="field"
                 value={wentWell}
-                onChange={(e) => setWentWell(e.target.value)}
+                onChange={(e) => set({ wentWell: e.target.value })}
               />
             </label>
             {freeText ? (
@@ -138,7 +172,7 @@ function Review({ data }: { data: ReviewData }) {
                   rows={4}
                   className="field"
                   value={toChange}
-                  onChange={(e) => setToChange(e.target.value)}
+                  onChange={(e) => set({ toChange: e.target.value })}
                 />
               </label>
             ) : (
@@ -152,7 +186,7 @@ function Review({ data }: { data: ReviewData }) {
                     maxLength={280}
                     placeholder={cuePlaceholder(data.distractions.byHour)}
                     value={planIf}
-                    onChange={(e) => setPlanIf(e.target.value)}
+                    onChange={(e) => set({ planIf: e.target.value })}
                   />
                 </label>
                 <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
@@ -163,7 +197,7 @@ function Review({ data }: { data: ReviewData }) {
                     maxLength={280}
                     placeholder="close it and press D"
                     value={planThen}
-                    onChange={(e) => setPlanThen(e.target.value)}
+                    onChange={(e) => set({ planThen: e.target.value })}
                   />
                 </label>
                 <p className="text-muted text-sm">
@@ -172,7 +206,7 @@ function Review({ data }: { data: ReviewData }) {
                 </p>
               </fieldset>
             )}
-            <LinkButton className="justify-self-start" onClick={() => setFreeText(!freeText)}>
+            <LinkButton className="justify-self-start" onClick={() => set({ freeText: !freeText })}>
               {freeText ? "Write it as an if-then plan" : "Write it freely instead"}
             </LinkButton>
           </div>
@@ -192,7 +226,7 @@ function Review({ data }: { data: ReviewData }) {
                 step={0.5}
                 className="field w-24"
                 value={hours}
-                onChange={setHours}
+                onChange={(hours) => set({ hours })}
                 onProblem={setTargetProblem}
               />
               hours of deep work

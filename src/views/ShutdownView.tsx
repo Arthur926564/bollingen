@@ -1,8 +1,9 @@
-import { useState } from "react";
 import { LinkButton } from "../components/LinkButton";
+import type { ItemText } from "../bindings/ItemText";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
+import { useDraft } from "../lib/drafts";
 import { isSubmitKey } from "../lib/shortcuts";
 import { useRun } from "../lib/useRun";
 import { KIND_LABEL, clockLabel } from "../lib/timeline";
@@ -18,7 +19,8 @@ export function ShutdownView({
   loadError?: string;
   onOpenPlan: (date: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  // The checklist being edited, null while it isn't; a kept draft opens the editor again.
+  const editing = useDraft<ItemText[] | null>("checklist", null);
   const { error, run } = useRun();
   if (!state) return <ErrorNote message={loadError} />;
   const left = state.items.length - state.checked.length;
@@ -26,10 +28,22 @@ export function ShutdownView({
   return (
     <Page
       title="Shutdown"
-      actions={!editing && <LinkButton onClick={() => setEditing(true)}>Edit checklist</LinkButton>}
+      actions={
+        !editing.value && (
+          <LinkButton
+            onClick={() => editing.set(state.items.map(({ id, text }) => ({ id, text })))}
+          >
+            Edit checklist
+          </LinkButton>
+        )
+      }
     >
-      {editing ? (
-        <ChecklistEditor state={state} onDone={() => setEditing(false)} />
+      {editing.value ? (
+        <ChecklistEditor
+          items={editing.value}
+          setItems={editing.set}
+          onDone={() => editing.set(null)}
+        />
       ) : (
         <form
           aria-label="Shutdown ritual"
@@ -139,10 +153,15 @@ function TomorrowList({ state }: { state: ShutdownState }) {
   );
 }
 
-function ChecklistEditor({ state, onDone }: { state: ShutdownState; onDone: () => void }) {
-  const [items, setItems] = useState(
-    state.items.map((i) => ({ id: i.id as string | undefined, text: i.text })),
-  );
+function ChecklistEditor({
+  items,
+  setItems,
+  onDone,
+}: {
+  items: ItemText[];
+  setItems: (items: ItemText[]) => void;
+  onDone: () => void;
+}) {
   const { error, run } = useRun();
   const move = (i: number, by: number) => {
     const next = [...items];

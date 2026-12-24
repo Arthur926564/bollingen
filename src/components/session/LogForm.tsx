@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LinkButton } from "../LinkButton";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
+import { useDraft } from "../../lib/drafts";
 import { formatMinutes } from "../../lib/session";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
@@ -18,19 +19,20 @@ export function LogForm({
 }) {
   const { session } = ended;
   const measured = Math.floor((session.focusedMs ?? 0) / 60_000);
-  const [entry, setEntry] = useState<SessionLog>({
+  // Untouched, the next step follows the pause note, which can arrive a moment after the end.
+  const typed = useDraft<Partial<SessionLog>>(`log:${session.id}`, {});
+  const entry: SessionLog & { nextStep: string } = {
     minutes: Math.min(measured, ended.maxMinutes),
     quality: 3,
     accomplished: "",
     distractionNotes: "",
-  });
-  // Untouched, the next step follows the pause note, which can arrive a moment after the end.
-  const [nextStep, setNextStep] = useState<string | null>(null);
-  const shownNextStep = nextStep ?? ended.pauseNote ?? "";
+    nextStep: ended.pauseNote ?? "",
+    ...typed.value,
+  };
   const [opened, setOpened] = useState(false);
-  const askNextStep = opened || ended.asksNextStep;
+  const askNextStep = opened || ended.asksNextStep || typed.value.nextStep !== undefined;
   const { error, run } = useRun();
-  const set = (patch: Partial<SessionLog>) => setEntry((e) => ({ ...e, ...patch }));
+  const set = (patch: Partial<SessionLog>) => typed.set((e) => ({ ...e, ...patch }));
 
   return (
     <form
@@ -38,7 +40,7 @@ export function LogForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(onLog({ ...entry, nextStep: shownNextStep }));
+        void run(onLog(entry).then(() => typed.saved(typed.value)));
       }}
     >
       <div>
@@ -114,8 +116,8 @@ export function LogForm({
             maxLength={280}
             className="field"
             placeholder="Halfway through the proof of lemma 4; next, the base case."
-            value={shownNextStep}
-            onChange={(e) => setNextStep(e.target.value)}
+            value={entry.nextStep}
+            onChange={(e) => set({ nextStep: e.target.value })}
           />
         </label>
       ) : (

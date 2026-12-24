@@ -4,6 +4,7 @@ import { ErrorNote, Page } from "../components/Page";
 import { Heatmap } from "../components/scoreboard/Heatmap";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
+import { useDraft } from "../lib/drafts";
 import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
@@ -96,24 +97,18 @@ function Stat({
 }
 
 function GoalEditor({ statement }: { statement: string }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(statement);
+  // null while the editor is closed; a kept draft opens it again.
+  const draft = useDraft<string | null>("goal", null);
   const { error, run } = useRun();
 
-  if (!editing && statement) {
+  if (draft.value === null && statement) {
     return (
       <section aria-label="Wildly important goal">
         <p className="text-muted mb-1 text-sm">The one goal all this deep work serves</p>
         <p className="words text-4xl leading-tight" data-testid="goal">
           {statement}
         </p>
-        <LinkButton
-          className="mt-2"
-          onClick={() => {
-            setDraft(statement);
-            setEditing(true);
-          }}
-        >
+        <LinkButton className="mt-2" onClick={() => draft.set(statement)}>
           Change goal
         </LinkButton>
       </section>
@@ -126,7 +121,7 @@ function GoalEditor({ statement }: { statement: string }) {
       className="grid gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(api.setGoal(draft).then(() => setEditing(false)));
+        void run(api.setGoal(draft.value ?? "").then(() => draft.set(null)));
       }}
     >
       <label className="grid gap-1.5">
@@ -137,8 +132,8 @@ function GoalEditor({ statement }: { statement: string }) {
           name="goal"
           className="field words text-xl"
           placeholder="Submit the thesis draft by March"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          value={draft.value ?? ""}
+          onChange={(e) => draft.set(e.target.value)}
         />
       </label>
       {statement && <p className="text-muted text-sm">The current goal is kept in your history.</p>}
@@ -148,7 +143,7 @@ function GoalEditor({ statement }: { statement: string }) {
           Save goal
         </button>
         {statement && (
-          <button type="button" className="btn" onClick={() => setEditing(false)}>
+          <button type="button" className="btn" onClick={() => draft.set(null)}>
             Cancel
           </button>
         )}

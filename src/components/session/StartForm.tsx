@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LinkButton } from "../LinkButton";
 import type { NewSession } from "../../bindings/NewSession";
+import { useDraft } from "../../lib/drafts";
 import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
 import { isSubmitKey } from "../../lib/shortcuts";
@@ -11,32 +12,32 @@ import { NumberField } from "../NumberField";
 
 export function StartForm({
   defaultMinutes,
-  initial,
   focusSignal,
   context = [],
   onStart,
 }: {
   defaultMinutes: number;
-  initial?: Partial<NewSession>;
   /** Changes when the tray or a shortcut asks to start: focus the intention field. */
   focusSignal: number;
   /** Quiet facts from your record, shown above the form. */
   context?: ContextLine[];
   onStart: (session: NewSession) => Promise<unknown>;
 }) {
-  const [draft, setDraft] = useState<NewSession>({
+  // Only what you changed is kept, so a new default length still reaches a kept draft.
+  const typed = useDraft<Partial<NewSession>>("start", {});
+  const draft: NewSession = {
     intention: "",
     location: "",
     rules: "",
     plannedMinutes: defaultMinutes,
-    ...initial,
-  });
+    ...typed.value,
+  };
   const { error, run } = useRun();
   // Keys the minutes field: a preset redraws it even when the minutes don't change (the
   // field was cleared, and the preset already chosen).
   const [presetClicks, setPresetClicks] = useState(0);
   const intention = useRef<HTMLTextAreaElement>(null);
-  const set = (patch: Partial<NewSession>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<NewSession>) => typed.set((d) => ({ ...d, ...patch }));
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
 
@@ -46,7 +47,7 @@ export function StartForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(onStart(draft));
+        void run(onStart(draft).then(() => typed.saved(typed.value)));
       }}
       onKeyDown={(e) => {
         if (isSubmitKey(e)) {

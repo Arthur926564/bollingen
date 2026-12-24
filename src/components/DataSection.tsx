@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../lib/api";
+import { clearDrafts } from "../lib/drafts";
 import { errorMessage } from "../lib/errors";
 import { StatusNote, type Status } from "./Status";
 
@@ -76,11 +77,12 @@ export function DataSection() {
                 const { content } = pending;
                 setPending(undefined);
                 run(
-                  api
-                    .importJson(content)
-                    .then((r) =>
-                      [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(" "),
-                    ),
+                  api.importJson(content).then((r) => {
+                    clearDrafts();
+                    return [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(
+                      " ",
+                    );
+                  }),
                 );
               }}
             >
