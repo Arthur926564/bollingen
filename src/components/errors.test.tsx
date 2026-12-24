@@ -1,40 +1,20 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Every backend call resolves to nothing unless a test sets its reply (plan 2.8).
-const replies = vi.hoisted(() => new Map<string, () => Promise<unknown>>());
-vi.mock("../lib/api", () => ({
-  api: new Proxy(
-    {},
-    {
-      get: (_, name: string) => {
-        if (name === "onChanged") return () => () => {};
-        if (name === "windowLabel") return () => "main";
-        return (...args: unknown[]) => {
-          void args;
-          return (replies.get(name) ?? (() => Promise.resolve(undefined)))();
-        };
-      },
-    },
-  ),
-}));
+vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
 
-import type { OpenSession } from "../bindings/OpenSession";
 import { Mini } from "../Mini";
 import { BlockingView } from "../views/BlockingView";
 import { Focus } from "../views/Focus";
 import { ShutdownView } from "../views/ShutdownView";
+import { refuse, reply, resetApi, settle } from "../test/api";
+import { openSession } from "../test/fixtures";
 import { ErrorBoundary } from "./ErrorBoundary";
-
-const fail = (message: string) => () => Promise.reject({ kind: "io", message });
-const ok = (value: unknown) => () => Promise.resolve(value);
-const flush = () => act(async () => {});
 
 afterEach(() => {
   cleanup();
-  replies.clear();
+  resetApi();
   vi.restoreAllMocks();
-  vi.useRealTimers();
 });
 
 describe("ErrorBoundary", () => {
@@ -74,19 +54,19 @@ describe("ErrorBoundary", () => {
 
 describe("a failed read is shown, never a blank screen", () => {
   it("Focus without its settings says why", async () => {
-    replies.set("getSettings", fail("database is locked"));
+    refuse("getSettings", "database is locked");
     const sessions = { loaded: true, open: null, awaitingLog: [] };
     const requests = { startSignal: 0, endRequested: false, clearEndRequest: () => {} };
     render(<Focus sessions={sessions} requests={requests} />);
-    await flush();
+    await settle();
     expect(screen.getByRole("alert").textContent).toBe("database is locked");
   });
 
   it("Blocking shows a status that can't be read", async () => {
-    replies.set("blocklist", ok([]));
-    replies.set("blockingStatus", fail("status unavailable"));
+    reply("blocklist", []);
+    refuse("blockingStatus", "status unavailable");
     render(<BlockingView />);
-    await flush();
+    await settle();
     expect(screen.getByRole("alert").textContent).toBe("status unavailable");
   });
 
@@ -97,31 +77,16 @@ describe("a failed read is shown, never a blank screen", () => {
 });
 
 describe("the mini window", () => {
-  const open = {
-    session: {
-      id: "s1",
-      intention: "Write the chapter",
-      status: "running",
-      plannedMinutes: 50,
-    },
-    focusedMs: 0,
-    asOf: 0,
-    distractionCount: 0,
-    pauseNote: null,
-    openPauseNote: null,
-    pausedAt: null,
-  } as unknown as OpenSession;
-
   it("shows a failed button in place of the intention, then the intention again", async () => {
     vi.useFakeTimers();
-    replies.set("currentSession", ok(open));
-    replies.set("awaitingLog", ok([]));
-    replies.set("recordDistraction", fail("session already ended"));
+    reply("currentSession", openSession());
+    reply("awaitingLog", []);
+    refuse("recordDistraction", "session already ended");
     render(<Mini />);
-    await flush();
+    await settle();
     expect(screen.getByTestId("mini-intention").textContent).toBe("Write the chapter");
     fireEvent.click(screen.getByTitle("Log an urge you resisted"));
-    await flush();
+    await settle();
     expect(screen.getByTestId("mini-error").textContent).toBe("session already ended");
     act(() => vi.advanceTimersByTime(6000));
     expect(screen.queryByTestId("mini-error")).toBeNull();

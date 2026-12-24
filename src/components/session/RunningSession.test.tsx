@@ -1,42 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OpenSession } from "../../bindings/OpenSession";
 import { keepFocusOffClickedButtons } from "../../lib/nav";
+import { openSession } from "../../test/fixtures";
 import { RunningSession, type SessionControls } from "./RunningSession";
-
-const open: OpenSession = {
-  session: {
-    id: "s1",
-    intention: "Write the chapter",
-    location: "",
-    rules: "",
-    plannedMinutes: 50,
-    localDate: "2026-12-18",
-    startedAt: 0,
-    endedAt: null,
-    status: "running",
-    lastSeenAt: 0,
-    interrupted: false,
-    endNotifiedAt: null,
-    focusedMs: null,
-    loggedAt: null,
-    loggedMinutes: null,
-    quality: null,
-    accomplished: "",
-    distractionNotes: "",
-    planBlockKey: null,
-    nextStep: "",
-    createdAt: 0,
-    updatedAt: 0,
-    deletedAt: null,
-  },
-  focusedMs: 0,
-  asOf: Date.now(),
-  distractionCount: 0,
-  pauseNote: null,
-  openPauseNote: null,
-  pausedAt: null,
-};
 
 function setup() {
   const controls: SessionControls = {
@@ -48,7 +14,7 @@ function setup() {
   };
   render(
     <RunningSession
-      open={open}
+      open={openSession()}
       controls={controls}
       endRequested={false}
       onEndRequestSeen={() => {}}
