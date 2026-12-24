@@ -69,8 +69,8 @@ one, or before the `Builder`, with both names taken by our own code.
 7. Make the old folder 0700: old versions left it readable by other accounts. If that fails, log it
    and go on.
 8. If "Start at login" is on, write its entry again for this program: it may name an old AppImage,
-   which would start the old version on the old data at the next login. If that fails, log it and go
-   on. It comes before the rename because step 1 skips everything after it, and it does no harm if
+   which would start the old version on the old data at the next login. If that fails, go
+   on, and say once in the app that the old entry must be removed by hand. It comes before the rename because step 1 skips everything after it, and it does no harm if
    the rename then fails.
 9. Flush the copy and the folder to disk, rename the copy to `bollingen.db`, flush the folder again.
    From here rule 3's second half holds, even if that last flush fails.
