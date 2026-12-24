@@ -18,10 +18,12 @@ export function TargetStep({
 }) {
   return (
     <div className="grid max-w-md gap-3">
-      <p>
-        This week you logged <strong>{formatMinutes(data.week.totalMinutes)}</strong> against a
-        target of {formatMinutes(data.week.targetMinutes)}.
-      </p>
+      {!data.week.beforeStart && (
+        <p>
+          This week you logged <strong>{formatMinutes(data.week.totalMinutes)}</strong> against a
+          target of {formatMinutes(data.week.targetMinutes)}.
+        </p>
+      )}
       <label className="flex items-center gap-3">
         Next week, aim for
         <NumberField

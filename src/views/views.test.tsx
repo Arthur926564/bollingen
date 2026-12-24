@@ -135,13 +135,19 @@ describe("Scoreboard", () => {
     const before = { beforeStart: true };
     reply(
       "scoreboard",
-      scoreboard({ thisWeek: week("2026-12-07", before), lastWeek: week("2026-11-30", before) }),
+      scoreboard({
+        thisWeek: week("2026-12-07", before),
+        lastWeek: week("2026-11-30", before),
+        heatmap: [week("2026-11-30", before), week("2026-12-07", before)],
+      }),
     );
     const first = render(<ScoreboardView />);
     await settle();
     expect(screen.getByText("Your first logged session starts the count.")).toBeTruthy();
     expect(screen.queryByRole("meter")).toBeNull();
     expect(document.body.textContent).not.toMatch(/of 10 h|to go|even share/);
+    // Nor does the heatmap's table.
+    expect(screen.getAllByRole("cell").map((c) => c.textContent)).not.toContain("10 h");
     first.unmount();
 
     reply("scoreboard", scoreboard());

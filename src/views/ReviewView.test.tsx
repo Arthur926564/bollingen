@@ -56,6 +56,16 @@ describe("Weekly review", () => {
     ]);
   });
 
+  it("compares nothing in a week before you started", async () => {
+    reply("review", reviewData({ week: week("2026-12-07", { beforeStart: true }) }));
+    render(<ReviewView />);
+    await settle();
+    expect(screen.getByText("Nothing logged yet, so nothing to compare.")).toBeTruthy();
+    await goTo("Next target");
+    expect(field("nextTarget")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/against a|under the target|of 10 h/);
+  });
+
   it("saves when you leave the page, and only if you wrote something", async () => {
     const first = render(<ReviewView />, { wrapper: StrictMode });
     await settle();

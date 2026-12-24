@@ -30,7 +30,7 @@ export function WeekChart({
         </p>
         <p className="text-muted mt-2">
           {past
-            ? "This week was before your first session."
+            ? "Nothing logged yet, so nothing to compare."
             : "Your first logged session starts the count."}
         </p>
       </div>
