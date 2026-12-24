@@ -125,3 +125,20 @@ export const SAMPLE = [
   { name: "Lunch", start: 225, length: 45, fixed: true },
   { name: "1:1", start: 330, length: 30 },
 ];
+
+/** The opening film: five pieces of work fill the day, then four interruptions of 15 minutes. */
+export const WORK = 90;
+export const FILM = {
+  work: ["Essay", "Report", "Study", "Design", "Reading"],
+  names: ["Quick question", "Chat message", "Phone call", "Got a minute?"],
+  /** Where the work starts in an untouched day. */
+  full: sessions([[0, DAY]], WORK),
+  apart: spread(4).map(([start]) => start),
+  together: [180, 195, 210, 225],
+  /** Where the work goes around them when they come together. */
+  around: sessions(gaps([[180, 180 + LOST]]), WORK),
+};
+
+/** Which pieces of work an interruption of 15 minutes at `start` lands on. */
+export const hits = (start) =>
+  FILM.full.flatMap((s, i) => (start < s + WORK && s < start + LOST / 4 ? [i] : []));

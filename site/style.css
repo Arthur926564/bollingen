@@ -121,83 +121,131 @@ a {
   font-size: 15px;
 }
 
-/* The story: one screen that stays while you scroll past its captions */
-.story {
-  padding-block: 0 40px;
+/* The opening film (film.js). 1cqw is a hundredth of the day. */
+.opening {
+  padding-block: 0 clamp(48px, 7vw, 84px);
+}
+.opening .words {
+  padding-top: clamp(20px, 5vh, 56px);
+}
+.opening .words p {
+  font-size: 19px;
+}
+.film {
+  margin-top: 34px;
+}
+.track {
+  position: relative;
+  height: 288px;
+  margin-top: 0;
+  container-type: inline-size;
+}
+/* The day itself; what no longer fits lies below it. */
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 62px 0 auto;
+  height: 96px;
+  border-radius: 9px;
+  background: #dbe5e9;
+}
+.piece,
+.stop {
+  position: absolute;
+  left: 0;
+  transform: translate(calc(var(--x) * 1cqw), var(--y, 0px)) rotate(var(--turn, 0deg));
+  transition:
+    transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.4s;
+  will-change: transform;
+}
+.piece {
+  top: 68px;
+  display: grid;
+  place-items: center;
+  width: calc(18.75cqw - 4px);
+  height: 84px;
+  margin-left: 2px;
+  border-radius: 7px;
+  background: var(--shallow);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+}
+.piece.out {
+  background: #9fb4be;
+  color: var(--ink);
+  transition-timing-function: cubic-bezier(0.45, 0, 0.7, 1), ease;
+}
+.stop {
+  top: 62px;
+  width: 3.125cqw;
+  height: 96px;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.5px;
+  border-radius: 4px;
+  background: var(--coral);
+}
+.stop span {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: 20cqw;
+  transform: translateX(-50%);
+  color: #a63a26;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.stop.quiet span {
+  opacity: 0;
+}
+.away {
+  opacity: 0;
+}
+.instant,
+.instant * {
+  transition: none !important;
+}
+.hours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -124px;
+  padding-bottom: 102px;
+  color: var(--slate);
+  font-size: 14px;
 }
 .caption {
-  padding-block: 12px;
-}
-.caption p {
-  max-width: 54ch;
-  margin: 0;
-  font-size: 18px;
-}
-.story .sea,
-.tally {
-  display: none;
-}
-.js .story {
-  height: 560vh;
-  padding-block: 0;
-  background: var(--water);
-  padding-inline: 0;
-}
-.js .stage {
-  position: sticky;
-  top: 0;
-  display: grid;
-  grid-template: auto minmax(190px, 34%) minmax(0, 1fr) / minmax(0, 1fr) auto;
-  column-gap: 40px;
-  max-width: none;
-  height: 100vh;
-  height: 100svh;
-  overflow: clip;
-  padding-inline: max(5vw, 18px, calc(50vw - 540px));
-  background: var(--paper);
-}
-.js .stage header {
-  grid-column: 1 / -1;
-}
-.js .captions {
   display: grid;
   align-items: center;
-}
-.js .caption {
-  grid-area: 1 / 1;
-  padding: 0;
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-.js .caption.on {
-  opacity: 1;
-  transition-delay: 0.25s;
-}
-.js .story .sea {
-  display: block;
-  grid-column: 1 / -1;
-  height: auto;
-  margin: 0;
-}
-.js .tally {
-  display: block;
-  align-self: end;
-  padding-bottom: 14px;
-  text-align: right;
-  color: var(--slate);
-}
-.tally b {
-  display: block;
-  color: var(--shallow);
+  min-height: 3em;
+  margin-block: 14px 18px;
   font:
-    300 clamp(56px, 9vw, 104px)/0.95 "Plex Serif",
+    300 clamp(21px, 2.6vw, 27px)/1.3 "Plex Serif",
     Georgia,
     serif;
-  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+  transition: opacity 0.25s;
 }
-.tally.none b,
-.result b.none {
-  color: #bf452f;
+.caption.changing {
+  opacity: 0;
+}
+button[aria-pressed="true"] {
+  border-color: var(--shallow);
+  background: var(--shallow);
+  color: #fff;
+}
+.plain {
+  border-color: transparent;
+  color: var(--slate);
 }
 
 /* A day as a dive (sea.js) */
@@ -239,9 +287,6 @@ a {
 .pass {
   fill: var(--foam);
 }
-.tip {
-  fill: #fff;
-}
 .guide {
   stroke: var(--foam);
   stroke-width: 1.5;
@@ -252,9 +297,6 @@ a {
   stroke: var(--coral);
   stroke-width: 2;
   opacity: 0.75;
-}
-.cut {
-  fill: var(--coral);
 }
 .sea text {
   fill: var(--mist);
@@ -393,10 +435,6 @@ button:hover {
 .water :focus-visible {
   outline-color: var(--sea);
 }
-.name span {
-  color: var(--slate);
-  font-weight: 400;
-}
 .shots {
   display: grid;
   gap: clamp(44px, 7vw, 92px);
@@ -469,27 +507,25 @@ footer {
   font-size: 15px;
 }
 @media (max-width: 720px) {
-  .name span {
-    display: none;
+  .opening .controls {
+    gap: 8px;
+  }
+  .opening button {
+    padding-inline: 13px;
+  }
+  .caption {
+    min-height: 4em;
+  }
+  .piece {
+    font-size: 13px;
+  }
+  .stop span {
+    max-width: 19cqw;
+    font-size: 13px;
   }
   nav {
     column-gap: 16px;
     font-size: 16px;
-  }
-  .caption p {
-    font-size: 17px;
-  }
-  .js .stage {
-    grid-template: auto minmax(220px, 36%) auto minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .js .tally {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding-bottom: 4px;
-  }
-  .tally b {
-    font-size: 48px;
   }
   figure,
   figure:nth-child(even),
@@ -516,32 +552,4 @@ footer {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .js .caption,
-  .js .caption.on,
-  .meeting {
-    transition: none;
-  }
-}
-/* Too low for the text and the sea together: only the text, unpinned */
-@media (max-height: 560px) {
-  .js .story,
-  .js .stage {
-    height: auto;
-  }
-  .js .stage {
-    position: static;
-    display: block;
-    padding-bottom: 40px;
-  }
-  .js .captions {
-    display: block;
-  }
-  .js .caption {
-    padding-block: 12px;
-    opacity: 1;
-  }
-  .js .story .sea,
-  .js .tally {
-    display: none;
-  }
 }

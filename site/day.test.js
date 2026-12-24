@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  FILM,
+  WORK,
+  hits,
   SAMPLE,
   bestMove,
   canMove,
@@ -42,6 +45,17 @@ describe("the lost hour", () => {
       expect(busy.reduce((sum, [a, b]) => sum + b - a, 0)).toBeCloseTo(60);
       expect(gaps(busy)).toHaveLength(n + 1);
     }
+  });
+});
+
+describe("the film", () => {
+  it("shows five pieces, then none, then four", () => {
+    expect(FILM.full).toHaveLength(5);
+    // Every piece is hit, and no other place is left for one.
+    expect(new Set(FILM.apart.flatMap(hits))).toEqual(new Set([0, 1, 2, 3, 4]));
+    expect(sessions(gaps(FILM.apart.map((s) => [s, s + 15])), WORK)).toEqual([]);
+    expect(sessions(gaps(FILM.together.map((s) => [s, s + 15])), WORK)).toEqual(FILM.around);
+    expect(FILM.around).toEqual([0, 90, 240, 330]);
   });
 });
 

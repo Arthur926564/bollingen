@@ -21,67 +21,60 @@
     />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
-    <script src="start.js"></script>
     <script type="module" src="page.js"></script>
   </head>
   <body>
     <main id="top">
-      <section class="story" id="story">
-        <div class="stage">
-          <header>
-            <nav aria-label="Page">
-              <a class="name" href="#top"
-                ><img src="icon.svg" width="28" height="28" alt="" />Bollingen
-                <span>a notebook for deep work</span></a
-              >
-              <a href="#app">The app</a>
-              <a href="#install">Install</a>
-              <a href="https://github.com/Arthur926564/bollingen">Source</a>
-            </nav>
-          </header>
-          <div class="captions">
-            <div class="caption on">
-              <h1>You lost an hour today. How much did it cost?</h1>
-              <p>
-                This line is your day. It goes deeper for as long as nobody interrupts you, and
-                every interruption pulls it back up. Scroll to cut the hour into pieces.
-              </p>
-            </div>
-            <div class="caption">
-              <h2>Say your work needs an hour and a half at a time</h2>
-              <p>
-                Each time the line passes that depth, one session fits. With the hour in one piece:
-                four.
-              </p>
-            </div>
-            <div class="caption">
-              <h2>Cut the hour in three</h2>
-              <p>
-                Three interruptions of 20 minutes. The dives are shorter, and four sessions still
-                fit.
-              </p>
-            </div>
-            <div class="caption">
-              <h2>Now cut it in four</h2>
-              <p>Every dive stops six minutes short. Not one session fits.</p>
-            </div>
-            <div class="caption">
-              <h2>It was the same hour all along</h2>
-              <p>
-                Twelve interruptions of five minutes. Seven hours are still free, in stretches of 32
-                minutes.
-              </p>
-            </div>
+      <section class="opening">
+        <header>
+          <nav aria-label="Page">
+            <a class="name" href="#top"
+              ><img src="icon.svg" width="28" height="28" alt="" />Bollingen</a
+            >
+            <a href="#app">The app</a>
+            <a href="#install">Install</a>
+            <a href="https://github.com/Arthur926564/bollingen">Source</a>
+          </nav>
+        </header>
+        <div class="words">
+          <h1>Make room for the work that needs time</h1>
+          <p>
+            Bollingen is a free planner for Linux. It helps you keep long stretches of your day
+            free, and work in them without interruption.
+          </p>
+        </div>
+        <div
+          class="film"
+          id="film"
+          data-needs-script
+          hidden
+          role="img"
+          aria-label="A working day. Five pieces of work of an hour and a half fit in it. Four interruptions of 15 minutes, spread over the day, leave no room for any of them. The same four, one after the other, leave room for four."
+        >
+          <div class="track" id="track"></div>
+          <div class="hours">
+            <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span
+            ><span>17:00</span>
           </div>
-          <div class="tally" id="tally" aria-hidden="true"><b>4</b> <span>sessions fit</span></div>
-          <div class="sea"><svg id="hour" aria-hidden="true"></svg></div>
+        </div>
+        <p class="caption" id="caption">
+          Four interruptions of 15 minutes can cost you one piece of work, or all five. It depends
+          on when they come.
+        </p>
+        <div class="controls" data-needs-script hidden>
+          <button type="button" id="apart" aria-pressed="false">Spread out</button>
+          <button type="button" id="together" aria-pressed="false">Together</button>
+          <button type="button" class="plain" id="replay">Play again</button>
         </div>
       </section>
 
       <section class="yours" id="yours" data-needs-script hidden>
         <div class="words">
           <h2>So move the meetings, not the work</h2>
-          <p>A sample day. Drag the meetings, or ask for the one move that helps most.</p>
+          <p>
+            A sample day. The line sinks for as long as you are left alone, and work fits where it
+            goes deep enough. Drag the meetings, or ask for the one move that helps most.
+          </p>
         </div>
         <div class="controls">
           <button type="button" class="main" id="best">Find the best move</button>

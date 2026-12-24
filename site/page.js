@@ -1,4 +1,4 @@
-// The story you scroll through, then the day you can change. Without this file the page is its text.
+// The opening film, then the day you can change. Without this file the page is its text.
 import {
   DAY,
   SAMPLE,
@@ -11,69 +11,22 @@ import {
   moveSays,
   nextPlace,
   room,
-  spread,
 } from "./day.js";
+import { film } from "./film.js";
 import { Sea } from "./sea.js";
 
 const $ = (id) => document.getElementById(id);
 const pct = (min) => `${(min / DAY) * 100}%`;
 for (const el of document.querySelectorAll("[data-needs-script]")) el.hidden = false;
 
-// The lost hour: twelve grains of five minutes, gathered into 1 to 12 pieces.
-const cut = (pieces) => {
-  const each = 12 / pieces;
-  return spread(pieces).flatMap(([start]) => Array.from({ length: each }, (_, i) => start + i * 5));
-};
-const [number, noun] = $("tally").children;
-const story = new Sea($("hour"), {
-  lengths: Array(12).fill(5),
-  bars: true,
-  state: { at: cut(1), need: 90, guide: 0, until: 0 },
-  onCount: (n, guide) => {
-    number.textContent = n;
-    noun.textContent = n === 1 ? "session fits" : "sessions fit";
-    $("tally").classList.toggle("none", n === 0);
-    $("tally").style.opacity = guide;
-  },
-});
-
-/** One per caption. Each says all it needs, so you can arrive from either side. */
-const SCENES = [
-  () => story.to({ at: cut(1), guide: 0, until: DAY }, 900),
-  // The day runs again, counting the sessions as it passes them.
-  async () => {
-    if (!(await story.to({ at: cut(1), guide: 1 }, 700))) return;
-    story.state = { ...story.state, until: 0 };
-    await story.to({ until: DAY }, 3200);
-  },
-  () => story.to({ at: cut(3), guide: 1, until: DAY }, 1600),
-  () => story.to({ at: cut(4), guide: 1, until: DAY }, 1600),
-  () => story.to({ at: cut(12), guide: 1, until: DAY }, 1900),
-];
-const captions = [...document.querySelectorAll(".caption")];
-let scene;
-function follow() {
-  const box = $("story").getBoundingClientRect();
-  const through = -box.top / Math.max(1, box.height - innerHeight);
-  const now = Math.min(SCENES.length - 1, Math.max(0, Math.floor(through * SCENES.length)));
-  if (now === scene) return;
-  const first = scene === undefined && now === 0;
-  scene = now;
-  captions.forEach((c, i) => c.classList.toggle("on", i === now));
-  // The first look at the page: the day draws itself.
-  if (first) void story.to({ until: DAY }, 3600);
-  else void SCENES[now]();
-}
-addEventListener("scroll", follow, { passive: true });
-addEventListener("resize", follow);
-follow();
+film();
 
 // The day you can change.
 let need = 90;
 let meetings = SAMPLE;
 const sea = new Sea($("line"), {
   lengths: SAMPLE.map((m) => m.length),
-  state: { at: SAMPLE.map((m) => m.start), need, guide: 1, until: DAY },
+  state: { at: SAMPLE.map((m) => m.start), need },
 });
 const els = SAMPLE.map((m, i) => {
   const el = document.createElement("div");
