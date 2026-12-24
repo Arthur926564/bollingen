@@ -99,7 +99,7 @@ confirmed). Adopted:
 Answered 2026-12-18: the recommendations for Q1, Q2 (option C: generated from the Rust
 signatures, in Phase 3), Q5 (done), Q10, Q11 and Q12. Answered 2026-12-24: the recommendations for Q7, Q8
 and Q9, and phases 4 to 7 for Q13. Q4: every pull request, as
-recommended. Phases 1 to 5 are done (D40 to D44).
+recommended. Phases 1 to 6 are done (D40 to D45; 6.4 is proven by the next release).
 
 | ID  | Question                                                                                                                                                                                                                                                                            | Recommendation                                                                                                                                                                                                        | Phase |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |

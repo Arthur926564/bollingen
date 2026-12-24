@@ -69,6 +69,9 @@ before 1.0, a minor version may change things in ways you notice.
   about once in 1,300 times (the action itself always worked).
 - The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
   weekly target's editor has a Cancel button.
+- A file crafted to crash the app on import no longer can.
+- **You can check a download.** Each file of a release comes with a signed statement of the
+  commit it was built from; the release notes say how to verify it.
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over

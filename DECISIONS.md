@@ -841,6 +841,27 @@ plan's recommendation.
   the next was being handled, React redrew the box in between, saw no change and never called
   `onChange`. In 5 of 7 stress runs a tick vanished, unsaved; since, none in 5,700 pairs.
 
+## D45 — CI, releases and supply chain (2026-12-24)
+
+Phase 6 of `docs/review/a-plus-plan.md`. Q3 follows the plan's recommendation.
+
+- **A release waits for all of CI** on the tagged commit: `release.yml` calls `ci.yml`, and only
+  its last job, which builds nothing, may write to the repo. It gathers packages from any number
+  of systems; the Windows build joins it after its checklist (stage 3 of the cross-platform plan).
+  Release builds use no cache.
+- **Provenance** (Q3): GitHub attestations for every file. They prove which commit and workflow
+  made a file, not that the code is good. They are public and can't be taken back, so only a
+  tagged release makes them.
+- **Actions are pinned by commit.** Dependabot moves the pins, weekly, a week after a release.
+- **`cargo deny` and `npm audit` on every pull request.** The first run found three flaws in
+  `serde_json`, which reads imported files (fixed by updating). A new advisory can fail an
+  unrelated pull request: update, or add an exception with its reason.
+- **chrono and chrono-tz are kept** though now unmaintained. They have no known flaw, and `rrule`
+  (calendar import) needs them. The suggested successor, `jiff`, would mean rewriting every date
+  calculation: to decide on its own, not in a maintenance phase.
+- **`make package` names its commit** (`0.1.0.r310.g1a2b3c4`) and refuses uncommitted changes.
+  `makepkg -d` stays: it would otherwise insist on a pacman-installed Rust.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

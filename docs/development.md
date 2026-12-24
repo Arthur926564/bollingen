@@ -12,6 +12,7 @@ make check     # prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bin
 make build     # release binaries (the development identity, see below)
 make e2e       # drives the real app headless (Xvfb, private D-Bus, WebDriver), about 1 min
 make coverage  # line coverage, with a floor
+make audit     # known flaws and licences of the dependencies (needs cargo-deny)
 make dev       # hot-reloading app on your desktop
 make screenshots
 ```
@@ -45,6 +46,13 @@ xorg-x11-server-Xvfb dbus-daemon python3-dbus python3-gobject`.
 - CI runs `make check`'s parts on Linux, macOS and Windows, and the e2e tests, coverage and a
   fresh clone on Linux, for every pull request.
 
+### Dependencies
+
+- `make audit`, and CI, refuse a dependency with a known flaw, a licence we can't ship or an
+  unknown origin. Exceptions are in `deny.toml`, each with its reason.
+- Dependabot proposes updates weekly. Actions in `.github/workflows` are pinned by commit, with
+  the tag in a comment (`make check` insists): a tag can be moved, a commit can't.
+
 ## Build from source
 
 ```sh
@@ -53,8 +61,8 @@ npx tauri build --no-bundle                # target/release/bollingen
 cargo build --release -p bollingen-blockd   # target/release/bollingen-blockd (optional)
 ```
 
-On Arch, `make package` builds a package from the working tree
-(`packaging/arch/bollingen-*.pkg.tar.zst`); `make bundle` builds the .deb, .rpm and AppImage
+On Arch, `make package` builds a package of the current commit, which its version names
+(`packaging/arch/bollingen-*.pkg.tar.zst`; `ALLOW_DIRTY=1` includes uncommitted changes); `make bundle` builds the .deb, .rpm and AppImage
 the release job publishes.
 
 ## Layout

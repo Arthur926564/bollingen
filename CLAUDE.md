@@ -14,8 +14,9 @@ SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
 | `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
 | `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
 | `make coverage`    | Line coverage of core, helper and `src/`; fails below `coverage.json`             |
+| `make audit`       | cargo-deny (`deny.toml`) and npm audit; needs the network                         |
 | `make fmt`         | Format everything                                                                 |
-| `make package`     | Arch package from the working tree: `packaging/arch/*.pkg.tar.zst`                |
+| `make package`     | Arch package of the current commit: `packaging/arch/*.pkg.tar.zst`                |
 | `make bundle`      | .deb, .rpm, AppImage as the release job builds them: `target/prod/release/bundle` |
 | `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                              |
 
@@ -51,7 +52,8 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 Bump the version in `Cargo.toml` and `package.json`, add a `## x.y.z` section to
 `CHANGELOG.md` (`scripts/release-notes.sh x.y.z` previews the release notes), commit, and
 let the user tag `vx.y.z` and push: `.github/workflows/release.yml` then builds the
-packages into a draft GitHub Release (the user publishes it).
+packages and, once CI has passed on that commit, drafts a GitHub Release with signed
+provenance (the user publishes it).
 
 ## Environment variables (tests and development only)
 

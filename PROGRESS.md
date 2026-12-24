@@ -129,6 +129,9 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 - **Tests and tooling** (D44, phase 5): e2e, coverage and a fresh clone in CI, a fixed clock and
   core-written test data for e2e, one pinned Rust, `make coverage`, and no more crash when a second
   launch hands over.
+- **CI, releases and supply chain** (D45, phase 6): releases wait for CI and carry signed
+  provenance, actions pinned by commit, Dependabot, `make audit`, Arch packages that name their
+  commit. Provenance is first proven by the next release.
 
 ## You need to do
 
