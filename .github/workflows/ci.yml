@@ -118,6 +118,10 @@ jobs:
     steps:
       - name: What docs/development.md asks for
         run: pacman -Syu --noconfirm --needed base-devel git nodejs npm rustup bubblewrap gtk3 libsoup3
+      # Ubuntu's kernel refuses namespaces to ordinary users; Arch's doesn't. This VM is ours to
+      # change: it is thrown away after the job.
+      - name: Allow bubblewrap to an ordinary user, as on Arch
+        run: echo 0 > /proc/sys/kernel/apparmor_restrict_unprivileged_userns
       - uses: actions/checkout@v7
       - name: npm ci && make devroot && make check, as an ordinary user
         run: |
