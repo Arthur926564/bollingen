@@ -19,11 +19,6 @@ on:
 permissions:
   contents: read
 
-# A newer push makes the older run pointless.
-concurrency:
-  group: previews-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   windows:
     runs-on: windows-latest

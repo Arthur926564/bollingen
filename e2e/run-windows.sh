@@ -11,14 +11,21 @@ export TZ=Europe/Paris BOLLINGEN_FAKE_NOW=1796202000000
 
 tmp=$(mktemp -d)
 E2E_TMP=$(cygpath -w "$tmp")
-# Windows doesn't care how a variable is spelt (EdgeWebDriver), bash does.
-driver_dir=$(env | sed -n 's/^edgewebdriver=//Ip')
-EDGE_DRIVER=$(cygpath -w "${driver_dir:-C:/SeleniumWebDrivers/EdgeDriver}")\\msedgedriver.exe
-export E2E_TMP EDGE_DRIVER
+export E2E_TMP
 export BOLLINGEN_BLOCKER="dry-run:$E2E_TMP\\blocker.jsonl" BOLLINGEN_EXPORT_DIR="$E2E_TMP\\exports"
-# The two should be the same version, or nearly.
+
+# Edge's driver refuses a webview of another version, and the machine's own driver matches its
+# Edge, which can be a version ahead: get the one for the webview.
+webview='HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+version=$(reg.exe query "$webview" //v pv | sed -n 's/.*REG_SZ *\([0-9.]*\).*/\1/p')
+[[ -n "$version" ]] || { echo "no WebView2 on this machine" >&2; exit 1; }
+curl -fsSL --retry 3 -o "$tmp/driver.zip" \
+  "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip"
+mkdir "$tmp/driver"
+unzip -q "$tmp/driver.zip" msedgedriver.exe -d "$tmp/driver"
+EDGE_DRIVER=$(cygpath -w "$tmp/driver/msedgedriver.exe")
+export EDGE_DRIVER
 "$EDGE_DRIVER" --version
-reg.exe query 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' //v pv || true
 
 files=("$@")
 [[ ${#files[@]} -gt 0 ]] || files=(e2e/m{1-scaffold,3-scoreboard,4-planner,9-mini,10-recurring,11-timetable,15-a11y}.e2e.mjs)
