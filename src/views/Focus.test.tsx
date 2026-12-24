@@ -120,6 +120,30 @@ describe("Focus", () => {
     expect(field("intention").value).toBe("");
   });
 
+  it("starts at once where the last session stopped, or fills the form with it", async () => {
+    reply("focusContext", {
+      welcomeBack: null,
+      lengthHistory: null,
+      plan: null,
+      pickUp: { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" },
+      lines: ["pickUp"],
+    });
+    render(<Page />);
+    await settle();
+    type("intention", "Something else");
+    type("location", "Library");
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    expect(callsTo("startSession")).toEqual([
+      [{ intention: "Lemma 4", location: "Library", rules: "", plannedMinutes: 90 }],
+    ]);
+    // What you had typed for later is kept.
+    expect(field("intention").value).toBe("Something else");
+    fireEvent.click(screen.getByRole("button", { name: "Continue this" }));
+    expect(field("intention").value).toBe("Lemma 4");
+    expect(callsTo("startSession")).toHaveLength(1);
+  });
+
   it("keeps the log per session", async () => {
     reply("awaitingLog", [endedSession()]);
     const first = render(<Page />);

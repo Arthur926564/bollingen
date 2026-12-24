@@ -59,16 +59,26 @@ export function StartForm({
             <li key={line.key} data-testid={`context-${line.key}`}>
               {line.text}
               {line.fill && (
-                <LinkButton
-                  tone="deep"
-                  className="ml-2"
-                  onClick={() => {
-                    set(line.fill ?? {});
-                    intention.current?.focus();
-                  }}
-                >
-                  Continue this
-                </LinkButton>
+                <>
+                  <LinkButton
+                    tone="deep"
+                    className="ml-2"
+                    title={`Start ${draft.plannedMinutes} min on this at once`}
+                    onClick={() => void run(onStart({ ...draft, ...line.fill }))}
+                  >
+                    Start now
+                  </LinkButton>
+                  <LinkButton
+                    className="ml-3"
+                    title="Fill the form with it, to change first"
+                    onClick={() => {
+                      set(line.fill ?? {});
+                      intention.current?.focus();
+                    }}
+                  >
+                    Continue this
+                  </LinkButton>
+                </>
               )}
             </li>
           ))}
@@ -81,7 +91,7 @@ export function StartForm({
           name="intention"
           rows={2}
           className="field words text-xl"
-          placeholder="A finished draft of the methods section"
+          placeholder="A first draft of the introduction"
           value={draft.intention}
           onChange={(e) => set({ intention: e.target.value })}
         />
