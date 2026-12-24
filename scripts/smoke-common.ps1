@@ -21,5 +21,6 @@ function Save-Screen([string]$name) {
 Add-Type -Namespace Win -Name User -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
 '@
 function Test-Window { [Win.User]::IsWindowVisible([Win.User]::FindWindow([NullString]::Value, 'Bollingen')) }
