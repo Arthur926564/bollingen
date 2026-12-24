@@ -34,8 +34,11 @@ Wait-Until 'its message without WebView2' { [Win.User]::IsWindowVisible([Win.Use
 Start-Sleep 2
 Save-Screen 'windows-no-webview'
 if (Test-Path (Join-Path $data 'deepwork.db')) { throw 'it went on without WebView2' }
-Stop-Process $app -Force
-Wait-Until 'the message is gone' { $app.HasExited }
+# What its No button sends: WM_COMMAND with IDNO.
+[Win.User]::PostMessage([Win.User]::FindWindow('#32770', 'Bollingen'), 0x111, [IntPtr]7, [IntPtr]::Zero) | Out-Null
+Wait-Until 'after No, the app ends by itself' { $app.HasExited }
+if ($app.ExitCode -ne 0) { throw "it ended with $($app.ExitCode)" }
+if (Test-Path (Join-Path $data 'deepwork.db')) { throw 'after No, it went on without WebView2' }
 Remove-Item Env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER
 
 $app = Start-Process $exe -PassThru
