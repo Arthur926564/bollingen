@@ -44,7 +44,8 @@ describe("NumberField (plan 2.9)", () => {
     expect(field().getAttribute("aria-invalid")).toBeNull(); // not while typing
     fireEvent.blur(field());
     expect(field().getAttribute("aria-invalid")).toBe("true");
-    expect(field().title).toBe("At least 1.");
+    const why = document.getElementById(field().getAttribute("aria-describedby") ?? "");
+    expect(why?.textContent).toBe("At least 1.");
     expect(field().validationMessage).toBe("At least 1.");
     expect(field().form!.checkValidity()).toBe(false);
   });

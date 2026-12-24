@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from "react";
 import { numberProblem, parseNumberField } from "../lib/numberField";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
@@ -38,7 +38,8 @@ export function NumberField({
   }
   const problem = numberProblem(text, { min, max, step });
   const invalid = shown && problem !== undefined;
-  // The browser's bubble on submit says the same as the tooltip.
+  // The browser's bubble on submit says the same as the line below the field.
+  const id = useId();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.setCustomValidity(problem ?? ""), [problem]);
   const reportProblem = useRef(onProblem);
@@ -57,26 +58,33 @@ export function NumberField({
     }
   };
   return (
-    <input
-      {...rest}
-      ref={input}
-      type="number"
-      required
-      min={min}
-      max={max}
-      step={step}
-      className={`${className ?? "field"} ${invalid ? "border-alert" : ""}`}
-      value={text}
-      aria-invalid={invalid || undefined}
-      title={invalid ? problem : rest.title}
-      onChange={(e) => accept(e.target.value)}
-      onBlur={(e) => {
-        // Changed without an input event (a script, WebDriver's clear): take what it holds,
-        // or this render would put the old text back.
-        if (e.target.value !== text) accept(e.target.value);
-        setShown(true);
-        rest.onBlur?.(e);
-      }}
-    />
+    <span className="grid gap-1">
+      <input
+        {...rest}
+        ref={input}
+        type="number"
+        required
+        min={min}
+        max={max}
+        step={step}
+        className={`${className ?? "field"} ${invalid ? "border-alert" : ""}`}
+        value={text}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? id : rest["aria-describedby"]}
+        onChange={(e) => accept(e.target.value)}
+        onBlur={(e) => {
+          // Changed without an input event (a script, WebDriver's clear): take what it holds,
+          // or this render would put the old text back.
+          if (e.target.value !== text) accept(e.target.value);
+          setShown(true);
+          rest.onBlur?.(e);
+        }}
+      />
+      {invalid && (
+        <span id={id} className="text-alert text-xs">
+          {problem}
+        </span>
+      )}
+    </span>
   );
 }

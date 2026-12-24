@@ -23,7 +23,7 @@ export function parseNumberField(text: string, rules: NumberRules = {}): number 
   return n;
 }
 
-/** What the field should say about its text, for the line under it and its tooltip. */
+/** What the field should say about its text, for the line under it. */
 export function numberProblem(text: string, rules: NumberRules = {}): string | undefined {
   if (parseNumberField(text, rules) !== undefined) return undefined;
   const n = Number(text.trim());

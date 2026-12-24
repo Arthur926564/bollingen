@@ -231,6 +231,12 @@ function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }
             />
           </label>
         </div>
+        {draft.dayStartHour > 0 && (
+          <p className="text-muted text-sm">
+            A time before a new day starts ({String(draft.dayStartHour).padStart(2, "0")}:00) is
+            late that night: Friday 00:15 means the night after Friday.
+          </p>
+        )}
       </fieldset>
 
       {help ? (

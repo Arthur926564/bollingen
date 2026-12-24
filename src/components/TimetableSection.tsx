@@ -4,7 +4,9 @@ import type { Preview } from "../bindings/Preview";
 import { api } from "../lib/api";
 import { changeSentence, groupLabel, skippedSentence } from "../lib/calendar";
 import { errorMessage } from "../lib/errors";
+import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { ConfirmPanel } from "./ConfirmPanel";
 import { ErrorNote } from "./Page";
 import { StatusNote, type Status } from "./Status";
 
@@ -19,9 +21,15 @@ interface Pending {
 /** Import a timetable from an .ics file; update or remove one imported before (D29). */
 export function TimetableSection() {
   const calendars = useQuery(api.calendarList);
+  useChanged(["plan"], calendars.reload);
   const [pending, setPending] = useState<Pending>();
   const [removing, setRemoving] = useState<Calendar>();
   const [status, setStatus] = useState<Status>();
+  // A question about a timetable that is gone (an import replaced everything) goes too.
+  const gone = (c: Calendar | undefined) =>
+    c !== undefined && calendars.data?.every((d) => d.id !== c.id);
+  if (gone(removing)) setRemoving(undefined);
+  if (gone(pending?.calendar)) setPending(undefined);
   const fail = (e: unknown) => setStatus({ ok: false, text: errorMessage(e) });
 
   const pick = (e: React.ChangeEvent<HTMLInputElement>, calendar?: Calendar) => {
@@ -129,27 +137,22 @@ export function TimetableSection() {
         </ul>
       )}
       {removing && (
-        <div
-          className="border-rule rounded-md border p-4"
-          role="alertdialog"
-          aria-label="Confirm removal"
+        <ConfirmPanel
+          key={removing.id}
+          label="Confirm removal"
+          confirm="Remove"
+          onConfirm={() => remove(removing)}
+          onCancel={() => setRemoving(undefined)}
         >
           <p>
             Remove <strong>{removing.name}</strong> from today on? Its upcoming events leave your
             plan, except those you changed. Past days stay as they were.
           </p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="btn btn-primary" onClick={() => remove(removing)}>
-              Remove
-            </button>
-            <button type="button" className="btn" onClick={() => setRemoving(undefined)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+        </ConfirmPanel>
       )}
       {pending && (
         <PreviewPanel
+          key={`${pending.calendar?.id ?? ""}${pending.fileName}`}
           pending={pending}
           onApply={() => apply(pending)}
           onCancel={() => setPending(undefined)}
@@ -174,11 +177,12 @@ function PreviewPanel({
   const skipped = skippedSentence(preview.skipped);
   const empty = preview.total === 0 && !calendar;
   return (
-    <div
-      className="border-rule grid gap-3 rounded-md border p-4"
-      role="alertdialog"
-      aria-label={calendar ? "Confirm update" : "Confirm import"}
-      data-testid="timetable-preview"
+    <ConfirmPanel
+      label={calendar ? "Confirm update" : "Confirm import"}
+      confirm={empty ? undefined : calendar ? "Update" : "Import"}
+      onConfirm={onApply}
+      onCancel={onCancel}
+      testId="timetable-preview"
     >
       <p>
         <strong>{preview.name}</strong>: {preview.total} event{preview.total === 1 ? "" : "s"} from
@@ -199,16 +203,6 @@ function PreviewPanel({
         </p>
       ))}
       {empty && <p className="text-muted text-sm">There is nothing from today on to import.</p>}
-      <div className="flex gap-2">
-        {!empty && (
-          <button type="button" className="btn btn-primary" onClick={onApply}>
-            {calendar ? "Update" : "Import"}
-          </button>
-        )}
-        <button type="button" className="btn" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </div>
+    </ConfirmPanel>
   );
 }
