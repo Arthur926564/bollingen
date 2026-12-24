@@ -2,7 +2,7 @@
 
 # What the research says
 
-Each practice in Bollingen, what studies found about it, how sure they let us be, and what they don't show. In the app, **Why?** on each screen shows the same.
+Each practice in Bollingen, what studies found about it, how sure they let us be, and what they don't show. In the app, **Why?** on every screen but Settings shows the same.
 
 These are studies of the practices, not of Bollingen: nobody has tested whether this app makes people focus better. Many were done in labs, with students, or on health habits.
 
@@ -22,7 +22,7 @@ Sources: [Robison, Unsworth & Brewer 2021](https://doi.org/10.1037/xhp0000926)
 
 ### Stay on one thing, and note where you stopped
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 After leaving a task unfinished, people keep thinking about it and do the next one worse. A short note on where they were and what comes next reduced that, when people expected to be rushed on their return.
 
@@ -54,7 +54,7 @@ Sources: [Biwer et al. 2023](https://doi.org/10.1111/bjep.12593) · [Smits, Wenz
 
 ### Manage your time on purpose
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 Across 158 studies (over 53,000 people), those who manage their time do somewhat better at work and in their studies (r = 0.26), and feel better.
 
@@ -86,7 +86,7 @@ Sources: [Harkin et al. 2016](https://doi.org/10.1037/bul0000025)
 
 ### Count weeks on target, so one missed week doesn't reset the main number
 
-**Moderate: real, but small, narrow or few studies**
+**Thin: one or two studies, or only an analogy**
 
 In seven studies, people shown a broken streak were less likely to carry on than people shown an unbroken one, most of all when they blamed themselves.
 
@@ -98,7 +98,7 @@ Sources: [Silverman & Barasch 2023](https://doi.org/10.1093/jcr/ucac029)
 
 ### End the workday clearly, so work stays out of the evening
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 Across 91 studies (38,000 people), those who switch off from work in their free time feel better.
 
@@ -112,15 +112,15 @@ Sources: [Wendsche & Lohmann-Haislah 2017](https://doi.org/10.3389/fpsyg.2016.02
 
 In a study of 103 employees, planning where, when and how to finish open tasks helped them switch off, but only those who usually find it hard.
 
-_What it doesn't show:_ We found no repeat of this study. Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.
+_What it doesn't show:_ A later two-week field experiment found no benefit from such plans overall, and a worse evening for people who already plan a lot. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.
 
-Sources: [Smit 2016](https://doi.org/10.1111/joop.12137)
+Sources: [Smit 2016](https://doi.org/10.1111/joop.12137) · [van Eerde et al. 2023](https://doi.org/10.1007/s41542-022-00135-7)
 
 ## Why review the week
 
 ### Look back at real sessions, good and bad
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 Across 46 groups studied (about 2,100 people), looking back at specific events and records improved performance by about 25%.
 
@@ -130,7 +130,7 @@ Sources: [Tannenbaum & Cerasoli 2013](https://doi.org/10.1177/0018720812448394)
 
 ### Turn one lesson into an if-then plan
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 Plans such as “if it's 14:00 and I want to check the news, then I'll take a walk” helped across 642 tests (d = 0.27 to 0.66, depending on what was measured).
 
@@ -142,7 +142,7 @@ Sources: [Sheeran, Listrom & Gollwitzer 2025](https://doi.org/10.1080/10463283.2
 
 ### Block distractions instead of relying on willpower
 
-**Moderate: real, but small, narrow or few studies**
+**Moderate: probably real, but small, indirect or narrowly tested**
 
 In a randomised trial with 467 people, blocking the internet on their phones for two weeks improved a measured attention test a little, and wellbeing more.
 
@@ -152,7 +152,7 @@ Sources: [Castelo et al. 2025](https://doi.org/10.1093/pnasnexus/pgaf017)
 
 ### Keep the list as strict as you set it
 
-**Thin: one or two studies, or only an analogy**
+**No good evidence**
 
 Records of over 8,000 people using a similar tool show that they tend to start strict and loosen it over time, while many still expect to go back.
 

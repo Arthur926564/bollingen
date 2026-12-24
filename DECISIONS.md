@@ -979,8 +979,8 @@ The idea was to set Bollingen apart by resting on current research. A second lit
 
 - **No slogan.** Scientific wording raises people's trust in an app whether or not it is earned, and no study
   has tested Bollingen. The app says so wherever it shows evidence; a test refuses "proven" and the like.
-- **"Why?" on each screen** opens the practices of that screen: what was found, how strong it is, what it
-  doesn't show, the papers. Only when asked, never during a session. It includes what we have no
+- **"Why?" on every screen but Settings** opens the practices of that screen: what was found, how strong it is, what it
+  doesn't show, the papers. Only when asked, and not on Focus while a session runs or waits for its log. It includes what we have no
   evidence for, such as the 90-minute default.
 - **One list, `src/lib/evidence.ts`;** a test writes `docs/evidence.md` from it, so the two can't
   differ. A claim changes in `docs/research/` first.

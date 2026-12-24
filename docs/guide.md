@@ -85,7 +85,7 @@ The numbers in brackets are the keys that open each screen.
 
 ## Why these practices
 
-**Why?** at the top of each screen shows the research behind it, with its limits. The same text
+**Why?** at the top of every screen but Settings shows the research behind it, with its limits. The same text
 is in [What the research says](evidence.md).
 
 ## Your record

@@ -19,7 +19,7 @@ function markdown(): string {
   return [
     "<!-- Written by src/lib/evidence.test.ts from src/lib/evidence.ts: edit that, then run `npx vitest run -u evidence`. -->",
     "# What the research says",
-    "Each practice in Bollingen, what studies found about it, how sure they let us be, and what they don't show. In the app, **Why?** on each screen shows the same.",
+    "Each practice in Bollingen, what studies found about it, how sure they let us be, and what they don't show. In the app, **Why?** on every screen but Settings shows the same.",
     UNTESTED,
     SIZES,
     ...pages.map(claims),

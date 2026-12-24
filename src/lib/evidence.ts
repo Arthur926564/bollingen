@@ -3,7 +3,7 @@ export type Strength = "strong" | "moderate" | "thin" | "none";
 
 export const STRENGTH: Record<Strength, string> = {
   strong: "Strong: many studies agree",
-  moderate: "Moderate: real, but small, narrow or few studies",
+  moderate: "Moderate: probably real, but small, indirect or narrowly tested",
   thin: "Thin: one or two studies, or only an analogy",
   none: "No good evidence",
 };
@@ -120,7 +120,7 @@ export const EVIDENCE = {
       },
       {
         practice: "Count weeks on target, so one missed week doesn't reset the main number",
-        strength: "moderate",
+        strength: "thin",
         found:
           "In seven studies, people shown a broken streak were less likely to carry on than people shown an unbroken one, most of all when they blamed themselves.",
         limits:
@@ -147,8 +147,11 @@ export const EVIDENCE = {
         found:
           "In a study of 103 employees, planning where, when and how to finish open tasks helped them switch off, but only those who usually find it hard.",
         limits:
-          "We found no repeat of this study. Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.",
-        sources: [{ cite: "Smit 2016", doi: "10.1111/joop.12137" }],
+          "A later two-week field experiment found no benefit from such plans overall, and a worse evening for people who already plan a lot. When you log a session, Bollingen asks only for the next step, not where and when. Saying a closing phrase has not been tested.",
+        sources: [
+          { cite: "Smit 2016", doi: "10.1111/joop.12137" },
+          { cite: "van Eerde et al. 2023", doi: "10.1007/s41542-022-00135-7" },
+        ],
       },
     ],
   },
@@ -191,7 +194,7 @@ export const EVIDENCE = {
       },
       {
         practice: "Keep the list as strict as you set it",
-        strength: "thin",
+        strength: "none",
         found:
           "Records of over 8,000 people using a similar tool show that they tend to start strict and loosen it over time, while many still expect to go back.",
         limits: "It shows what people do, not whether a stricter list works better.",
