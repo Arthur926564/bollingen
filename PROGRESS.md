@@ -129,11 +129,16 @@ Arch package daily, with the site-blocking helper enabled, until you switch to B
 - **Tests and tooling** (D44, phase 5): e2e, coverage and a fresh clone in CI, a fixed clock and
   core-written test data for e2e, one pinned Rust, `make coverage`, and no more crash when a second
   launch hands over.
+- **CI, releases and supply chain** (D45, phase 6): releases wait for CI and carry signed
+  provenance, actions pinned by commit, Dependabot, `make audit`, Arch packages that name their
+  commit. Provenance is first proven by the next release.
 
 ## You need to do
 
-1. Publish the v0.1.0 draft (Releases), then check the README's Install link from a
-   private window: it points at `releases/latest`, which is empty until then.
+1. On GitHub, Settings → Advanced Security: turn on Dependabot alerts and security updates.
+   Without them a security fix waits a week like any other update.
+2. Optional, Settings → General → Releases: turn on immutable releases, so that re-running a
+   tag's workflow can't replace files people have downloaded.
 
 ## Open questions
 

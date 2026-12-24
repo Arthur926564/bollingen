@@ -2,6 +2,7 @@
 # Print the CHANGELOG.md section for one version as GitHub release notes.
 # GitHub shows every line break in release notes, and CHANGELOG.md is wrapped at 100
 # characters, so wrapped lines are joined back: one line per paragraph or list item.
+# It ends with how to check a download.
 # Headings, table rows and fenced code blocks are kept as they are.
 #
 #   scripts/release-notes.sh 0.1.0 [CHANGELOG.md]
@@ -33,3 +34,16 @@ awk -v head="## $version" '
     if (!found) { print "no \"" head "\" section in " FILENAME > "/dev/stderr"; exit 1 }
   }
 ' "$file"
+
+cat <<'MD'
+
+### Check your download
+
+Every file was built by [this repository's release job](https://github.com/Arthur926564/bollingen/actions/workflows/release.yml), which signed a statement saying from which commit. With the [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify <file> --repo Arthur926564/bollingen
+```
+
+`SHA256SUMS` lists the checksums: `sha256sum --check --ignore-missing SHA256SUMS`.
+MD

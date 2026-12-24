@@ -1,0 +1,56 @@
+# What `cargo deny check` allows in the Rust dependencies (`make audit`, and CI).
+# https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# What we ship or plan to (docs/cross-platform-plan.md).
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+]
+all-features = true
+
+[advisories]
+# Every crate, not only the ones we name ourselves. Each exception says why, and goes when
+# cargo-deny reports it as no longer needed.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = [
+  # Through Tauri, whose Linux side still uses gtk-rs 0.18 (GTK 3). Ours to drop when Tauri does.
+  { id = "RUSTSEC-2024-0429", reason = "glib 0.18's VariantStrIter is unsound; no crate in our tree uses it" },
+  { id = "RUSTSEC-2024-0370", reason = "proc-macro-error, unmaintained: only runs while gtk-rs 0.18 compiles" },
+  # Through zbus 5. These crates moved into zbus 6, which Tauri's plugins don't use yet.
+  { id = "RUSTSEC-2026-0370", reason = "zvariant: merged into zbus 6" },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names: merged into zbus 6" },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: merged into zbus 6" },
+  # Ours, and rrule's (calendar import). No known flaw, no fixed version; replacing them means
+  # rewriting every date calculation, and rrule still needs them (D45).
+  { id = "RUSTSEC-2026-0543", reason = "chrono, unmaintained: no known flaw" },
+  { id = "RUSTSEC-2026-0555", reason = "chrono-tz, unmaintained: no known flaw" },
+]
+
+[licenses]
+# All may be shipped inside a GPL-3.0-or-later program.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "GPL-3.0-or-later",
+  "ISC",
+  "MIT",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Zlib",
+]
+
+[bans]
+# Two versions of one crate come from Tauri's own tree: nothing to do about them here.
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

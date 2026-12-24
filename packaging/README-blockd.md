@@ -65,9 +65,9 @@ bollingen-blockd@$(id -u)`.
 
 ## Updating your own install: checklist and rollback
 
-For the package you build yourself (`make package`). pacman doesn't keep a copy of a package
-installed from a file, and `make package` overwrites the file when the version is the same,
-so set the current one aside first.
+For the package you build yourself (`make package`). Its version names the commit it was built
+from (`pacman -Q bollingen` shows `0.2.0.r310.g1a2b3c4-1`), so `packaging/arch/` keeps earlier
+packages. pacman keeps no copy of a package installed from a file: set the current one aside.
 
 Before:
 

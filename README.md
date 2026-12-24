@@ -46,15 +46,18 @@ Download a package from the [latest release](../../releases/latest) (x86_64):
 | Arch Linux                    | Build the package from its PKGBUILD, below (AUR package coming)                         |
 | Any other distribution        | The AppImage: `chmod +x Bollingen_*_amd64.AppImage`, then run it                        |
 
-On Arch, the PKGBUILD downloads the release's `.deb` and repackages it, helper included:
+On Arch, the PKGBUILD builds the app and its helper from source (a few minutes):
 
 ```sh
 git clone https://github.com/Arthur926564/bollingen.git
-cd bollingen/packaging/aur/bollingen-bin && makepkg -si
+cd bollingen/packaging/arch && makepkg -si
 ```
 
 The AppImage needs FUSE 2, which recent Ubuntu releases don't install by default:
 `sudo apt install libfuse2t64` (Ubuntu 24.04 and later) or `libfuse2` (22.04).
+
+Releases after 0.1.0 come with a signed statement of which commit each file was built from:
+the release notes say how to check it.
 
 Bollingen doesn't update itself and makes no network requests. To hear about new versions,
 use **Watch → Custom → Releases** on this page. To build it yourself, see
