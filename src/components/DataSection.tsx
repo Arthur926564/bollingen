@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
-
-type Status = { ok: boolean; text: string } | undefined;
+import { StatusNote, type Status } from "./Status";
 
 /** Export everything, or replace everything from an export. */
 export function DataSection() {
@@ -93,15 +92,7 @@ export function DataSection() {
           </div>
         </div>
       )}
-      {status && (
-        <p
-          role="status"
-          data-testid="data-status"
-          className={`text-sm break-all select-text ${status.ok ? "text-muted" : "text-alert"}`}
-        >
-          {status.text}
-        </p>
-      )}
+      <StatusNote status={status} testId="data-status" className="text-sm break-all select-text" />
     </section>
   );
 }

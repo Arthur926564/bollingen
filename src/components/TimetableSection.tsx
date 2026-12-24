@@ -6,8 +6,7 @@ import { changeSentence, groupLabel, skippedSentence } from "../lib/calendar";
 import { errorMessage } from "../lib/errors";
 import { useQuery } from "../lib/useQuery";
 import { ErrorNote } from "./Page";
-
-type Status = { ok: boolean; text: string } | undefined;
+import { StatusNote, type Status } from "./Status";
 
 /** A file read and previewed, waiting for "Import" (or "Update" of `calendar`). */
 interface Pending {
@@ -157,15 +156,7 @@ export function TimetableSection() {
         />
       )}
       <ErrorNote message={calendars.error} />
-      {status && (
-        <p
-          role="status"
-          data-testid="timetable-status"
-          className={`text-sm ${status.ok ? "text-muted" : "text-alert"}`}
-        >
-          {status.text}
-        </p>
-      )}
+      <StatusNote status={status} testId="timetable-status" className="text-sm" />
     </section>
   );
 }

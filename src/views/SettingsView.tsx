@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import type { Settings } from "../bindings/Settings";
 import { DataSection } from "../components/DataSection";
 import { TimetableSection } from "../components/TimetableSection";
 import { ErrorNote, Page } from "../components/Page";
+import { StatusNote, type Status } from "../components/Status";
 import { api } from "../lib/api";
 import { WEEKDAYS } from "../lib/dates";
 import { COMMANDS, desktopHelp, type DesktopHelp } from "../lib/desktop";
@@ -11,6 +13,7 @@ import { changedFields, sameValue } from "../lib/settings";
 import { THEMES, useTheme } from "../lib/theme";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import type { Theme } from "../bindings/Theme";
 import { PLATFORM } from "../lib/platform";
 import { NumberField } from "../components/NumberField";
@@ -73,7 +76,7 @@ const HOTKEYS = [
 
 function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }) {
   const [draft, setDraft] = useState(stored);
-  const [status, setStatus] = useState<{ ok: boolean; text: string }>();
+  const [status, setStatus] = useState<Status>();
   // What the form started from. When the stored settings change elsewhere (the theme picker,
   // the Blocking page, an import), untouched fields follow them; fields you edited stay.
   const [base, setBase] = useState(stored);
@@ -259,11 +262,7 @@ function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }
         <button type="submit" className="btn btn-primary">
           Save settings
         </button>
-        {status && (
-          <span role="status" className={status.ok ? "text-muted" : "text-alert"}>
-            {status.text}
-          </span>
-        )}
+        <StatusNote status={status} />
       </div>
     </form>
   );
@@ -271,19 +270,12 @@ function SettingsForm({ stored, help }: { stored: Settings; help?: DesktopHelp }
 
 /** The app never checks by itself (no network requests): it opens the Releases page. */
 function NewVersions() {
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   return (
     <div className="text-muted mt-2 text-sm">
-      <button
-        type="button"
-        className="text-ink cursor-pointer underline-offset-2 hover:underline"
-        onClick={() => {
-          setError(undefined);
-          api.openReleases().catch((err: unknown) => setError(errorMessage(err)));
-        }}
-      >
+      <LinkButton tone="ink" onClick={() => run(api.openReleases())}>
         Check for new versions
-      </button>{" "}
+      </LinkButton>{" "}
       opens the Releases page in your browser.
       <ErrorNote message={error} />
     </div>
@@ -293,7 +285,7 @@ function NewVersions() {
 /** Applies at once, like the theme: the autostart entry is the setting, not the form. */
 function StartAtLogin({ help }: { help?: DesktopHelp }) {
   const autostart = useQuery(api.autostart);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const enabled = autostart.data?.enabled ?? false;
   return (
     <fieldset className="mb-10 grid max-w-md gap-3">
@@ -305,12 +297,7 @@ function StartAtLogin({ help }: { help?: DesktopHelp }) {
           className="accent-deep mt-1 size-4"
           checked={enabled}
           disabled={!autostart.data}
-          onChange={(e) => {
-            setError(undefined);
-            api.setAutostart(e.target.checked).then(autostart.reload, (err: unknown) => {
-              setError(errorMessage(err));
-            });
-          }}
+          onChange={(e) => run(api.setAutostart(e.target.checked).then(autostart.reload))}
         />
         <span>
           Open Bollingen when you log in
@@ -411,11 +398,7 @@ function ThemePicker() {
       <p className="text-muted text-sm">
         Sessions always sink into deep water, whatever you pick here.
       </p>
-      {error && (
-        <p role="alert" className="text-alert text-sm">
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
     </fieldset>
   );
 }

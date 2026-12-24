@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { LinkButton } from "../LinkButton";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
 import { formatMinutes } from "../../lib/session";
+import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { NumberField } from "../NumberField";
 
@@ -27,7 +29,7 @@ export function LogForm({
   const shownNextStep = nextStep ?? ended.pauseNote ?? "";
   const [opened, setOpened] = useState(false);
   const askNextStep = opened || ended.asksNextStep;
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const set = (patch: Partial<SessionLog>) => setEntry((e) => ({ ...e, ...patch }));
 
   return (
@@ -36,9 +38,7 @@ export function LogForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        onLog({ ...entry, nextStep: shownNextStep }).catch((err: unknown) =>
-          setError(String((err as Error).message ?? err)),
-        );
+        void run(onLog({ ...entry, nextStep: shownNextStep }));
       }}
     >
       <div>
@@ -119,13 +119,9 @@ export function LogForm({
           />
         </label>
       ) : (
-        <button
-          type="button"
-          className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
-          onClick={() => setOpened(true)}
-        >
+        <LinkButton className="justify-self-start" onClick={() => setOpened(true)}>
           Add a next step
-        </button>
+        </LinkButton>
       )}
       <ErrorNote message={error} />
       <div>

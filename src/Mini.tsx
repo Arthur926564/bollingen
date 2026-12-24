@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { api } from "./lib/api";
-import { errorMessage } from "./lib/errors";
 import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
 import { useNow } from "./lib/useNow";
+import { useRun } from "./lib/useRun";
 import { useSessionState } from "./lib/useSessionState";
 
 const UNIT = { left: "min", up: "min left", over: "min over" } as const;
@@ -17,12 +17,12 @@ export function Mini() {
   // Minutes only, so a refresh every 15 s is plenty.
   const now = useNow(open?.session.status === "running", 15_000);
   // A failed button shows in place of the intention for a few seconds (plan 2.8).
-  const [failed, setFailed] = useState<string>();
+  const { error: failed, setError: setFailed, run } = useRun();
   useEffect(() => {
     if (failed === undefined) return;
     const id = setTimeout(() => setFailed(undefined), 6000);
     return () => clearTimeout(id);
-  }, [failed]);
+  }, [failed, setFailed]);
   const problem = failed ?? loadError;
   if (!open) {
     return (
@@ -33,11 +33,6 @@ export function Mini() {
   }
 
   const paused = open.session.status === "paused";
-  const run = (p: Promise<unknown>) =>
-    p.then(
-      () => setFailed(undefined),
-      (e: unknown) => setFailed(errorMessage(e)),
-    );
   const left = minutesLeft(remainingMs(open, now));
   const progress = sessionProgress(open, now);
 

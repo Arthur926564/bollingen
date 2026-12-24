@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { LinkButton } from "./LinkButton";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import { api } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { useRun } from "../lib/useRun";
 import { ErrorNote } from "./Page";
 import { clockLabel } from "../lib/timeline";
 
@@ -13,7 +14,7 @@ const time = (ms: number) => {
 /** After the shutdown: nothing to do here until tomorrow. */
 export function Calm({ state }: { state: ShutdownState }) {
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const first = state.tomorrow.find((b) => b.kind === "deep") ?? state.tomorrow[0];
   return (
     <div className="bg-paper text-ink grid h-full place-items-center px-10" data-testid="calm">
@@ -29,16 +30,7 @@ export function Calm({ state }: { state: ShutdownState }) {
           {confirming ? (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-muted">Back to work tonight?</span>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  api.shutdownReopen().then(
-                    () => setError(undefined),
-                    (e: unknown) => setError(errorMessage(e)),
-                  )
-                }
-              >
+              <button type="button" className="btn" onClick={() => run(api.shutdownReopen())}>
                 Reopen workday
               </button>
               <button type="button" className="btn" onClick={() => setConfirming(false)}>
@@ -46,13 +38,7 @@ export function Calm({ state }: { state: ShutdownState }) {
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              className="text-muted cursor-pointer text-sm hover:underline"
-              onClick={() => setConfirming(true)}
-            >
-              Reopen the workday
-            </button>
+            <LinkButton onClick={() => setConfirming(true)}>Reopen the workday</LinkButton>
           )}
           <ErrorNote message={error} />
         </div>

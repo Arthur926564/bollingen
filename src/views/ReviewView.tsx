@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import type { PlanOutcome } from "../bindings/PlanOutcome";
 import type { ReviewData } from "../bindings/ReviewData";
 import type { WeeklyReview } from "../bindings/WeeklyReview";
@@ -7,7 +8,6 @@ import { ErrorNote, Page } from "../components/Page";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
 import { WEEKDAYS, shortDate, weekdayShort } from "../lib/dates";
-import { errorMessage } from "../lib/errors";
 import {
   OUTCOMES,
   REVIEW_STEPS,
@@ -21,6 +21,7 @@ import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import { keyLabel } from "../lib/platform";
 import { NumberField } from "../components/NumberField";
 
@@ -46,7 +47,7 @@ function Review({ data }: { data: ReviewData }) {
   const [hours, setHours] = useState(
     targetHours(data.review?.nextTargetMinutes ?? data.nextWeekTarget),
   );
-  const [error, setError] = useState<string>();
+  const { error, setError, run } = useRun();
   const completed = data.review?.completedAt != null;
   const input = () => ({
     weekStart: data.week.start,
@@ -58,11 +59,7 @@ function Review({ data }: { data: ReviewData }) {
       : { kind: "plan" as const, planIf, planThen },
     previousPlanOutcome: outcome ?? undefined,
   });
-  const save = (complete: boolean) =>
-    api.saveReview(input(), complete).then(
-      () => setError(undefined),
-      (e: unknown) => setError(errorMessage(e)),
-    );
+  const save = (complete: boolean) => run(api.saveReview(input(), complete));
   // A target being typed that isn't a valid number yet: never save the last valid one.
   const [targetProblem, setTargetProblem] = useState<string>();
   const refuse = () => {
@@ -173,13 +170,9 @@ function Review({ data }: { data: ReviewData }) {
                 </p>
               </fieldset>
             )}
-            <button
-              type="button"
-              className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
-              onClick={() => setFreeText(!freeText)}
-            >
+            <LinkButton className="justify-self-start" onClick={() => setFreeText(!freeText)}>
               {freeText ? "Write it as an if-then plan" : "Write it freely instead"}
-            </button>
+            </LinkButton>
           </div>
         )}
         {id === "target" && (
@@ -447,7 +440,7 @@ function DistractionsStep({ data }: { data: ReviewData }) {
 }
 
 function PlanStep({ data }: { data: ReviewData }) {
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const total = data.nextWeek.reduce(
     (sum, d) => sum + d.deepBlocks.reduce((s, b) => s + b.endMin - b.startMin, 0),
     0,
@@ -486,18 +479,9 @@ function PlanStep({ data }: { data: ReviewData }) {
                       <span>
                         {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title}
                       </span>
-                      <button
-                        type="button"
-                        className="text-muted cursor-pointer text-sm hover:underline"
-                        onClick={() =>
-                          api.removeBlock(day.date, b.id).then(
-                            () => setError(undefined),
-                            (e: unknown) => setError(errorMessage(e)),
-                          )
-                        }
-                      >
+                      <LinkButton onClick={() => run(api.removeBlock(day.date, b.id))}>
                         Remove
-                      </button>
+                      </LinkButton>
                     </div>
                   ),
                 )}
@@ -515,7 +499,7 @@ function AddDeepBlock({ date }: { date: string }) {
   const [start, setStart] = useState("09:00");
   const [minutes, setMinutes] = useState(90);
   const [title, setTitle] = useState("");
-  const [error, setError] = useState<string>();
+  const { error, setError, run } = useRun();
   return (
     <form
       className="flex flex-wrap items-center gap-2 text-sm"
@@ -524,12 +508,10 @@ function AddDeepBlock({ date }: { date: string }) {
         e.preventDefault();
         const from = parseClock(start, { start: 0, end: 1680 });
         if (from === undefined) return setError("Use a time like 09:00.");
-        api.addBlock(date, { kind: "deep", title, startMin: from, endMin: from + minutes }).then(
-          () => {
-            setTitle("");
-            setError(undefined);
-          },
-          (err: unknown) => setError(errorMessage(err)),
+        void run(
+          api
+            .addBlock(date, { kind: "deep", title, startMin: from, endMin: from + minutes })
+            .then(() => setTitle("")),
         );
       }}
     >

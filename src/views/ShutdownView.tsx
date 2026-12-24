@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
 import { api } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { useRun } from "../lib/useRun";
 import { KIND_LABEL, clockLabel } from "../lib/timeline";
 import { keyLabel } from "../lib/platform";
 
@@ -17,29 +18,14 @@ export function ShutdownView({
   onOpenPlan: (date: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   if (!state) return <ErrorNote message={loadError} />;
-  const run = (p: Promise<unknown>) =>
-    p.then(
-      () => setError(undefined),
-      (e: unknown) => setError(errorMessage(e)),
-    );
   const left = state.items.length - state.checked.length;
 
   return (
     <Page
       title="Shutdown"
-      actions={
-        !editing && (
-          <button
-            type="button"
-            className="text-muted cursor-pointer text-sm hover:underline"
-            onClick={() => setEditing(true)}
-          >
-            Edit checklist
-          </button>
-        )
-      }
+      actions={!editing && <LinkButton onClick={() => setEditing(true)}>Edit checklist</LinkButton>}
     >
       {editing ? (
         <ChecklistEditor state={state} onDone={() => setEditing(false)} />
@@ -109,13 +95,9 @@ export function ShutdownView({
           <section className="border-rule mt-8 border-t pt-6" aria-labelledby="tomorrow-heading">
             <div className="flex items-baseline justify-between">
               <h2 id="tomorrow-heading">Tomorrow</h2>
-              <button
-                type="button"
-                className="text-muted cursor-pointer text-sm hover:underline"
-                onClick={() => onOpenPlan(state.tomorrowDate)}
-              >
+              <LinkButton onClick={() => onOpenPlan(state.tomorrowDate)}>
                 Open in the planner
-              </button>
+              </LinkButton>
             </div>
             <TomorrowList state={state} />
           </section>
@@ -160,7 +142,7 @@ function ChecklistEditor({ state, onDone }: { state: ShutdownState; onDone: () =
   const [items, setItems] = useState(
     state.items.map((i) => ({ id: i.id as string | undefined, text: i.text })),
   );
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const move = (i: number, by: number) => {
     const next = [...items];
     const [item] = next.splice(i, 1);
@@ -174,7 +156,7 @@ function ChecklistEditor({ state, onDone }: { state: ShutdownState; onDone: () =
       className="grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        api.shutdownSetItems(items).then(onDone, (err: unknown) => setError(errorMessage(err)));
+        void run(api.shutdownSetItems(items).then(onDone));
       }}
     >
       {items.map((item, i) => (

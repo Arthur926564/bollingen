@@ -5,6 +5,7 @@ import { pickUpLine } from "../../lib/focus";
 import { forFocusedControl, isTyping } from "../../lib/nav";
 import { formatClock, liveFocusedMs, remainingMs, sameWork } from "../../lib/session";
 import { useNow } from "../../lib/useNow";
+import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 
 export interface SessionControls {
@@ -42,13 +43,8 @@ export function RunningSession({
     setEndingLocally(value);
     if (!value) onEndRequestSeen();
   };
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   const noteField = useRef<HTMLInputElement>(null);
-  const run = (p: Promise<unknown>) =>
-    p.then(
-      () => setError(undefined),
-      (e: unknown) => setError(String((e as Error).message ?? e)),
-    );
 
   // Bound once (plan 2.7); it reads the latest state through `onKeyRef`.
   const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});

@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import { ErrorNote, Page } from "../components/Page";
 import { Heatmap } from "../components/scoreboard/Heatmap";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
-import { errorMessage } from "../lib/errors";
 import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import { NumberField } from "../components/NumberField";
 
 export function ScoreboardView() {
@@ -97,7 +98,7 @@ function Stat({
 function GoalEditor({ statement }: { statement: string }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(statement);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
 
   if (!editing && statement) {
     return (
@@ -106,16 +107,15 @@ function GoalEditor({ statement }: { statement: string }) {
         <p className="words text-4xl leading-tight" data-testid="goal">
           {statement}
         </p>
-        <button
-          type="button"
-          className="text-muted mt-2 cursor-pointer text-sm underline-offset-2 hover:underline"
+        <LinkButton
+          className="mt-2"
           onClick={() => {
             setDraft(statement);
             setEditing(true);
           }}
         >
           Change goal
-        </button>
+        </LinkButton>
       </section>
     );
   }
@@ -126,10 +126,7 @@ function GoalEditor({ statement }: { statement: string }) {
       className="grid gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        api.setGoal(draft).then(
-          () => setEditing(false),
-          (err: unknown) => setError(errorMessage(err)),
-        );
+        void run(api.setGoal(draft).then(() => setEditing(false)));
       }}
     >
       <label className="grid gap-1.5">
@@ -163,20 +160,18 @@ function GoalEditor({ statement }: { statement: string }) {
 function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: boolean }) {
   const [editing, setEditing] = useState(false);
   const [hours, setHours] = useState(minutes / 60);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
 
   if (!editing) {
     return (
-      <button
-        type="button"
-        className="text-muted cursor-pointer text-sm underline-offset-2 hover:underline"
+      <LinkButton
         onClick={() => {
           setHours(minutes / 60);
           setEditing(true);
         }}
       >
         {isDefault ? "Set your weekly target" : "Change target"}
-      </button>
+      </LinkButton>
     );
   }
 
@@ -186,10 +181,7 @@ function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: bool
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        api.setTarget(Math.round(hours * 60)).then(
-          () => setEditing(false),
-          (err: unknown) => setError(errorMessage(err)),
-        );
+        void run(api.setTarget(Math.round(hours * 60)).then(() => setEditing(false)));
       }}
     >
       <NumberField

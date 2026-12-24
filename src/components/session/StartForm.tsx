@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { LinkButton } from "../LinkButton";
 import type { NewSession } from "../../bindings/NewSession";
 import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
+import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
 import { NumberField } from "../NumberField";
@@ -28,7 +30,7 @@ export function StartForm({
     plannedMinutes: defaultMinutes,
     ...initial,
   });
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
   // Keys the minutes field: a preset redraws it even when the minutes don't change (the
   // field was cleared, and the preset already chosen).
   const [presetClicks, setPresetClicks] = useState(0);
@@ -37,18 +39,13 @@ export function StartForm({
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
 
-  const submit = () => {
-    setError(undefined);
-    onStart(draft).catch((e: unknown) => setError(String((e as Error).message ?? e)));
-  };
-
   return (
     <form
       aria-label="Start a deep session"
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        void run(onStart(draft));
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -64,16 +61,16 @@ export function StartForm({
             <li key={line.key} data-testid={`context-${line.key}`}>
               {line.text}
               {line.fill && (
-                <button
-                  type="button"
-                  className="text-deep ml-2 cursor-pointer underline-offset-2 hover:underline"
+                <LinkButton
+                  tone="deep"
+                  className="ml-2"
                   onClick={() => {
                     set(line.fill ?? {});
                     intention.current?.focus();
                   }}
                 >
                   Continue this
-                </button>
+                </LinkButton>
               )}
             </li>
           ))}

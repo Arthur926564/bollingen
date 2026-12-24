@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LinkButton } from "../LinkButton";
 import type { DayPlan } from "../../bindings/DayPlan";
 import type { Draft } from "../../bindings/Draft";
 import type { PlanBlock } from "../../bindings/PlanBlock";
@@ -252,14 +253,13 @@ export function DaySummary({
                       {clockLabel(r.startMin)}–{clockLabel(r.endMin)}
                     </span>
                   </span>
-                  <button
-                    type="button"
+                  <LinkButton
                     title="Stop after today: upcoming copies you haven't changed go"
-                    className="text-muted shrink-0 cursor-pointer hover:underline"
+                    className="shrink-0"
                     onClick={() => onStopRule(r)}
                   >
                     Stop
-                  </button>
+                  </LinkButton>
                 </span>
                 <span className="text-muted">{describeRule(r)}</span>
               </li>
@@ -296,13 +296,9 @@ export function DaySummary({
         </dl>
         <p className="mt-2">
           Lectures in a calendar app?{" "}
-          <button
-            type="button"
-            className="text-ink cursor-pointer underline-offset-2 hover:underline"
-            onClick={onOpenTimetable}
-          >
+          <LinkButton tone="ink" onClick={onOpenTimetable}>
             Import your timetable
-          </button>
+          </LinkButton>
         </p>
       </div>
     </div>
