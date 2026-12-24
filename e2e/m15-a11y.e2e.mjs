@@ -96,7 +96,7 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
     await check("log form");
 
     await app.goTo("shutdown");
-    await app.press("Control", "Enter");
+    await app.waitForText("One session isn't logged yet", "[data-testid=unlogged]");
     await app.clickButton("Shutdown complete");
     await waitFor(() =>
       app.execute("return document.querySelector('[data-testid=calm]') !== null"),
