@@ -39,7 +39,7 @@ export function PlanView({
   const rules = useQuery(api.recurringList);
   useChanged(["plan"], rules.reload);
   const [selected, setSelected] = useState<string>();
-  const undo = useUndo<Draft>();
+  const undo = useUndo<{ date: string; block: Draft }>();
   const titleRef = useRef<HTMLInputElement>(null);
   const [focusTitle, setFocusTitle] = useState(0);
 
@@ -85,12 +85,14 @@ export function PlanView({
     if (!sel) return;
     commit(others());
     setSelected(undefined);
-    undo.offer(sel);
+    if (plan) undo.offer({ date: plan.date, block: sel });
   };
+  // Not once the day on screen is another one: "today" moves on by itself at night.
+  const deleted = undo.deleted?.date === plan?.date ? undo.deleted?.block : undefined;
   const putBack = () => {
-    if (!undo.deleted) return;
-    restore(undo.deleted);
-    setSelected(blockRef(undo.deleted));
+    if (!deleted) return;
+    restore(deleted);
+    setSelected(blockRef(deleted));
     undo.forget();
   };
   const rule = rules.data?.find((r) => r.id === sel?.recurringId);
@@ -260,7 +262,7 @@ export function PlanView({
           />
         )}
       </aside>
-      <UndoNote title={undo.deleted?.title} onUndo={putBack} />
+      <UndoNote title={deleted?.title} onUndo={putBack} />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Draft } from "../bindings/Draft";
 import type { PlanBlock } from "../bindings/PlanBlock";
 import { UNDO_MS } from "../components/UndoNote";
-import { calls, callsTo, refuse, reply, resetApi, settle } from "../test/api";
+import { calls, callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
 import { block, dayPlan } from "../test/fixtures";
 import { PlanView } from "./PlanView";
 
@@ -122,6 +122,34 @@ describe("undoing a delete", () => {
     await finish();
     expect(inStore()).toEqual(["a", "b"]);
     expect(onScreen()).toEqual(["a", "b"]);
+  });
+
+  it("brings back the edits a delete overtook", async () => {
+    await open();
+    saves = [];
+    await press("j");
+    // The first move is being saved; the second waits, and the delete takes its place.
+    for (let i = 0; i < 2; i++) await press("ArrowDown", { shiftKey: true });
+    await press("Delete");
+    while (saves.length) {
+      saves.shift()?.();
+      await settle();
+    }
+    saves = undefined;
+    expect(inStore()).toEqual(["b"]);
+    await press("z", { ctrlKey: true });
+    expect(stored.find((b) => b.id === "a")?.startMin).toBe(570);
+  });
+
+  it("is withdrawn when the night moves today on", async () => {
+    await open();
+    await press("j");
+    await press("Delete");
+    reply("loadPlan", () => dayPlan(stored, { date: "2026-12-09", today: "2026-12-09" }));
+    await changed("plan");
+    expect(screen.queryByTestId("undo")).toBeNull();
+    await press("z", { ctrlKey: true });
+    expect(callsTo("restoreBlock")).toEqual([]);
   });
 
   it("says why when it can't, and shows the plan as it is", async () => {

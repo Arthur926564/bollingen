@@ -100,8 +100,9 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
       if (!plan || !block.id) return commit(next);
       setDrafts(next);
       setError(undefined);
-      // A save still waiting (the delete itself, perhaps) must not delete it again.
-      if (pending.current) pending.current.blocks = next;
+      // The row comes back as it was last saved. This save after it adds the edits a delete
+      // overtook in the queue, and replaces a waiting save that would delete it again.
+      pending.current = { date: plan.date, blocks: next };
       restoring.current.push({ date: plan.date, id: block.id });
       flushing.current = flush();
     },
