@@ -97,7 +97,7 @@ export function LogForm({
       <label className="grid gap-1.5">
         {session.status === "abandoned"
           ? "What got in the way? (optional)"
-          : "Distractions you noticed"}
+          : "Urges you noticed"}
         <textarea
           name="distractionNotes"
           rows={2}

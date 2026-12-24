@@ -17,7 +17,7 @@ export interface DesktopHelp {
 /** The commands a compositor shortcut can run; a second launch hands them to the app. */
 export const COMMANDS = [
   ["Start or pause a session", "bollingen --toggle"],
-  ["Log a distraction", "bollingen --distraction"],
+  ["Log an urge", "bollingen --distraction"],
   ["Show or hide the mini window", "bollingen --mini"],
   ["Open Bollingen", "bollingen --show"],
 ] as const;

@@ -192,6 +192,9 @@ function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: bool
       <button type="submit" className="btn py-1">
         Save
       </button>
+      <button type="button" className="btn py-1" onClick={() => setEditing(false)}>
+        Cancel
+      </button>
       {error && <span className="text-alert text-sm">{error}</span>}
     </form>
   );

@@ -70,7 +70,7 @@ export function SettingsView({
 
 const HOTKEYS = [
   ["hotkeyStart", "Start or pause a session", "--toggle"],
-  ["hotkeyDistraction", "Log a distraction", "--distraction"],
+  ["hotkeyDistraction", "Log an urge", "--distraction"],
   ["hotkeyOpen", "Open Bollingen", "--show"],
 ] as const;
 

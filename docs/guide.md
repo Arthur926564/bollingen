@@ -21,7 +21,7 @@ there for real interruptions, not as a rhythm.
 | **Don't take breaks from distraction, take breaks from focus**                  | _Internet windows_: you decide in advance when distraction is allowed; outside them, your blocklist applies                                                                                              | Blocking (6)   |
 | **Embrace boredom**: notice the urge, don't act on it                           | _Urge resisted_ (`D` during a session, or from the tray) counts each time you wanted to switch and didn't. The weekly review shows when urges cluster                                                    | Focus (1)      |
 | **Quit social media** during deep work, **drain the shallows**                  | Sites and apps on your blocklist are blocked during every deep session                                                                                                                                   | Blocking (6)   |
-| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, distractions, a reflection and an if-then plan, next week's target, next week's deep blocks                                                  | Review (5)     |
+| A regular **weekly review**                                                     | Six steps: hours against target, best and hardest sessions, urges, a reflection and an if-then plan, next week's target, next week's deep blocks                                                  | Review (5)     |
 
 The numbers in brackets are the keys that open each screen.
 

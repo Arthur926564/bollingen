@@ -3,7 +3,7 @@ import type { PlanOutcome } from "../bindings/PlanOutcome";
 export const REVIEW_STEPS = [
   { id: "hours", label: "Hours" },
   { id: "sessions", label: "Sessions" },
-  { id: "distractions", label: "Distractions" },
+  { id: "distractions", label: "Urges" },
   { id: "reflect", label: "Reflect" },
   { id: "target", label: "Next target" },
   { id: "plan", label: "Plan deep blocks" },
