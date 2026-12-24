@@ -1011,9 +1011,11 @@ not evidence of what real people want: nobody real was asked.
 
 ## D51 — A landing page that shows the problem first, published by hand (2026-12-24)
 
-- **It opens with a picture you can change,** not a list of features: one lost hour, cut into more pieces until no long
-  session fits; then a day whose meetings you move. Plain arithmetic, and the page says so. It names no study and
-  promises no result (D49).
+- **It opens with one moving picture,** not a list of features: the day as a dive. The line goes down for as long as
+  nobody interrupts, so its depth is only the time since the last interruption, and each time it passes the length your work
+  needs, one session fits. Scrolling cuts one lost hour into pieces until every dive stops six minutes short; then you move the meetings of a sample day.
+  Plain arithmetic, and the page says so. Every frame is computed from the day it shows. It names no study and promises no result (D49).
+- **Motion is kept for that picture.** Nothing else on the page moves, and with "reduce motion" on it changes without moving.
 - **It says what puts people off before they download:** Linux only, young, nobody has tested it.
 - **It loads only its own files** (its content policy enforces it): no fonts, scripts or counters from elsewhere, as
   the app makes no requests. We can't count visitors, and accept that.
