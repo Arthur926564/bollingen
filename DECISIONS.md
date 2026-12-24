@@ -1000,7 +1000,7 @@ not evidence of what real people want: nobody real was asked.
   the target" for a week before the app was installed. A week counts from the first logged
   session, or from the first target you set.
 - **Start now** next to "Continue this": resuming is one press, at the length on the form.
-- **Free between your blocks,** listed on Plan from now on. The app lists and you choose; it never schedules. Gaps
+- **Free before your last block:** Plan lists the free stretches from now on. The app lists and you choose; it never schedules. Gaps
   under 20 minutes and the time after the last block are left out. **Use** adds at most 90 minutes.
 - **A 10-minute length** for short gaps. It is a length like the others, not a Pomodoro.
 - **No tour or picture on first opening.** A drawing of what interruptions do to a day was tried as a web page; the

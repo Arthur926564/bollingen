@@ -262,7 +262,7 @@ export function DaySummary({
       {free.length > 0 && (
         <section aria-labelledby="free-heading" className="grid gap-2 text-sm">
           <h2 id="free-heading" className="text-sm">
-            Free between your blocks
+            Free before your last block
           </h2>
           <ul className="grid gap-1" data-testid="free">
             {free.map((f) => (
