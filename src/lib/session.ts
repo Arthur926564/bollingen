@@ -47,7 +47,7 @@ export function sessionProgress(open: OpenSession, nowMs: number): number {
   return Math.min(1, Math.max(0, liveFocusedMs(open, nowMs) / planned));
 }
 
-export const SESSION_PRESETS = [25, 50, 90, 120] as const;
+export const SESSION_PRESETS = [10, 25, 50, 90, 120] as const;
 
 /** The timer's whole minutes, rounded down as the log form offers them (core: timer_minutes). */
 export function timerMinutes(s: Pick<Session, "focusedMs">): number | null {
