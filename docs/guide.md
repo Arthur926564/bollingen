@@ -33,8 +33,8 @@ The numbers in brackets are the keys that open each screen.
    commitment may overlap other blocks (they are drawn side by side): you choose which one
    you attend. Drawing on a lone commitment selects it: to overlap one, drag a block onto it
    or move it with Shift+↑↓. An event that runs past the end of your day is left out. Put
-   your deep blocks where your energy is: the panel lists the free stretches between your
-   blocks, and **Use** puts a deep block in one.
+   your deep blocks where your energy is: the panel lists the free stretches from now
+   to your last block, and **Use** puts a deep block in one.
 2. **Deep blocks: work.** On a deep block, press `S`. The session starts with the block's
    title as its intention, blocking turns on, and the main window can go: the tray and the
    small mini window show the minutes left. When you want to check something, press `D`

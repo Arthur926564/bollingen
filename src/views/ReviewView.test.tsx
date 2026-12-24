@@ -66,6 +66,20 @@ describe("Weekly review", () => {
     expect(document.body.textContent).not.toMatch(/against a|under the target|of 10 h/);
   });
 
+  it("lists earlier reviews, with the target only if something was logged", async () => {
+    const { review } = reviewData();
+    const earlier = { ...review, wentWell: "", toChange: "", planIf: "", planThen: "" };
+    const history = [
+      { ...earlier, id: "a", weekStart: "2026-11-30", loggedMinutes: 300, targetMinutes: 600 },
+      { ...earlier, id: "b", weekStart: "2026-11-23", loggedMinutes: 0, targetMinutes: 600 },
+    ] as ReviewData["history"];
+    reply("review", reviewData({ history }));
+    render(<ReviewView />);
+    await settle();
+    const lines = screen.getAllByText(/^Week of .*:/).map((p) => p.textContent);
+    expect(lines).toEqual(["Week of Mon 30 Nov: 5 h of 10 h", "Week of Mon 23 Nov: 0 min"]);
+  });
+
   it("saves when you leave the page, and only if you wrote something", async () => {
     const first = render(<ReviewView />, { wrapper: StrictMode });
     await settle();

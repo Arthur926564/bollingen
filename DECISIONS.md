@@ -998,7 +998,7 @@ not evidence of what real people want: nobody real was asked.
 
 - **Weeks before you started are not compared with a target.** The first review said "10 h under
   the target" for a week before the app was installed. A week counts from the first logged
-  session, or from the first target you set.
+  session, or from the first target you set. In "Earlier reviews" any week with nothing logged shows no target.
 - **Start now** next to "Continue this": resuming is one press, at the length on the form.
 - **Free before your last block:** Plan lists the free stretches from now on. The app lists and you choose; it never schedules. Gaps
   under 20 minutes and the time after the last block are left out. **Use** adds at most 90 minutes.
