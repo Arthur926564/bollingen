@@ -26,6 +26,18 @@ $p = Start-Process $setup[0].FullName -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
 if (-not (Test-Path $exe)) { throw "not installed: $exe" }
 
+# Without WebView2 it says so and stops there. An empty folder in this variable hides the real one.
+$nothing = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'no-webview')
+$env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER = $nothing.FullName
+$app = Start-Process $exe -PassThru
+Wait-Until 'its message without WebView2' { [Win.User]::IsWindowVisible([Win.User]::FindWindow('#32770', 'Bollingen')) }
+Start-Sleep 2
+Save-Screen 'windows-no-webview'
+if (Test-Path (Join-Path $data 'deepwork.db')) { throw 'it went on without WebView2' }
+Stop-Process $app -Force
+Wait-Until 'the message is gone' { $app.HasExited }
+Remove-Item Env:WEBVIEW2_BROWSER_EXECUTABLE_FOLDER
+
 $app = Start-Process $exe -PassThru
 Wait-Until 'its database' { Test-Path (Join-Path $data 'deepwork.db') }
 Wait-Until 'its window' { Test-Window }

@@ -3,7 +3,7 @@
 use std::io;
 use std::path::PathBuf;
 
-const URL: &str = "https://github.com/Arthur926564/bollingen/releases";
+pub const URL: &str = "https://github.com/Arthur926564/bollingen/releases";
 
 /// The program that opens a link, by its full path: never whatever PATH finds, never through a
 /// shell or `cmd /c start`. `None` on Linux, where the package manager brings new versions.
@@ -18,9 +18,9 @@ pub fn opener() -> Option<PathBuf> {
     }
 }
 
-/// Opens the page with `program`, from `opener`.
-pub fn open(program: PathBuf) -> io::Result<()> {
-    let mut child = std::process::Command::new(program).arg(URL).spawn()?;
+/// Opens `url`, always one of the app's own, with `program`, from `opener`.
+pub fn open(program: PathBuf, url: &str) -> io::Result<()> {
+    let mut child = std::process::Command::new(program).arg(url).spawn()?;
     if cfg!(target_os = "macos") {
         // `open` returns at once, and its status means something (no browser, say).
         let status = child.wait()?;

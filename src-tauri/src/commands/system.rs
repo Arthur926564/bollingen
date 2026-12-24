@@ -160,7 +160,7 @@ pub fn open_releases() -> CommandResult<()> {
             bollingen_core::Error::conflict("Your package manager brings new versions.").into(),
         );
     };
-    releases::open(program).map_err(io_err)
+    releases::open(program, releases::URL).map_err(io_err)
 }
 
 include!(concat!(env!("OUT_DIR"), "/contract_system.rs"));
