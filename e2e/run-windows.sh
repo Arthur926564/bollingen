@@ -11,7 +11,9 @@ export TZ=Europe/Paris BOLLINGEN_FAKE_NOW=1796202000000
 
 tmp=$(mktemp -d)
 E2E_TMP=$(cygpath -w "$tmp")
-EDGE_DRIVER=$(cygpath -w "$EDGEWEBDRIVER")\\msedgedriver.exe
+# Windows doesn't care how a variable is spelt (EdgeWebDriver), bash does.
+driver_dir=$(env | sed -n 's/^edgewebdriver=//Ip')
+EDGE_DRIVER=$(cygpath -w "${driver_dir:-C:/SeleniumWebDrivers/EdgeDriver}")\\msedgedriver.exe
 export E2E_TMP EDGE_DRIVER
 export BOLLINGEN_BLOCKER="dry-run:$E2E_TMP\\blocker.jsonl" BOLLINGEN_EXPORT_DIR="$E2E_TMP\\exports"
 # The two should be the same version, or nearly.
