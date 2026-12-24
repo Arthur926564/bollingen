@@ -121,7 +121,11 @@ function GoalEditor({ statement }: { statement: string }) {
       className="grid gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        void run(api.setGoal(draft.value ?? "").then(() => draft.set(null)));
+        const sent = draft.value;
+        // Still open if you typed more in the meantime.
+        void run(
+          api.setGoal(sent ?? "").then(() => draft.set((now) => (now === sent ? null : now))),
+        );
       }}
     >
       <label className="grid gap-1.5">

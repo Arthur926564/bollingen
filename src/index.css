@@ -60,6 +60,14 @@
   --heat-4: #164867;
 }
 
+/* Until the script has set `data-theme`: no light flash on a dark system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #101a21;
+  }
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
   --paper: #101a21;

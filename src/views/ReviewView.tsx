@@ -77,6 +77,9 @@ function Review({ data }: { data: ReviewData }) {
       : { kind: "plan" as const, planIf, planThen },
     previousPlanOutcome: outcome ?? undefined,
   });
+  // Completing puts the target in force, so a completed review whose target you change is
+  // completed again. Only then: the Scoreboard may have set another one since.
+  const retarget = completed && Math.round(hours * 60) !== data.review?.nextTargetMinutes;
   const store = (complete: boolean) =>
     api.saveReview(input(), complete).then(() => draft.saved(draft.value));
   const save = (complete: boolean) => run(store(complete));
@@ -91,7 +94,7 @@ function Review({ data }: { data: ReviewData }) {
   const leave = useRef(() => {});
   useEffect(() => {
     leave.current = () => {
-      if (draft.unsaved() && !targetProblem) store(false).catch(() => {});
+      if (draft.unsaved() && !targetProblem) store(retarget).catch(() => {});
     };
   });
   useEffect(() => {
@@ -100,7 +103,7 @@ function Review({ data }: { data: ReviewData }) {
   }, []);
   const go = (to: number) => {
     if (refuse()) return;
-    void save(false);
+    void save(retarget);
     setStep(to);
   };
   const id = REVIEW_STEPS[step]?.id;

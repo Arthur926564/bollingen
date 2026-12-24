@@ -42,7 +42,8 @@ export function ShutdownView({
         <ChecklistEditor
           items={editing.value}
           setItems={editing.set}
-          onDone={() => editing.set(null)}
+          // Saved or cancelled; still open if you typed more while it was being saved.
+          onDone={() => editing.set((now) => (now === editing.value ? null : now))}
         />
       ) : (
         <form

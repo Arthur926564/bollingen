@@ -53,9 +53,11 @@ export function App() {
     if (next === "plan") setPlanDate(undefined);
     setView(next);
   };
-  useAppShortcuts({ showHelp: () => setHelp(true), goTo });
+  const calm = shutdown.state?.done && !deep ? shutdown.state : undefined;
+  // The calm screen has no help to show: opened there, it would appear the next morning.
+  useAppShortcuts({ showHelp: () => (calm ? undefined : setHelp(true)), goTo });
 
-  if (shutdown.state?.done && !deep) return <Calm state={shutdown.state} />;
+  if (calm) return <Calm state={calm} />;
 
   return (
     <div

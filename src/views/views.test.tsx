@@ -96,6 +96,20 @@ describe("Scoreboard", () => {
     expect(screen.getByTestId("goal").textContent).toBe("Finish the thesis");
   });
 
+  it("stays open if you type more while it saves", async () => {
+    reply("scoreboard", scoreboard());
+    render(<ScoreboardView />);
+    await settle();
+    let answer = () => {};
+    reply("setGoal", () => new Promise((done) => (answer = () => done(null as never))));
+    type("goal", "Finish");
+    await submit("Set your goal");
+    type("goal", "Finish by March");
+    answer();
+    await settle();
+    expect(field("goal").value).toBe("Finish by March");
+  });
+
   it("changes the weekly target, or not", async () => {
     reply("scoreboard", scoreboard());
     render(<ScoreboardView />);

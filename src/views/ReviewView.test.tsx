@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewInput } from "../bindings/ReviewInput";
+import type { ReviewData } from "../bindings/ReviewData";
 import { clearDrafts } from "../lib/drafts";
 import { callsTo, refuse, reply, resetApi, settle } from "../test/api";
 import { reviewData } from "../test/fixtures";
@@ -108,6 +109,19 @@ describe("Weekly review", () => {
     expect(field("wentWell").value).toBe("First, then more");
     view.unmount();
     expect(saved().at(-1)).toMatchObject([{ wentWell: "First, then more" }, false]);
+  });
+
+  it("puts a completed review's new target in force, and leaves it alone otherwise", async () => {
+    const { review } = reviewData();
+    const done = { ...review, completedAt: 1, nextTargetMinutes: 600 } as ReviewData["review"];
+    reply("review", reviewData({ review: done }));
+    const view = render(<ReviewView />);
+    await settle();
+    await goTo("Next target");
+    expect(saved().at(-1)?.[1]).toBe(false);
+    type("nextTarget", "12");
+    view.unmount();
+    expect(saved().at(-1)).toMatchObject([{ nextTargetMinutes: 720 }, true]);
   });
 
   it("undoes a block deleted from next week", async () => {
