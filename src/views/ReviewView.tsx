@@ -6,7 +6,7 @@ import type { Session } from "../bindings/Session";
 import { ErrorNote, Page } from "../components/Page";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
-import { WEEKDAYS } from "../lib/dates";
+import { WEEKDAYS, shortDate, weekdayShort } from "../lib/dates";
 import { errorMessage } from "../lib/errors";
 import {
   OUTCOMES,
@@ -17,7 +17,6 @@ import {
   outcomeLine,
   targetHours,
 } from "../lib/review";
-import { shortDate, weekdayShort } from "../lib/scoreboard";
 import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";

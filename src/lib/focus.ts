@@ -1,8 +1,9 @@
 import type { FocusContext } from "../bindings/FocusContext";
 import type { LengthHistory } from "../bindings/LengthHistory";
 import type { PickUp } from "../bindings/PickUp";
+import { shortDate } from "./dates";
 import { planSentence } from "./review";
-import { shortDate, WELCOME_BACK } from "./scoreboard";
+import { WELCOME_BACK } from "./scoreboard";
 import { formatMinutes } from "./session";
 
 export interface ContextLine {

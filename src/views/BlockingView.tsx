@@ -11,13 +11,12 @@ import {
   statusSentence,
   turnOnNext,
 } from "../lib/blocking";
+import { WEEKDAY_SHORT } from "../lib/dates";
 import { errorKind, errorMessage } from "../lib/errors";
 import { sameValue } from "../lib/settings";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
 import { PLATFORM } from "../lib/platform";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function BlockingView() {
   const status = useQuery(api.blockingStatus);
@@ -367,7 +366,7 @@ function ScheduleEditor({
       </label>
       <fieldset className="flex flex-wrap gap-1.5" disabled={!draft.enabled}>
         <legend className="mb-2 text-sm">On</legend>
-        {DAYS.map((d, i) => {
+        {WEEKDAY_SHORT.map((d, i) => {
           const n = i + 1;
           const on = draft.days.includes(n);
           return (

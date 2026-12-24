@@ -4,15 +4,8 @@ import type { Recurring } from "../../bindings/Recurring";
 import type { RecurringChange } from "../../bindings/RecurringChange";
 import { api } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
-import {
-  WEEKDAY_SHORT,
-  describeRule,
-  endsOnForWeeks,
-  isoWeekday,
-  lastOccurrence,
-  weeksBetween,
-} from "../../lib/recurring";
-import { shortDate } from "../../lib/scoreboard";
+import { WEEKDAY_SHORT, isoWeekday, shortDate } from "../../lib/dates";
+import { describeRule, endsOnForWeeks, lastOccurrence, weeksBetween } from "../../lib/recurring";
 
 /**
  * How a block repeats: off, or every chosen weekday for a number of weeks. The rule takes

@@ -2,14 +2,14 @@
 import type { Change } from "../bindings/Change";
 import type { Group } from "../bindings/Group";
 import type { Skipped } from "../bindings/Skipped";
-import { WEEKDAYS } from "./dates";
+import { WEEKDAY_SHORT } from "./dates";
 import { clockLabel } from "./timeline";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "Mon 09:15–11:00 Algorithms · BC 01 ×13". */
 export function groupLabel(g: Group): string {
-  const day = (WEEKDAYS[g.weekday - 1] ?? "").slice(0, 3);
+  const day = WEEKDAY_SHORT[g.weekday - 1] ?? "";
   const times = `${clockLabel(g.startMin)}–${clockLabel(g.endMin)}`;
   return `${day} ${times} ${g.title}${g.count > 1 ? ` ×${g.count}` : ""}`;
 }

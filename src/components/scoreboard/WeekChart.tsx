@@ -1,5 +1,6 @@
 import type { Week } from "../../bindings/Week";
-import { progress, shortDate, weekdayShort } from "../../lib/scoreboard";
+import { shortDate, weekdayShort } from "../../lib/dates";
+import { progress } from "../../lib/scoreboard";
 import { formatMinutes } from "../../lib/session";
 import { useTooltip } from "./Tooltip";
 

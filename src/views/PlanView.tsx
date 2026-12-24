@@ -6,7 +6,7 @@ import { Timeline } from "../components/plan/Timeline";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { forFocusedControl, isTyping } from "../lib/nav";
-import { parseDate } from "../lib/scoreboard";
+import { addDays, longDate } from "../lib/dates";
 import {
   STEP,
   blockers,
@@ -17,35 +17,8 @@ import {
   resizeBlock,
 } from "../lib/timeline";
 import { blockRef, usePlan } from "../lib/usePlan";
-import { addDays } from "../lib/recurring";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
-
-const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTH = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-function longDate(iso: string) {
-  const { d, m, weekday } = parseDate(iso);
-  return `${WEEKDAY[weekday]} ${d} ${MONTH[m - 1]}`;
-}
-
-function shiftDate(iso: string, days: number) {
-  const { y, m, d } = parseDate(iso);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
 
 export function PlanView({
   hasOpenSession,
@@ -151,8 +124,8 @@ export function PlanView({
       else if ((k === "Delete" || k === "Backspace") && editable) remove();
       else if (k === "s" && canStart) start();
       else if (k === "r" && plan.canReplan) replan();
-      else if (k === "[") goTo(shiftDate(plan.date, -1));
-      else if (k === "]") goTo(shiftDate(plan.date, 1));
+      else if (k === "[") goTo(addDays(plan.date, -1));
+      else if (k === "]") goTo(addDays(plan.date, 1));
       else if (k === ".") goTo(undefined);
       else if (k === "Escape") setSelected(undefined);
       else return;
@@ -178,7 +151,7 @@ export function PlanView({
               <button
                 type="button"
                 className="btn px-2.5 py-1"
-                onClick={() => goTo(shiftDate(plan.date, -1))}
+                onClick={() => goTo(addDays(plan.date, -1))}
                 aria-label="Previous day"
               >
                 ←
@@ -191,7 +164,7 @@ export function PlanView({
               <button
                 type="button"
                 className="btn px-2.5 py-1"
-                onClick={() => goTo(shiftDate(plan.date, 1))}
+                onClick={() => goTo(addDays(plan.date, 1))}
                 aria-label="Next day"
               >
                 →

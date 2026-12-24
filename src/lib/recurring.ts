@@ -1,20 +1,6 @@
 // Pure helpers for the weekly-repeat form. The rules themselves live in the backend.
 import type { Recurring } from "../bindings/Recurring";
-import { parseDate, shortDate } from "./scoreboard";
-
-/** ISO order, index 0 is weekday 1 (Monday). */
-export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-
-/** ISO weekday of a local date, 1 = Monday. */
-export function isoWeekday(date: string): number {
-  return ((parseDate(date).weekday + 6) % 7) + 1;
-}
-
-/** `date` moved by `days`. */
-export function addDays(date: string, days: number): string {
-  const { y, m, d } = parseDate(date);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
+import { WEEKDAY_SHORT, addDays, isoWeekday, parseDate, shortDate } from "./dates";
 
 /** The last day of `weeks` weeks starting on `startsOn` (inclusive). */
 export function endsOnForWeeks(startsOn: string, weeks: number): string {
