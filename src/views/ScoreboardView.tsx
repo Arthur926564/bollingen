@@ -8,6 +8,7 @@ import { useDraft } from "../lib/drafts";
 import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
+import { useEveryMinute } from "../lib/useEveryMinute";
 import { useQuery } from "../lib/useQuery";
 import { useRun } from "../lib/useRun";
 import { NumberField } from "../components/NumberField";
@@ -15,6 +16,7 @@ import { NumberField } from "../components/NumberField";
 export function ScoreboardView() {
   const board = useQuery(api.scoreboard);
   useChanged(["sessions", "scoreboard", "settings"], board.reload);
+  useEveryMinute(board.reload);
   const s = board.data;
 
   return (

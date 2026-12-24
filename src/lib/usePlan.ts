@@ -4,7 +4,10 @@ import type { Draft } from "../bindings/Draft";
 import type { PlanBlock } from "../bindings/PlanBlock";
 import { api } from "./api";
 import { errorMessage } from "./errors";
+import { longDate } from "./dates";
 import { useChanged } from "./useChanged";
+import { useEveryMinute } from "./useEveryMinute";
+import { useWhenFree } from "./useWhenFree";
 
 export const blockRef = (b: { id?: string | null; key?: string | null }) => b.id ?? b.key ?? "";
 
@@ -29,6 +32,8 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   const [plan, setPlan] = useState<DayPlan>();
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState<string>();
+  /** Reading the plan failed; gone as soon as a read succeeds. */
+  const [loadError, setLoadError] = useState<string>();
   const pending = useRef<{ date: string; blocks: Draft[] }>(undefined);
   /** Deleted blocks to bring back, before the next save: that save lists them again. */
   const restoring = useRef<{ date: string; id: string }[]>([]);
@@ -39,26 +44,45 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
 
   // The newest load: an answer about a day you have left since never replaces this one's.
   const newest = useRef(0);
+  /** The day on screen, and the one asked for: "today" becomes another day overnight. */
+  const shown = useRef<{ asked: string | undefined; date: string }>(undefined);
+  const whenFree = useWhenFree();
+  const reloadShown = useRef(() => {});
   const reload = useCallback(() => {
     const mine = ++newest.current;
     api.loadPlan(date, revision).then(
       (p) => {
-        if (mine !== newest.current || saving.current || pending.current) return;
+        if (mine !== newest.current) return;
+        setLoadError(undefined);
+        const before = shown.current;
+        const newDay = before && before.asked === date && before.date !== p.date;
+        const wait = newDay ? whenFree() : undefined;
+        if (wait) return void wait.then(() => mine === newest.current && reloadShown.current());
+        if (saving.current || pending.current) return;
+        if (newDay && unsaved.current) {
+          unsaved.current = undefined;
+          setError(
+            `${longDate(before.date)} ended before your last change was saved, so that change is lost.`,
+          );
+        }
+        shown.current = { asked: date, date: p.date };
         setPlan(p);
         setDrafts(p.blocks.map(toDraft));
       },
-      (e: unknown) => setError(errorMessage(e)),
+      (e: unknown) => {
+        if (mine === newest.current) setLoadError(errorMessage(e));
+      },
     );
-  }, [date, revision]);
+  }, [date, revision, whenFree]);
 
   // A save that ends after you changed day reloads the day on screen, not its own.
-  const reloadShown = useRef(reload);
   useEffect(() => {
     reloadShown.current = reload;
     unsaved.current = undefined;
     reload();
   }, [reload]);
   useChanged(["plan", "sessions", "settings"], reload);
+  useEveryMinute(reload);
 
   const flush = useCallback(async () => {
     if (saving.current) return flushing.current;
@@ -128,5 +152,5 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
       );
   }, []);
 
-  return { plan, drafts, error, setError, commit, restore, saved };
+  return { plan, drafts, error: error ?? loadError, setError, commit, restore, saved };
 }

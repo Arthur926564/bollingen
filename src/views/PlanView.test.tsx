@@ -177,6 +177,80 @@ it("shows each half's own title when a block was re-planned in two", async () =>
   expect(title()).toBe("Write");
 });
 
+describe("Plan left open", () => {
+  const TOMORROW = "2026-12-09";
+  /** Midnight passed: "today" is another day, and the old one can no longer be saved. */
+  const midnight = () => {
+    reply("loadPlan", (date) =>
+      date ? dayPlan(stored) : dayPlan([], { date: TOMORROW, today: TOMORROW, nowMin: 240 }),
+    );
+    refuse("savePlan", "Past days cannot be changed.");
+  };
+  const heading = () => screen.getByTestId("plan-date").textContent;
+  const later = () => act(() => new Promise((r) => setTimeout(r, 5)));
+
+  it("moves on with the clock, and to the new day", async () => {
+    vi.useFakeTimers();
+    await open();
+    const before = callsTo("loadPlan").length;
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(callsTo("loadPlan").length).toBe(before + 1);
+    midnight();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(heading()).toContain("9 December");
+    // A day chosen by hand stays.
+    await press("[");
+    expect(callsTo("loadPlan").at(-1)).toEqual(["2026-12-08", undefined]);
+  });
+
+  it("waits while you type, then says that the edit came too late", async () => {
+    await open();
+    await press("j");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    field.focus();
+    fireEvent.input(field, { target: { value: "Late thought" } });
+    midnight();
+    await changed("plan");
+    await later();
+    expect(heading()).toContain("8 December");
+    expect(field.value).toBe("Late thought");
+    act(() => field.blur());
+    await later();
+    expect(heading()).toContain("9 December");
+    expect(screen.getByRole("alert").textContent).toContain("ended before your last change");
+  });
+
+  it("doesn't wait for a field you left hours ago", async () => {
+    vi.useFakeTimers();
+    await open();
+    await press("j");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    field.focus();
+    fireEvent.input(field, { target: { value: "Half" } });
+    midnight();
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000));
+    expect(heading()).toContain("8 December");
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000));
+    expect(heading()).toContain("9 December");
+    expect(screen.getByRole("alert").textContent).toContain("ended before your last change");
+  });
+
+  it("clears a failed read's message once one works, never a refused save's", async () => {
+    await open();
+    refuse("loadPlan", "database is locked");
+    await changed("plan");
+    expect(screen.getByRole("alert").textContent).toBe("database is locked");
+    reply("loadPlan", () => dayPlan(stored));
+    await changed("plan");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    await changed("plan");
+    expect(screen.getByRole("alert").textContent).toBe("disk full");
+  });
+});
+
 describe("Plan keys", () => {
   it("chooses, moves, resizes and re-kinds a block, and starts it", async () => {
     await open();

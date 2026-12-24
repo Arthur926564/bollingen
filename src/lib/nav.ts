@@ -26,6 +26,12 @@ export function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+/** Leave the field being typed in, if any: one that saves when left (a block's title) then saves
+ * before its page goes. */
+export function leaveField() {
+  if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
+}
+
 /** Digits switch views when not typing; Alt+digit switches from anywhere. */
 export function viewForKey(event: KeyLike): ViewId | undefined {
   if (event.ctrlKey || event.metaKey) return undefined;
