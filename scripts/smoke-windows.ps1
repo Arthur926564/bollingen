@@ -15,43 +15,20 @@ $data = Join-Path $env:RUNNER_TEMP 'smoke-data'
 $env:BOLLINGEN_DATA_DIR = $data
 # Where a user's data would be: the only place an uninstaller could remove it from.
 $home_data = Join-Path $env:LOCALAPPDATA 'io.github.arthur926564.bollingen'
-New-Item -ItemType Directory -Force artifacts/smoke | Out-Null
-
-function Wait-Until([string]$what, [scriptblock]$probe, [int]$seconds = 60) {
-  $end = (Get-Date).AddSeconds($seconds)
-  while (-not (& $probe)) {
-    if ((Get-Date) -gt $end) { throw "timed out: $what" }
-    Start-Sleep -Milliseconds 500
-  }
-  Write-Host "ok: $what"
-}
-function Save-Screen([string]$name) {
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-  $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-  $image = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-  $graphics = [System.Drawing.Graphics]::FromImage($image)
-  $graphics.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-  $image.Save((Join-Path (Resolve-Path artifacts/smoke) "$name.png"))
-}
+. $PSScriptRoot/smoke-common.ps1
 
 trap {
   Save-Screen 'windows-failed'
   Get-Content (Join-Path $data 'bollingen.log') -ErrorAction SilentlyContinue
   break
 }
-# By its title: the app has hidden helper windows too, and .NET may take one for the main one.
-Add-Type -Namespace Win -Name User -MemberDefinition @'
-[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
-[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-'@
-
 $p = Start-Process $setup[0].FullName -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
 if (-not (Test-Path $exe)) { throw "not installed: $exe" }
 
 $app = Start-Process $exe -PassThru
 Wait-Until 'its database' { Test-Path (Join-Path $data 'deepwork.db') }
-Wait-Until 'its window' { [Win.User]::IsWindowVisible([Win.User]::FindWindow([NullString]::Value, 'Bollingen')) }
+Wait-Until 'its window' { Test-Window }
 Start-Sleep 10
 Save-Screen 'windows-open'
 if ($app.HasExited) { throw "the app ended by itself with $($app.ExitCode)" }
