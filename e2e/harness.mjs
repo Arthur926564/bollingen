@@ -153,6 +153,14 @@ const freePort = () =>
     });
   });
 
+/** Whether nothing holds `port` any more: a closed app's webview can, for a moment. */
+const isFree = (port) =>
+  new Promise((done) => {
+    const server = createServer()
+      .once("error", () => done(false))
+      .listen(port, "127.0.0.1", () => server.close(() => done(true)));
+  });
+
 export async function waitFor(probe, what = "condition", timeout = 10_000) {
   const end = Date.now() + timeout;
   let last;
@@ -207,6 +215,8 @@ async function startAttached(env, binary, args) {
   // `appPid` can't tell a test's app from your own there, and `stop` ends what it finds.
   if (process.env.GITHUB_ACTIONS !== "true") throw new Error("on Windows, these run in CI only");
   const [port, debugPort] = [await freePort(), process.env.DEBUG_PORT];
+  // Else the driver could attach to the last test's webview, or this one go without the port.
+  await waitFor(() => isFree(debugPort), "the last app to let go of the debugging port", 30_000);
   const app = spawn(binary, args, {
     env: {
       ...env,
@@ -220,6 +230,21 @@ async function startAttached(env, binary, args) {
     fetch(`http://127.0.0.1:${p}${path}`, { signal: AbortSignal.timeout(2_000) }).then((r) => r.ok);
   try {
     await waitFor(() => answers(debugPort, "/json/version"), "the app's debugging port", 30_000);
+    // Before the driver attaches: a page still blank here is the app's own doing, and attaching to
+    // one that hasn't left about:blank seems to keep it there. Its address says where it is going,
+    // its title that it has arrived.
+    await waitFor(
+      async () => {
+        const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`, {
+          signal: AbortSignal.timeout(2_000),
+        });
+        const pages = (await response.json()).filter((t) => t.type === "page");
+        if (pages.length > 0 && pages.every((p) => p.title === "Bollingen")) return true;
+        throw new Error(`pages: ${pages.map((p) => `"${p.title}" at ${p.url}`).join(", ")}`);
+      },
+      "the app's pages, without a driver",
+      30_000,
+    );
     await waitFor(() => answers(port, "/status"), "msedgedriver");
   } catch (error) {
     driver.kill();
@@ -338,15 +363,17 @@ export async function launch({
     /** Switch WebDriver to the window whose Tauri label is `label`. */
     switchTo: async (label) => {
       const handles = await call("GET", `${s}/window/handles`);
+      const seen = [];
       for (const handle of handles) {
         await call("POST", `${s}/window`, { handle });
-        if (
-          (await execute("return window.__TAURI_INTERNALS__.metadata.currentWindow.label")) ===
-          label
-        )
-          return;
+        // A page that isn't the app's, or not yet, has no label: the next one may be it.
+        const [is, url] = await execute(
+          "return [window.__TAURI_INTERNALS__?.metadata.currentWindow.label ?? null, location.href]",
+        );
+        if (is === label) return;
+        seen.push(`${is} at ${url}`);
       }
-      throw new Error(`no window labelled ${label} among ${handles.length}`);
+      throw new Error(`no window labelled ${label} among: ${seen.join(", ")}`);
     },
     find,
     /** What an element shows. Trimmed: older WebKits end it with a line break. */
@@ -377,7 +404,14 @@ export async function launch({
       ),
     type: async (css, value) => {
       const id = await find(css);
-      await call("POST", `${s}/element/${id}/clear`, {});
+      // WebDriver's own clearing doesn't tell the page, which could then put the old text back.
+      await execute(
+        `const [e] = arguments;
+         e.focus();
+         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, "");
+         e.dispatchEvent(new Event("input", { bubbles: true }));`,
+        { [ELEMENT]: id },
+      );
       await call("POST", `${s}/element/${id}/value`, { text: value });
     },
     /** Choose a file in an <input type=file> (no clearing, it may be visually hidden). */
