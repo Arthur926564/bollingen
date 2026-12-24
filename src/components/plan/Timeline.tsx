@@ -34,8 +34,12 @@ const LOCKED_CLASS: Record<BlockKind, string> = {
 
 type Drag =
   | { mode: "create"; anchor: number }
-  | { mode: "move"; ref: string; origin: number; block: Draft }
-  | { mode: "resize"; ref: string; block: Draft };
+  // The block itself is looked up at each step: an edit can land while it is dragged.
+  | { mode: "move"; ref: string; origin: number }
+  | { mode: "resize"; ref: string };
+
+/** A block drawn just now is known by its client key until its first save gives it an id. */
+const isBlock = (d: Draft, ref: string) => blockRef(d) === ref || d.key === ref;
 
 export function Timeline({
   plan,
@@ -78,12 +82,14 @@ export function Timeline({
   // The blocks a moved or resized block stops at: commitments may overlap anything (D29).
   const othersThan = (ref: string, block: Draft) =>
     blockers(
-      drafts.filter((d) => blockRef(d) !== ref),
+      drafts.filter((d) => !isBlock(d, ref)),
       block,
     );
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
+    // A field in the panel saves when left. Leave it first: selecting another block removes it.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const target = e.target as HTMLElement;
     const blockEl = target.closest<HTMLElement>("[data-block]");
     const ref = blockEl?.dataset.block;
@@ -93,7 +99,7 @@ export function Timeline({
       const block = drafts.find((d) => blockRef(d) === ref);
       if (!block || !plan.editable || locked.has(block.id ?? "")) return;
       const mode = target.closest("[data-handle]") ? "resize" : "move";
-      setDrag(mode === "move" ? { mode, ref, origin: at, block } : { mode, ref, block });
+      setDrag(mode === "move" ? { mode, ref, origin: at } : { mode, ref });
     } else {
       onSelect(undefined);
       if (!plan.editable) return;
@@ -107,11 +113,12 @@ export function Timeline({
     const at = minAt(e.clientY);
     // A drawn block is deep: it stops at other blocks, not at commitments.
     if (drag.mode === "create")
-      setPreview(drawBlock(drag.anchor, at, blockers(drafts, { kind: "deep" }), bounds));
-    if (drag.mode === "move")
-      setPreview(moveBlock(drag.block, at - drag.origin, othersThan(drag.ref, drag.block), bounds));
-    if (drag.mode === "resize")
-      setPreview(resizeBlock(drag.block, at, othersThan(drag.ref, drag.block), bounds));
+      return setPreview(drawBlock(drag.anchor, at, blockers(drafts, { kind: "deep" }), bounds));
+    const block = drafts.find((d) => isBlock(d, drag.ref));
+    if (!block) return;
+    const others = othersThan(drag.ref, block);
+    if (drag.mode === "move") setPreview(moveBlock(block, at - drag.origin, others, bounds));
+    if (drag.mode === "resize") setPreview(resizeBlock(block, at, others, bounds));
   };
 
   const onPointerUp = () => {
@@ -119,8 +126,11 @@ export function Timeline({
       if (drag.mode === "create") {
         const created = { ...preview, key: crypto.randomUUID() };
         onCommit([...drafts, created], blockRef(created));
-      } else if (preview.startMin !== drag.block.startMin || preview.endMin !== drag.block.endMin) {
-        onCommit(drafts.map((d) => (blockRef(d) === drag.ref ? preview : d)));
+      } else {
+        const { startMin, endMin } = preview;
+        const block = drafts.find((d) => isBlock(d, drag.ref));
+        if (block && (block.startMin !== startMin || block.endMin !== endMin))
+          onCommit(drafts.map((d) => (d === block ? { ...d, startMin, endMin } : d)));
       }
     }
     setDrag(undefined);
@@ -131,7 +141,7 @@ export function Timeline({
   const hours = [];
   for (let h = Math.ceil(bounds.start / 60); h * 60 <= bounds.end; h++) hours.push(h * 60);
   const shown = drafts
-    .filter((d) => !(drag && drag.mode !== "create" && blockRef(d) === drag.ref && preview))
+    .filter((d) => !(drag && drag.mode !== "create" && isBlock(d, drag.ref) && preview))
     .concat(preview && drag?.mode !== "create" ? [preview] : []);
   // Overlapping blocks (a commitment and what it overlaps) share the width side by side.
   const columns = layout(shown, blockRef);

@@ -55,6 +55,42 @@ const onScreen = () =>
   [...document.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block")).sort();
 const inStore = () => stored.map((b) => b.id).sort();
 
+describe("Plan mouse", () => {
+  /** Press on a block, then drag down by `minutes` (the timeline draws 1.2 px a minute). */
+  const drag = async (id: string, minutes: number) => {
+    const el = document.querySelector(`[data-block=${id}]`) as HTMLElement;
+    el.setPointerCapture = () => {};
+    HTMLElement.prototype.setPointerCapture ??= () => {};
+    fireEvent.pointerDown(el, { button: 0, clientY: 400 });
+    await settle();
+    fireEvent.pointerMove(el, { clientY: 400 + minutes * 1.2 });
+    fireEvent.pointerUp(el);
+    await settle();
+  };
+  const typeTitle = (text: string) => {
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    field.focus();
+    fireEvent.change(field, { target: { value: text } });
+  };
+
+  it("keeps a title still being typed when you press another block", async () => {
+    await open();
+    await press("j");
+    typeTitle("Write chapter 3");
+    await drag("b", 0);
+    expect(stored[0]?.title).toBe("Write chapter 3");
+    expect(screen.getByTestId("selected-block").textContent).toBe("Email, Deep, 11:30 to 12:00");
+  });
+
+  it("keeps it when you drag that same block", async () => {
+    await open();
+    await press("j");
+    typeTitle("Write chapter 3");
+    await drag("a", 30);
+    expect(stored[0]).toMatchObject({ title: "Write chapter 3", startMin: 570, endMin: 690 });
+  });
+});
+
 describe("Plan keys", () => {
   it("chooses, moves, resizes and re-kinds a block, and starts it", async () => {
     await open();
