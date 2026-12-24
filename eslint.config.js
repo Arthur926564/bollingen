@@ -40,6 +40,11 @@ export default tseslint.config(
         "error",
         {
           selector:
+            "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='type'][value.value='checkbox']",
+          message: "Use components/Checkbox: React can drop a click on a plain controlled one.",
+        },
+        {
+          selector:
             "CallExpression[callee.property.name='addEventListener'][arguments.0.value='keydown']",
           message: "Bind shortcuts with useShortcuts (src/lib/shortcuts.ts).",
         },
