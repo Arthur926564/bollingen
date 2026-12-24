@@ -53,7 +53,7 @@ Bump the version in `Cargo.toml` and `package.json`, add a `## x.y.z` section to
 `CHANGELOG.md` (`scripts/release-notes.sh x.y.z` previews the release notes), commit, and
 let the user tag `vx.y.z` and push: `.github/workflows/release.yml` then builds the
 packages and, once CI has passed on that commit, drafts a GitHub Release with signed
-provenance (the user publishes it).
+provenance (the user publishes it). No draft because no Mac was free: "Re-run failed jobs".
 
 ## Environment variables (tests and development only)
 

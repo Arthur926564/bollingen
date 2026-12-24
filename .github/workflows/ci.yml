@@ -17,6 +17,7 @@ jobs:
   # Formatting, lint, types and the generated bindings don't depend on the system: Linux only.
   linux:
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -59,6 +60,7 @@ jobs:
   # Known flaws, licences and origins of what we depend on: deny.toml says what is allowed.
   audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install
@@ -71,6 +73,7 @@ jobs:
   # Coverage of the core, the helper and src/ may not fall below coverage.json.
   coverage:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install && rustup component add llvm-tools
@@ -88,6 +91,7 @@ jobs:
   # The real app driven end to end (e2e/), headless: Xvfb, WebDriver, a private D-Bus.
   e2e:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System libraries
@@ -125,6 +129,7 @@ jobs:
   # The first commands docs/development.md gives a newcomer, on the distribution they are for.
   fresh-clone:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     container:
       image: archlinux:latest
       # bubblewrap, which overlays the dev root, needs namespaces of its own.
@@ -148,6 +153,7 @@ jobs:
   # refused, and the unit's hardening score. Nothing else can test that without a spare machine.
   helper:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The version rust-toolchain.toml pins, with clippy and rustfmt.
@@ -162,6 +168,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
