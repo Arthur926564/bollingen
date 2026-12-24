@@ -21,7 +21,7 @@ const e = (
     appEntries: apps,
   },
   helper: "connected",
-  sitesBlocked: false,
+  sitesBlocked: (decision.active ?? false) && sites > 0,
   stopped: [],
   error: null,
 });
@@ -50,6 +50,35 @@ describe("blocking sentences", () => {
     const off = { ...e({ active: true, reason: "deepSession" }), helper: "unsupported" as const };
     expect(statusSentence(off)).toBe("Nothing is blocked on this computer.");
     expect(helperSentence(off)).toContain("Linux only for now");
+  });
+
+  it("says when sites that should be blocked aren't", () => {
+    const active = { active: true, reason: "deepSession" } as const;
+    const refused = { ...e(active, 2, 1), sitesBlocked: false, error: "Read-only file system" };
+    expect(statusSentence(refused)).toBe(
+      "Blocking 1 app during your deep session. Your sites are not blocked.",
+    );
+    expect(helperSentence(refused)).toBe(
+      "The site blocking helper couldn't block your sites: Read-only file system",
+    );
+    expect(statusSentence({ ...e(active, 2, 0), sitesBlocked: false })).toBe(
+      "Your sites are not blocked.",
+    );
+    // No sites on the list: nothing is missing.
+    expect(helperSentence({ ...e(active, 0, 1), sitesBlocked: false })).toContain("connected");
+  });
+
+  it("says when sites stay blocked that should be free", () => {
+    const stuck = { ...e({}), sitesBlocked: true, error: "Could not lift the site block: refused" };
+    expect(statusSentence(stuck)).toBe("Your sites are still blocked.");
+    expect(helperSentence(stuck)).toContain("Could not lift the site block: refused");
+    expect(statusSentence({ ...stuck, sitesBlocked: false })).toBe(
+      "Your sites may still be blocked.",
+    );
+    const emptied = { ...e({ active: true, reason: "deepSession" }, 0, 1), sitesBlocked: true };
+    expect(statusSentence(emptied)).toBe(
+      "Blocking 1 app during your deep session. Your sites are still blocked.",
+    );
   });
 
   it("explains the helper", () => {

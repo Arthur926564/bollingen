@@ -101,7 +101,11 @@ export function RunningSession({
             key={`${open.session.id}-${open.pausedAt}`}
             initial={open.openPauseNote ?? ""}
             inputRef={noteField}
-            onSave={(text) => run(controls.pauseNote(text))}
+            onSave={(text) => {
+              const saving = controls.pauseNote(text);
+              void run(saving);
+              return saving;
+            }}
           />
         ) : open.pauseNote ? (
           <p className="text-muted mt-6 max-w-lg" data-testid="stopped-at">
@@ -220,7 +224,8 @@ function PauseNote({
 }: {
   initial: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
-  onSave: (text: string) => void;
+  /** Rejects when it could not be saved. */
+  onSave: (text: string) => Promise<unknown>;
 }) {
   const [text, setText] = useState(initial);
   const saved = useRef(initial);
@@ -232,8 +237,13 @@ function PauseNote({
   });
   const flush = () => {
     if (latest.current !== saved.current) {
-      saved.current = latest.current;
-      save.current(latest.current);
+      const before = saved.current;
+      const sent = latest.current;
+      saved.current = sent;
+      // Refused: not saved after all, so the next change or leaving the field tries again.
+      save.current(sent).catch(() => {
+        if (saved.current === sent) saved.current = before;
+      });
     }
   };
   useEffect(() => {

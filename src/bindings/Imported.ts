@@ -2,6 +2,7 @@
 
 export type Imported = { rows: number, backup: string, 
 /**
- * What was changed to fit the app's rules (blocklist entries switched off).
+ * What was changed to fit the app's rules (blocklist entries switched off), and shortcuts
+ * the system refused.
  */
 notes: Array<string>, };

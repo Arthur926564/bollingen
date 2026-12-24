@@ -4,10 +4,15 @@ import type { ErrorKind } from "../bindings/ErrorKind";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** One plain sentence saying what is blocked now and until when. */
+/** Sites should be blocked now, and the helper says they aren't. */
+const sitesOpen = (e: Enforcement) =>
+  e.plan.decision.active && e.plan.siteEntries > 0 && !e.sitesBlocked;
+
+/** What is blocked now and until when: what is enforced, not only what is planned. */
 export function statusSentence(e: Enforcement): string {
   if (e.helper === "unsupported") return "Nothing is blocked on this computer.";
-  const { decision, siteEntries, appEntries } = e.plan;
+  const { decision, appEntries } = e.plan;
+  const siteEntries = sitesOpen(e) ? 0 : e.plan.siteEntries;
   const what = [
     siteEntries > 0 ? plural(siteEntries, "site") : "",
     appEntries > 0 ? plural(appEntries, "app") : "",
@@ -15,10 +20,23 @@ export function statusSentence(e: Enforcement): string {
     .filter(Boolean)
     .join(" and ");
   if (decision.active) {
-    if (!what) return "Blocking is on, but your blocklist is empty.";
-    if (decision.reason === "deepSession") return `Blocking ${what} during your deep session.`;
-    return `Blocking ${what} until ${clockLabel(decision.changesAt ?? 0)}, your next internet window.`;
+    const but = sitesOpen(e)
+      ? "Your sites are not blocked."
+      : siteEntries === 0 && e.sitesBlocked
+        ? "Your sites are still blocked."
+        : siteEntries === 0 && e.error
+          ? "Your sites may still be blocked."
+          : "";
+    if (!what) return but || "Blocking is on, but your blocklist is empty.";
+    const until =
+      decision.reason === "deepSession"
+        ? "during your deep session"
+        : `until ${clockLabel(decision.changesAt ?? 0)}, your next internet window`;
+    return `Blocking ${what} ${until}. ${but}`.trim();
   }
+  if (e.sitesBlocked) return "Your sites are still blocked.";
+  // With nothing to block, the only thing that can fail is lifting a block.
+  if (e.error) return "Your sites may still be blocked.";
   if (decision.inWindow) {
     return `Internet window open until ${clockLabel(decision.changesAt ?? 0)}.`;
   }
@@ -28,10 +46,15 @@ export function statusSentence(e: Enforcement): string {
   return "Nothing is blocked. Blocking starts with your next deep session.";
 }
 
+const helperProblem = (e: Enforcement) =>
+  `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+
 export function helperSentence(e: Enforcement): string {
   switch (e.helper) {
     case "connected":
-      return "Site blocking helper connected.";
+      if (sitesOpen(e))
+        return `The site blocking helper couldn't block your sites${e.error ? `: ${e.error}` : "."}`;
+      return e.error ? helperProblem(e) : "Site blocking helper connected.";
     case "dryRun":
       return "Dry run: blocking actions are logged, nothing is changed.";
     case "notInstalled":
@@ -41,7 +64,7 @@ export function helperSentence(e: Enforcement): string {
     case "otherUser":
       return "Site blocking is in use by another account on this computer. Apps are blocked either way.";
     case "error":
-      return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+      return helperProblem(e);
     case "unsupported":
       return "Blocking works on Linux only for now. Your lists and schedule are kept for when it comes here.";
   }

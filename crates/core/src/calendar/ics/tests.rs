@@ -386,3 +386,24 @@ END:VEVENT\r
         ]
     );
 }
+
+#[test]
+fn absurd_lengths_are_left_out_instead_of_overflowing() {
+    let one = |length: &str| {
+        cal(&format!(
+            "BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260921T100000Z\r\n{length}\r\nSUMMARY:x\r\nEND:VEVENT\r\n"
+        ))
+    };
+    for length in [
+        "DURATION:P99999999999W",
+        "DURATION:PT9223372036854775807S",
+        "DURATION:P1DT9223372036854775807S",
+        "DURATION:P400D",
+        "DTEND:99991231T235900Z",
+    ] {
+        let p = parse_zh(&one(length));
+        assert_eq!(p.skipped.no_length, 1, "{length}");
+        crate::assert_none(p.occurrences);
+    }
+    assert_eq!(parse_zh(&one("DURATION:PT1H30M")).occurrences.len(), 1);
+}

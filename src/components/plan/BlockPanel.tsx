@@ -49,6 +49,19 @@ export function BlockPanel({
   const locked = !plan.editable || (info?.locked ?? false);
   const bounds = { start: plan.windowStart, end: plan.windowEnd };
   const [title, setTitle] = useState(block.title);
+  // The two halves of a block re-planned while it ran share this panel: each shows its own title.
+  // A new block getting its id keeps what you are typing.
+  const [seen, setSeen] = useState(block.id);
+  if (seen !== block.id) {
+    setSeen(block.id);
+    if (seen) setTitle(block.title);
+  }
+
+  // Stored without the spaces around it.
+  const saveTitle = () => {
+    const next = title.trim();
+    if (next !== block.title) onChange({ ...block, title: next });
+  };
 
   return (
     <div className="grid gap-4" aria-label="Selected block">
@@ -62,11 +75,11 @@ export function BlockPanel({
           value={title}
           disabled={locked}
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== block.title && onChange({ ...block, title })}
+          onBlur={saveTitle}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              if (title !== block.title) onChange({ ...block, title });
+              saveTitle();
               e.currentTarget.blur();
             }
           }}

@@ -862,6 +862,30 @@ Phase 6 of `docs/review/a-plus-plan.md`. Q3 follows the plan's recommendation.
 - **`make package` names its commit** (`0.1.0.r310.g1a2b3c4`) and refuses uncommitted changes.
   `makepkg -d` stays: it would otherwise insist on a pacman-installed Rust.
 
+## D46 — What a review of phases 1 to 6 found (2026-12-24)
+
+An agent judged the result as a whole instead of one phase's changes, and ran the app.
+
+- **A press on the timeline leaves the panel's field first.** Titles and times save when their
+  field is left, but selecting another block removed the field before that. A drag now changes
+  only a block's times, on the block as it is, not as it was when the drag began.
+- **The Blocking page says what is enforced, not what is planned.** It claimed to block sites
+  when the helper had refused, and nothing blocked when it couldn't lift the block.
+- **Start and Re-plan stop once when the edit before them was refused**, and say so: they work
+  from what is saved. Asked again, they go on without it.
+- **An import checks the plans, repeats, timetable and every date** too: one unreadable repeat
+  stopped Plan, Shutdown and Review from opening. An event longer than a year is left out.
+- **An import applies its shortcuts** at once.
+- **A block the helper confirmed too late is lifted** when the session ends, not 90 s later. The
+  engine asks at every tick until the block is gone. It stops if the helper isn't running, or if
+  it doesn't answer and the lease of a block it never confirmed has ended.
+- **The schedule editor keeps unsaved edits** like the other forms: Q7 named it, and phase 4 had
+  left it out.
+- **Left as they are:** CI needs a Mac runner even when GitHub has none free (the port needs the
+  check; "Re-run failed jobs"). A block earlier than a day start you moved later must be moved or
+  deleted before that day changes; the message says which. The helper gives a hosts file with
+  Windows line endings Unix ones while it blocks.
+
 ## Open questions for me
 
 - **Q1 (settled: installed with the package).** Please run

@@ -306,7 +306,7 @@ function PreviousPlan({
       <p className="words text-lg">{planSentence(review.planIf, review.planThen)}</p>
       <div
         className="mt-3 flex flex-wrap items-center gap-2"
-        role="radiogroup"
+        role="group"
         aria-label="Did it happen?"
       >
         <span className="mr-1">Did it happen?</span>
@@ -314,9 +314,8 @@ function PreviousPlan({
           <button
             key={o.value}
             type="button"
-            role="radio"
-            aria-checked={outcome === o.value}
-            className="btn aria-checked:border-deep aria-checked:bg-wash px-3 py-1"
+            aria-pressed={outcome === o.value}
+            className="btn aria-pressed:border-deep aria-pressed:bg-wash px-3 py-1"
             onClick={() => onChange(outcome === o.value ? null : o.value)}
           >
             {o.label}

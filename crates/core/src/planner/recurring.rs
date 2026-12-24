@@ -147,6 +147,13 @@ impl Recurring {
     }
 }
 
+/// Whether a stored rule can be read and is one the app would write (an import's check).
+pub(crate) fn check_stored(row: RecurringRow) -> Result<()> {
+    Recurring::from_row(row)
+        .map_err(|_| Error::invalid("Its days of the week can't be read."))?
+        .validate()
+}
+
 fn normalised(mut weekdays: Vec<u8>) -> Vec<u8> {
     weekdays.sort_unstable();
     weekdays.dedup();

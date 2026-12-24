@@ -3,8 +3,9 @@
 use super::{io_err, CommandResult};
 use crate::events::Topic;
 use crate::export::{export_dirs, first_permitted, private, stamp};
+use crate::hotkeys;
 use crate::state::{now_ms, AppState};
-use bollingen_core::transfer;
+use bollingen_core::{settings, transfer};
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, State};
@@ -53,7 +54,8 @@ pub fn data_export_csv(app: AppHandle, state: State<'_, AppState>) -> CommandRes
 pub struct Imported {
     rows: usize,
     backup: String,
-    /// What was changed to fit the app's rules (blocklist entries switched off).
+    /// What was changed to fit the app's rules (blocklist entries switched off), and shortcuts
+    /// the system refused.
     notes: Vec<String>,
 }
 
@@ -85,10 +87,16 @@ pub fn data_import_json(
         // Housekeeping: never fail an import that worked.
         let _ = bollingen_core::db::prune_backups(dir, "before-import-", &backup);
     }
+    let mut notes = done.notes;
+    // The imported shortcuts work from now on, not from the next start.
+    let settings = settings::load(state.db().conn())?;
+    for failure in hotkeys::apply(&app, &settings) {
+        notes.push(format!("Shortcut not registered: {failure}"));
+    }
     Ok(Imported {
         rows: done.rows,
         backup: backup.display().to_string(),
-        notes: done.notes,
+        notes,
     })
 }
 

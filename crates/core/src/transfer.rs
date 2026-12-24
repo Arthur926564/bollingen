@@ -4,13 +4,19 @@ use std::path::Path;
 
 use serde_json::{json, Map, Value};
 
+use chrono::NaiveDate;
 use rusqlite::Connection;
 
 use crate::blocking::{self, BlockEntry};
+use crate::calendar::{CalendarRow, EventRow};
 use crate::db::Db;
+use crate::planner::recurring::{self, RecurringRow};
+use crate::planner::{events, Block, Revision};
 use crate::repo::{self, bulk};
 use crate::review::{WeeklyReview, PLAN_MAX_CHARS};
-use crate::sessions::{clock, Pause, Session, NEXT_STEP_MAX_CHARS};
+use crate::scoreboard::{Goal, WeekTarget};
+use crate::sessions::{clock, Distraction, Pause, Session, NEXT_STEP_MAX_CHARS};
+use crate::shutdown::{Shutdown, ShutdownItem};
 use crate::{settings, Error, Result};
 
 pub const FORMAT: &str = "bollingen-export";
@@ -90,6 +96,7 @@ pub fn import_json(db: &mut Db, doc: &Value, now: i64) -> Result<Imported> {
     db.transaction(|conn| {
         let rows = bulk::replace_all(conn, tables)?;
         validate(conn)?;
+        validate_plans(conn)?;
         let notes = blocking::settle_imported(conn, now)?;
         // An older export lacks the settings added since: they start at today's defaults,
         // which is what the app that wrote it showed for them (plan 3.9).
@@ -162,6 +169,81 @@ fn validate(conn: &Connection) -> Result<()> {
                 format!("the review of {}", r.week_start),
                 "its plan is too long".into(),
             ));
+        }
+    }
+    Ok(())
+}
+
+/// The planner's rows, every calendar day, and the repeat rules: one that can't be read would
+/// stop Plan, Shutdown and Review from opening at all.
+fn validate_plans(conn: &Connection) -> Result<()> {
+    let refuse =
+        |what: String, why: String| Error::invalid(format!("Import refused: {what}: {why}"));
+    // As the app writes it: `2026-12-05`, not another spelling of the same day.
+    let day = |what: &str, date: &str| match date.parse::<NaiveDate>() {
+        Ok(d) if d.to_string() == date && date.len() == 10 => Ok(()),
+        _ => Err(refuse(format!("{what} \"{date}\""), "not a date".into())),
+    };
+    // The day starts at 12:00 at the latest, so no block ends after 36:00.
+    let in_a_day = |start: i64, end: i64| 0 <= start && start < end && end <= 36 * 60;
+    for r in repo::find::<Revision>(conn, "1", &[])? {
+        day("the plan of", &r.local_date)?;
+    }
+    for b in repo::find::<Block>(conn, "1", &[])? {
+        if !in_a_day(b.start_min, b.end_min) {
+            return Err(refuse(
+                format!("block \"{}\"", b.title),
+                "its times are not within a day".into(),
+            ));
+        }
+    }
+    for row in repo::find::<RecurringRow>(conn, "1", &[])? {
+        let name = format!("repeating block \"{}\"", row.title);
+        if !in_a_day(row.start_min, row.end_min) {
+            return Err(refuse(name, "its times are not within a day".into()));
+        }
+        day("a repeat from", &row.starts_on)?;
+        if let Some(end) = &row.ends_on {
+            day("a repeat until", end)?;
+        }
+        recurring::check_stored(row).map_err(|e| refuse(name, e.to_string()))?;
+    }
+    for e in repo::find::<EventRow>(conn, "1", &[])? {
+        let time = |t: &str| events::parse(t).filter(|p| events::format(*p) == t);
+        let ok = time(&e.local_start)
+            .zip(time(&e.local_end))
+            .is_some_and(|(start, end)| start < end);
+        if !ok {
+            return Err(refuse(
+                format!("timetable event \"{}\"", e.title),
+                "its times can't be read".into(),
+            ));
+        }
+    }
+    // Nothing to check beyond that they can be read.
+    repo::find::<ShutdownItem>(conn, "1", &[])
+        .map_err(|e| refuse("a shutdown step".into(), e.to_string()))?;
+    repo::find::<CalendarRow>(conn, "1", &[])
+        .map_err(|e| refuse("a timetable".into(), e.to_string()))?;
+    for s in repo::find::<Session>(conn, "1", &[])? {
+        day("a session of", &s.local_date)?;
+    }
+    for d in repo::find::<Distraction>(conn, "1", &[])? {
+        day("an urge of", &d.local_date)?;
+    }
+    for s in repo::find::<Shutdown>(conn, "1", &[])? {
+        day("a shutdown of", &s.local_date)?;
+    }
+    for r in repo::find::<WeeklyReview>(conn, "1", &[])? {
+        day("the review of", &r.week_start)?;
+    }
+    for t in repo::find::<WeekTarget>(conn, "1", &[])? {
+        day("the target of", &t.week_start)?;
+    }
+    for g in repo::find::<Goal>(conn, "1", &[])? {
+        day("a goal from", &g.started_on)?;
+        if let Some(end) = &g.ended_on {
+            day("a goal until", end)?;
         }
     }
     Ok(())
@@ -451,6 +533,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::too_many_lines, reason = "a table of cases")]
     fn content_the_app_would_never_write_is_refused_and_changes_nothing() {
         let good = export_json(&populated(), 1).unwrap();
         let mut target = populated();
@@ -491,6 +574,84 @@ mod tests {
                 "plan_if",
                 json!("x".repeat(PLAN_MAX_CHARS + 1)),
                 "too long",
+            ),
+            // Weekdays that aren't a list stopped Plan, Shutdown and Review from opening.
+            (
+                "rule days",
+                "recurring_blocks",
+                "weekdays",
+                json!("\"mon\""),
+                "repeating block",
+            ),
+            (
+                "rule day 9",
+                "recurring_blocks",
+                "weekdays",
+                json!("[9]"),
+                "from 1 to 7",
+            ),
+            (
+                "rule start",
+                "recurring_blocks",
+                "starts_on",
+                json!("soon"),
+                "not a date",
+            ),
+            (
+                "rule times",
+                "recurring_blocks",
+                "end_min",
+                json!(9_000_000_000_000_000_000_i64),
+                "within a day",
+            ),
+            (
+                "plan day",
+                "plan_revisions",
+                "local_date",
+                json!("garbage"),
+                "not a date",
+            ),
+            (
+                "block times",
+                "plan_blocks",
+                "start_min",
+                json!(-9_000_000_000_000_000_000_i64),
+                "within a day",
+            ),
+            (
+                "target week",
+                "week_targets",
+                "week_start",
+                json!("nope"),
+                "not a date",
+            ),
+            (
+                "event",
+                "calendar_events",
+                "local_end",
+                json!("later"),
+                "timetable event",
+            ),
+            (
+                "far year",
+                "weekly_reviews",
+                "week_start",
+                json!("+262142-12-31"),
+                "not a date",
+            ),
+            (
+                "step place",
+                "shutdown_items",
+                "position",
+                json!("x"),
+                "shutdown step",
+            ),
+            (
+                "session day",
+                "sessions",
+                "local_date",
+                json!("+2026-12-05"),
+                "not a date",
             ),
         ];
         for (what, table, col, value, says) in cases {

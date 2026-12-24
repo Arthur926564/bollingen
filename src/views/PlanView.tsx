@@ -9,6 +9,7 @@ import { errorMessage } from "../lib/errors";
 import { useShortcuts } from "../lib/shortcuts";
 import { addDays, longDate } from "../lib/dates";
 import {
+  KIND_LABEL,
   STEP,
   blockers,
   clockLabel,
@@ -75,11 +76,25 @@ export function PlanView({
   const others = () => drafts.filter((d) => blockRef(d) !== selected);
   const bounds = plan && { start: plan.windowStart, end: plan.windowEnd };
 
-  const run = (p: Promise<unknown>) => p.catch((e: unknown) => setError(errorMessage(e)));
-  const start = () => sel?.id && run(api.startBlock(sel.id).then(onSessionStarted));
+  // The old message goes first: one that comes up meanwhile (a refused save) stays.
+  const run = (p: Promise<unknown>) => {
+    setError(undefined);
+    return p.catch((e: unknown) => setError(errorMessage(e)));
+  };
+  // The backend works from what is saved: let the edits made so far get there first.
+  const startAfterSaving = async (id: string) => {
+    await saved();
+    await api.startBlock(id);
+    onSessionStarted();
+  };
+  const start = () => sel?.id && run(startAfterSaving(sel.id));
   const replan = () => {
     undo.forget();
-    return run(api.replan().then(() => setRevision(undefined)));
+    return run(
+      saved()
+        .then(api.replan)
+        .then(() => setRevision(undefined)),
+    );
   };
   const remove = () => {
     if (!sel) return;
@@ -222,6 +237,11 @@ export function PlanView({
             {isToday ? "today" : "this day"}.
           </p>
         )}
+        {/* The timeline is a drawing: this says which block J, K and the arrows are on. */}
+        <p className="sr-only" role="status" data-testid="selected-block">
+          {sel &&
+            `${sel.title || "Untitled"}, ${KIND_LABEL[sel.kind]}, ${clockLabel(sel.startMin)} to ${clockLabel(sel.endMin)}`}
+        </p>
         <Timeline
           plan={plan}
           drafts={drafts}

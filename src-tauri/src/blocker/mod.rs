@@ -135,6 +135,10 @@ pub struct Engine {
     real_helper: bool,
     lease_secs: u64,
     applied: Option<Vec<String>>,
+    /// When the block the helper last confirmed ends by itself.
+    applied_until: Option<Instant>,
+    /// Set while the helper may hold a block of ours, confirmed or not: when its lease ends.
+    may_hold: Option<Instant>,
     next_site_sync: Option<Instant>,
     next_scan: Option<Instant>,
     stopped: VecDeque<StoppedApp>,
@@ -171,6 +175,8 @@ impl Engine {
             real_helper,
             lease_secs,
             applied: None,
+            applied_until: None,
+            may_hold: None,
             next_site_sync: None,
             next_scan: None,
             stopped: VecDeque::new(),
@@ -194,10 +200,40 @@ impl Engine {
                 Helper::NotInstalled | Helper::Off | Helper::OtherUser
             ) {
                 self.error = Some(format!("Could not clear old blocks: {e}"));
+                self.may_hold = Some(Instant::now() + Duration::from_secs(self.lease_secs));
             }
         }
         self.helper_seen = Some(helper);
         self.next_helper_check = Some(Instant::now() + HELPER_CHECK);
+    }
+
+    /// Nothing should be blocked: ask the helper to drop our block, at every tick until it has.
+    fn lift(&mut self, now: Instant) {
+        let Err(e) = self.sites.clear() else {
+            return self.lifted();
+        };
+        // One that answers is asked until it has: it may be unable to write the hosts file, and
+        // then the block outlives its lease. One that doesn't answer is asked until the lease of
+        // a block it never confirmed has ended.
+        let silent = self.helper_seen != Some(Helper::Connected);
+        let expired = silent && self.applied.is_none() && self.may_hold.is_none_or(|t| now >= t);
+        if self.helper_there() && !expired {
+            self.error = Some(format!("Could not lift the site block: {e}"));
+        } else {
+            self.lifted();
+        }
+    }
+
+    /// A helper that isn't running, or serves someone else, holds no block of ours.
+    fn helper_there(&self) -> bool {
+        matches!(self.helper_seen, Some(Helper::Connected | Helper::Error))
+    }
+
+    fn lifted(&mut self) {
+        self.applied = None;
+        self.applied_until = None;
+        self.may_hold = None;
+        self.error = None;
     }
 
     pub fn sync(&mut self, plan: Plan, now_ms: i64) {
@@ -205,31 +241,38 @@ impl Engine {
         // Renew at a third of the lease so one missed renewal never lifts the block.
         let renew = Duration::from_secs((self.lease_secs / 3).max(1));
         if plan.sites.is_empty() || !self.sites_supported {
-            if self.applied.is_some() {
-                match self.sites.clear() {
-                    Ok(()) => {
-                        self.applied = None;
-                        self.error = None;
-                    }
-                    Err(e) => self.error = Some(format!("Could not lift the site block: {e}")),
-                }
+            if self.may_hold.is_some() {
+                self.lift(now);
             }
             self.next_site_sync = None;
         } else {
             let changed = self.applied.as_ref() != Some(&plan.sites);
             let due = self.next_site_sync.is_none_or(|t| now >= t);
             if changed || due {
-                match self.sites.apply(&plan.sites, self.lease_secs) {
+                let result = self.sites.apply(&plan.sites, self.lease_secs);
+                let lease_ends = now + Duration::from_secs(self.lease_secs);
+                // Even after an error: the helper may have done it and answered too late.
+                self.may_hold = Some(lease_ends);
+                match result {
                     Ok(()) => {
                         self.applied = Some(plan.sites.clone());
+                        self.applied_until = Some(lease_ends);
+                        self.next_site_sync = Some(now + renew);
                         self.error = None;
                     }
                     Err(e) => {
-                        self.applied = None;
+                        // A missed renewal lifts nothing before the lease it was to renew ends,
+                        // unless the helper stopped: it clears its block on the way out.
+                        if changed
+                            || !self.helper_there()
+                            || self.applied_until.is_none_or(|t| now >= t)
+                        {
+                            self.applied = None;
+                        }
+                        self.next_site_sync = None; // Again at the next tick.
                         self.error = Some(e);
                     }
                 }
-                self.next_site_sync = Some(now + renew);
             }
         }
 
@@ -254,7 +297,7 @@ impl Engine {
 
     /// Lift everything (on exit).
     pub fn shutdown(&mut self) {
-        if self.applied.take().is_some() {
+        if self.may_hold.take().is_some() {
             let _ = self.sites.clear();
         }
     }
@@ -279,5 +322,201 @@ impl Engine {
             error: self.error.clone(),
             plan,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bollingen_core::blocking::policy::Decision;
+    use std::sync::{Arc, Mutex};
+
+    /// A helper that does what it is asked but, while `late`, answers after the timeout.
+    #[derive(Clone)]
+    struct Slow {
+        late: Arc<Mutex<bool>>,
+        seen: Arc<Mutex<Helper>>,
+        asked: Arc<Mutex<Vec<&'static str>>>,
+    }
+
+    impl Slow {
+        fn new() -> Self {
+            Self {
+                late: Arc::default(),
+                seen: Arc::new(Mutex::new(Helper::Connected)),
+                asked: Arc::default(),
+            }
+        }
+        fn fail(&self, on: bool) {
+            *self.late.lock().unwrap() = on;
+        }
+        /// What it says when asked how it is, from the next sync on.
+        fn is(&self, e: &mut Engine, state: Helper) {
+            *self.seen.lock().unwrap() = state.clone();
+            e.helper_seen = Some(state);
+        }
+        fn answer(&self) -> Result<(), String> {
+            if *self.late.lock().unwrap() {
+                return Err("no answer".into());
+            }
+            Ok(())
+        }
+    }
+
+    impl SiteBlocker for Slow {
+        fn apply(&mut self, _: &[String], _: u64) -> Result<(), String> {
+            self.asked.lock().unwrap().push("apply");
+            self.answer()
+        }
+        fn clear(&mut self) -> Result<(), String> {
+            self.asked.lock().unwrap().push("clear");
+            self.answer()
+        }
+        fn helper(&mut self) -> Helper {
+            self.seen.lock().unwrap().clone()
+        }
+    }
+
+    impl AppStopper for Slow {
+        fn stop(&mut self, _: i32, _: &str) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn engine(helper: &Slow) -> Engine {
+        Engine {
+            sites: Box::new(helper.clone()),
+            sites_supported: true,
+            apps: Box::new(helper.clone()),
+            real_helper: false,
+            lease_secs: 90,
+            applied: None,
+            applied_until: None,
+            may_hold: None,
+            next_site_sync: None,
+            next_scan: None,
+            stopped: VecDeque::new(),
+            error: None,
+            plan: None,
+            helper_seen: None,
+            next_helper_check: None,
+        }
+    }
+
+    fn plan(sites: &[&str]) -> Plan {
+        Plan {
+            sites: sites.iter().map(|s| (*s).to_string()).collect(),
+            decision: Decision {
+                active: !sites.is_empty(),
+                reason: None,
+                changes_at: None,
+                in_window: false,
+            },
+            apps: Vec::new(),
+            site_entries: sites.len(),
+            app_entries: 0,
+        }
+    }
+
+    #[test]
+    fn a_block_applied_too_late_to_hear_of_is_lifted_too() {
+        let helper = Slow::new();
+        helper.fail(true);
+        let mut e = engine(&helper);
+        e.sync(plan(&["a.com"]), 0);
+        let status = e.status().unwrap();
+        assert!(!status.sites_blocked);
+        assert_eq!(status.error.as_deref(), Some("no answer"));
+        e.sync(plan(&[]), 1);
+        let error = e.status().unwrap().error.unwrap();
+        assert!(error.contains("Could not lift"), "{error}");
+        helper.fail(false);
+        e.sync(plan(&[]), 2);
+        e.sync(plan(&[]), 3);
+        assert_eq!(
+            *helper.asked.lock().unwrap(),
+            ["apply", "clear", "clear"],
+            "until it is lifted"
+        );
+        assert_eq!(e.status().unwrap().error, None);
+
+        e.sync(plan(&["a.com"]), 4);
+        e.shutdown();
+        assert_eq!(helper.asked.lock().unwrap().last(), Some(&"clear"));
+    }
+
+    #[test]
+    fn a_missed_renewal_blocks_until_its_lease_ends_and_is_tried_again() {
+        let helper = Slow::new();
+        let mut e = engine(&helper);
+        e.sync(plan(&["a.com"]), 0);
+        helper.fail(true);
+        e.next_site_sync = Some(Instant::now());
+        e.sync(plan(&["a.com"]), 1);
+        let status = e.status().unwrap();
+        assert!(status.sites_blocked, "the lease still runs");
+        assert!(status.error.is_some());
+        // Another list: that one was never confirmed.
+        e.sync(plan(&["a.com", "b.com"]), 2);
+        assert!(!e.status().unwrap().sites_blocked);
+        helper.fail(false);
+        e.sync(plan(&["a.com"]), 3);
+        helper.fail(true);
+        e.next_site_sync = Some(Instant::now());
+        e.applied_until = Some(Instant::now());
+        e.sync(plan(&["a.com"]), 4);
+        assert!(!e.status().unwrap().sites_blocked);
+        assert_eq!(*helper.asked.lock().unwrap(), ["apply"; 5]);
+    }
+
+    #[test]
+    fn a_helper_that_stopped_holds_no_block() {
+        let helper = Slow::new();
+        let mut e = engine(&helper);
+        e.sync(plan(&["a.com"]), 0);
+        helper.fail(true);
+        helper.is(&mut e, Helper::Off);
+        // Still in the session: the renewal fails, and the stopped helper cleared its block.
+        e.next_site_sync = Some(Instant::now());
+        e.sync(plan(&["a.com"]), 1);
+        assert!(!e.status().unwrap().sites_blocked);
+
+        // Stopped, and the session ended before a renewal noticed.
+        helper.fail(false);
+        helper.is(&mut e, Helper::Connected);
+        e.sync(plan(&["a.com"]), 1);
+        assert!(e.status().unwrap().sites_blocked);
+        helper.fail(true);
+        helper.is(&mut e, Helper::Off);
+        e.sync(plan(&[]), 1);
+        let status = e.status().unwrap();
+        assert!(!status.sites_blocked);
+        assert_eq!(status.error, None);
+    }
+
+    #[test]
+    fn a_failed_clear_at_startup_is_tried_again_but_not_for_ever() {
+        let helper = Slow::new();
+        helper.fail(true);
+        let mut e = engine(&helper);
+        e.startup();
+        e.sync(plan(&[]), 0);
+        assert!(e.status().unwrap().error.is_some());
+        helper.fail(false);
+        e.sync(plan(&[]), 1);
+        assert_eq!(e.status().unwrap().error, None);
+
+        // It answers but can't write: the block may outlive its lease, so go on asking.
+        helper.fail(true);
+        e.startup();
+        e.may_hold = Some(Instant::now());
+        e.sync(plan(&[]), 2);
+        assert!(e.status().unwrap().error.is_some());
+        // No answer at all: only until the lease ends.
+        helper.is(&mut e, Helper::Error);
+        e.sync(plan(&[]), 3);
+        e.sync(plan(&[]), 4);
+        assert_eq!(e.status().unwrap().error, None);
+        assert_eq!(helper.asked.lock().unwrap().len(), 6, "not after its lease");
     }
 }

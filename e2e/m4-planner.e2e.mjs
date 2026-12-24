@@ -16,6 +16,36 @@ const pointAt = (app, min) =>
     min,
   );
 
+test("a title or time still being typed survives a press on the timeline", async () => {
+  const app = await launch({ dataDir: freshDataDir(), env: startingAt(at(0, 10)) });
+  const shown = async () => (await blocks(app)).map((b) => b.text);
+  const press = async (min) => app.drag(await pointAt(app, min), await pointAt(app, min));
+  try {
+    await app.goTo("plan");
+    await app.waitForText("No blocks yet");
+    await app.drag(await pointAt(app, 660), await pointAt(app, 720));
+    await waitFor(async () => (await shown()).length === 1, "first block");
+    await app.type("input[name=blockTitle]", "Write");
+    await app.drag(await pointAt(app, 750), await pointAt(app, 795));
+    await waitFor(async () => (await shown())[0] === "Write 11:00–12:00", "title, next drawn");
+    await app.type("input[name=blockTitle]", "Email");
+    await press(690);
+    await waitFor(async () => (await shown())[1] === "Email 12:30–13:15", "title, other pressed");
+    await app.type("input[name=blockEnd]", "12:15");
+    await press(900);
+    await waitFor(async () => (await shown())[0] === "Write 11:00–12:15", "time, empty pressed");
+    await press(690);
+    await app.type("input[name=blockTitle]", "Draft");
+    await app.drag(await pointAt(app, 690), await pointAt(app, 675));
+    await waitFor(async () => (await shown())[0] === "Draft 10:45–12:00", "title, block dragged");
+    const stored = async () =>
+      (await app.invoke("plan_load", { date: null, revision: null })).blocks.map((b) => b.title);
+    await waitFor(async () => (await stored()).join() === "Draft,Email", "saved");
+  } finally {
+    await app.quit();
+  }
+});
+
 test("plan a day, re-plan from now, start a session from a deep block", async () => {
   const dataDir = freshDataDir();
   let app = await launch({ dataDir, env: startingAt(at(0, 10)) });

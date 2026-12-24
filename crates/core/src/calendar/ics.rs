@@ -209,6 +209,9 @@ fn z_offset(z: chrono_tz::Tz, n: NaiveDateTime) -> Duration {
     Duration::seconds(i64::from(probe.offset().fix().local_minus_utc()))
 }
 
+/// The longest event believed: a year.
+const MAX_LENGTH: Duration = Duration::days(366);
+
 /// "PT1H30M", "P1D", "P1W", "-PT15M".
 fn duration(raw: &str) -> Option<Duration> {
     let raw = raw.trim();
@@ -227,7 +230,7 @@ fn duration(raw: &str) -> Option<Duration> {
             unit => {
                 let n: i64 = number.parse().ok()?;
                 number.clear();
-                total += n * match (unit, in_time) {
+                let seconds = match (unit, in_time) {
                     ('W', false) => 7 * 86_400,
                     ('D', false) => 86_400,
                     ('H', true) => 3600,
@@ -235,10 +238,14 @@ fn duration(raw: &str) -> Option<Duration> {
                     ('S', true) => 1,
                     _ => return None,
                 };
+                total = total.checked_add(n.checked_mul(seconds)?)?;
             }
         }
     }
-    number.is_empty().then(|| Duration::seconds(sign * total))
+    if !number.is_empty() {
+        return None;
+    }
+    Duration::try_seconds(sign * total)
 }
 
 /// When a series stops (inclusive, RFC 5545): a date, an instant, or a floating wall time.
@@ -448,7 +455,8 @@ pub fn parse<Tz: TimeZone>(
         };
         let event = Event {
             start,
-            length,
+            // Longer is a mistake in the file, and adding it to a date could overflow.
+            length: length.filter(|l| *l <= MAX_LENGTH),
             title: title(c),
             cancelled: text(c, "STATUS").eq_ignore_ascii_case("CANCELLED"),
         };

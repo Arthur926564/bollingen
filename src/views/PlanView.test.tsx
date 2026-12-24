@@ -55,6 +55,129 @@ const onScreen = () =>
   [...document.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block")).sort();
 const inStore = () => stored.map((b) => b.id).sort();
 
+describe("Plan mouse", () => {
+  /** Press on a block, then drag down by `minutes` (the timeline draws 1.2 px a minute). */
+  const drag = async (id: string, minutes: number) => {
+    const el = document.querySelector(`[data-block=${id}]`) as HTMLElement;
+    el.setPointerCapture = () => {};
+    HTMLElement.prototype.setPointerCapture ??= () => {};
+    fireEvent.pointerDown(el, { button: 0, clientY: 400 });
+    await settle();
+    fireEvent.pointerMove(el, { clientY: 400 + minutes * 1.2 });
+    fireEvent.pointerUp(el);
+    await settle();
+  };
+  const typeTitle = (text: string) => {
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    field.focus();
+    fireEvent.change(field, { target: { value: text } });
+  };
+
+  it("keeps a title still being typed when you press another block", async () => {
+    await open();
+    await press("j");
+    typeTitle("Write chapter 3");
+    await drag("b", 0);
+    expect(stored[0]?.title).toBe("Write chapter 3");
+    expect(screen.getByTestId("selected-block").textContent).toBe("Email, Deep, 11:30 to 12:00");
+  });
+
+  it("keeps it when you drag that same block", async () => {
+    await open();
+    await press("j");
+    typeTitle("Write chapter 3");
+    await drag("a", 30);
+    expect(stored[0]).toMatchObject({ title: "Write chapter 3", startMin: 570, endMin: 690 });
+  });
+});
+
+describe("Plan after a refused save", () => {
+  it("doesn't start or re-plan from something else than you typed, until asked again", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toContain("wasn't saved (disk full)");
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([["a"]]);
+    expect(screen.queryByText(/wasn't saved/)).toBeNull();
+  });
+
+  it("shows a save refused while a session was starting", async () => {
+    await open();
+    await press("j");
+    let started = () => {};
+    reply("startBlock", () => new Promise((done) => (started = () => done(null as never))));
+    await press("s");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    started();
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain("disk full");
+  });
+
+  it("keeps the title you are typing when a new block gets its id", async () => {
+    await open();
+    saves = [];
+    await press("n");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Half a ti" } });
+    saves.forEach((done) => done());
+    await settle();
+    expect(onScreen()).toEqual(inStore());
+    expect(document.querySelector<HTMLInputElement>("input[name=blockTitle]")?.value).toBe(
+      "Half a ti",
+    );
+  });
+
+  it("keeps the title you typed when its save is refused", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Long new title" } });
+    fireEvent.blur(field);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain("disk full");
+    expect(field.value).toBe("Long new title");
+  });
+
+  it("waits for a save still on its way", async () => {
+    await open();
+    await press("j");
+    saves = [];
+    await press("ArrowDown", { shiftKey: true });
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([]);
+    saves.forEach((done) => done());
+    await settle();
+    expect(callsTo("startBlock")).toEqual([["a"]]);
+  });
+});
+
+it("shows each half's own title when a block was re-planned in two", async () => {
+  stored = [
+    block("a", "Write", 540, 600, { key: "k" }),
+    block("b", "Write 2", 600, 660, { key: "k" }),
+  ];
+  await open();
+  await press("j");
+  await press("j");
+  const title = () => document.querySelector<HTMLInputElement>("input[name=blockTitle]")?.value;
+  expect(title()).toBe("Write 2");
+  await press("k");
+  expect(title()).toBe("Write");
+  // The same title in both, and a new one still being typed in the first.
+  stored = stored.map((b) => ({ ...b, title: "Write" }));
+  await changed("plan");
+  const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "Write 3" } });
+  await press("j");
+  expect(title()).toBe("Write");
+});
+
 describe("Plan keys", () => {
   it("chooses, moves, resizes and re-kinds a block, and starts it", async () => {
     await open();

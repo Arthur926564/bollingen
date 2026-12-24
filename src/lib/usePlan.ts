@@ -34,6 +34,8 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   const restoring = useRef<{ date: string; id: string }[]>([]);
   const saving = useRef(false);
   const flushing = useRef<Promise<void>>(undefined);
+  /** Why the last save failed, until you edit again or have been told by `saved`. */
+  const unsaved = useRef<string>(undefined);
 
   // The newest load: an answer about a day you have left since never replaces this one's.
   const newest = useRef(0);
@@ -53,6 +55,7 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   const reloadShown = useRef(reload);
   useEffect(() => {
     reloadShown.current = reload;
+    unsaved.current = undefined;
     reload();
   }, [reload]);
   useChanged(["plan", "sessions", "settings"], reload);
@@ -74,7 +77,8 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     } catch (e: unknown) {
       pending.current = undefined;
       restoring.current = [];
-      setError(errorMessage(e));
+      unsaved.current = errorMessage(e);
+      setError(unsaved.current);
     } finally {
       saving.current = false;
     }
@@ -86,6 +90,7 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
       if (!plan) return;
       setDrafts(next);
       setError(undefined);
+      unsaved.current = undefined;
       pending.current = { date: plan.date, blocks: next };
       flushing.current = flush();
     },
@@ -101,6 +106,7 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
       if (!plan || !block.id) return commit(next);
       setDrafts(next);
       setError(undefined);
+      unsaved.current = undefined;
       // The row comes back as it was last saved. This save after it adds the edits a delete
       // overtook in the queue, and replaces a waiting save that would delete it again.
       pending.current = { date: plan.date, blocks: next };
@@ -110,9 +116,16 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
     [plan, drafts, commit, flush],
   );
 
-  /** Resolves once every edit made so far has reached the backend. */
+  /** Resolves once every edit made so far has reached the backend. Rejects, once, if the last
+   * was refused: what follows would work from something else than you just typed. */
   const saved = useCallback(async () => {
     await flushing.current;
+    const why = unsaved.current?.replace(/\.$/, "");
+    unsaved.current = undefined;
+    if (why)
+      throw new Error(
+        `Your last change wasn't saved (${why}), so nothing was done. Try again to go on without it.`,
+      );
   }, []);
 
   return { plan, drafts, error, setError, commit, restore, saved };

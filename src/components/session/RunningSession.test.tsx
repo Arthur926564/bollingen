@@ -1,20 +1,21 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepFocusOffClickedButtons } from "../../lib/nav";
-import { openSession } from "../../test/fixtures";
+import { openSession, session } from "../../test/fixtures";
 import { RunningSession, type SessionControls } from "./RunningSession";
 
-function setup() {
+function setup(over: Partial<SessionControls> = {}, open = openSession()) {
   const controls: SessionControls = {
     toggle: vi.fn(() => Promise.resolve()),
     end: vi.fn(() => Promise.resolve()),
     distraction: vi.fn(() => Promise.resolve()),
     mini: vi.fn(() => Promise.resolve()),
     pauseNote: vi.fn(() => Promise.resolve()),
+    ...over,
   };
   render(
     <RunningSession
-      open={openSession()}
+      open={open}
       controls={controls}
       endRequested={false}
       onEndRequestSeen={() => {}}
@@ -72,5 +73,22 @@ describe("RunningSession keys", () => {
     fireEvent.keyDown(document.body, { key: "e" });
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(controls.end).toHaveBeenCalledWith(false);
+  });
+
+  it("sends a pause note again when it was refused", async () => {
+    const pauseNote = vi
+      .fn<SessionControls["pauseNote"]>()
+      .mockRejectedValueOnce({ kind: "io", message: "disk full" })
+      .mockResolvedValue(null);
+    const paused = openSession({ pausedAt: 1, session: session({ status: "paused" }) });
+    setup({ pauseNote }, paused);
+    const note = document.querySelector("input[name=pauseNote]") as HTMLInputElement;
+    fireEvent.change(note, { target: { value: "Lemma 4" } });
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(pauseNote).toHaveBeenCalledTimes(1);
+    await act(async () => fireEvent.blur(note));
+    expect(pauseNote.mock.calls).toEqual([["Lemma 4"], ["Lemma 4"]]);
+    await act(async () => fireEvent.blur(note));
+    expect(pauseNote).toHaveBeenCalledTimes(2);
   });
 });
