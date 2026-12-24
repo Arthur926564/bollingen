@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 # The IPC contract (build.rs): already built for Tauri's own macros.
 quote = "1"
-syn = { version = "2", features = ["full"] }
+syn = { version = "3", features = ["full"] }
 
 [dependencies]
 chrono = "0.4.45"
@@ -31,7 +31,7 @@ ts-rs = "12.0.1"
 # The blocking helper, SIGTERM and the StatusNotifier check exist on Linux only (D32).
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2.191"
-zbus = "5"
+zbus = "6"
 
 
 [dev-dependencies]
