@@ -6,7 +6,7 @@ import { ConfirmPanel } from "./ConfirmPanel";
 import { StatusNote, type Status } from "./Status";
 
 /** Export everything, or replace everything from an export. */
-export function DataSection() {
+export function DataSection({ store = false }: { store?: boolean }) {
   const [status, setStatus] = useState<Status>();
   const [pending, setPending] = useState<{ name: string; content: string }>();
   const run = (p: Promise<string>) =>
@@ -71,7 +71,9 @@ export function DataSection() {
             run(
               api.importJson(content).then((r) => {
                 clearDrafts();
-                return [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(" ");
+                // The Store's copy keeps it where File Explorer doesn't show it under this path.
+                const backup = store ? [] : [`Backup: ${r.backup}`];
+                return [`Imported ${r.rows} records.`, ...backup, ...r.notes].join(" ");
               }),
             );
           }}

@@ -1079,7 +1079,9 @@ installer isn't good enough, not even as a preview.
   (0.2.0 is 1.2.0.0).
 - **The Store's copy knows it is one** from the folder it runs in. It has no "Check for new versions", since the Store
   brings them, and it sends notifications under the id Windows gave it.
-- **Not done:** the account, the name reserved in it, the Store page, and a person trying it. The package uses a stand-in
+- **Not done:** the account, the name reserved in it, the Store page, and a person trying it. Some Windows 10 computers
+  lack WebView2, which the installer fetches and the Store package can't: the app must say so and link to it before it is
+  submitted. The package uses a stand-in
   name and publisher until the account gives the real ones.
 
 ## Open questions for me

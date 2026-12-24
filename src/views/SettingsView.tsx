@@ -51,7 +51,7 @@ export function SettingsView({
         <TimetableSection />
       </div>
       <div className="border-rule mt-12 border-t pt-8">
-        <DataSection />
+        <DataSection store={info.data?.store} />
       </div>
       {info.data && (
         <p className="text-muted mt-10 text-sm">
