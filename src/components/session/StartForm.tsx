@@ -4,7 +4,7 @@ import type { NewSession } from "../../bindings/NewSession";
 import { useDraft } from "../../lib/drafts";
 import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
-import { isSubmitKey } from "../../lib/shortcuts";
+import { useSubmitKey } from "../../lib/shortcuts";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
@@ -37,24 +37,20 @@ export function StartForm({
   // field was cleared, and the preset already chosen).
   const [presetClicks, setPresetClicks] = useState(0);
   const intention = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useSubmitKey(() => form.current?.requestSubmit());
   const set = (patch: Partial<NewSession>) => typed.set((d) => ({ ...d, ...patch }));
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
 
   return (
     <form
+      ref={form}
       aria-label="Start a deep session"
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         void run(onStart(draft).then(() => typed.saved(typed.value)));
-      }}
-      onKeyDown={(e) => {
-        if (isSubmitKey(e)) {
-          e.preventDefault();
-          // Through the form, so its fields are checked first (a minutes field over 720).
-          e.currentTarget.requestSubmit();
-        }
       }}
     >
       {context.length > 0 && (

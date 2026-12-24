@@ -88,6 +88,17 @@ before 1.0, a minor version may change things in ways you notice.
 - Imported shortcuts work at once instead of after a restart. The internet schedule keeps your
   unsaved edits when you switch screens.
 - Screen readers hear which block you are on in the planner.
+- **The planner keeps up with the clock.** The red line moves, and a page left open overnight shows
+  the new day. It waits while you are typing.
+- **`Ctrl Enter` works wherever you are** on Shutdown and in the weekly review, and saves the session
+  log too.
+- Shutdown tells you when sessions still wait for their log, since their minutes don't count yet.
+- A reminder set after midnight comes that night, not the next morning.
+- Timetables: a cancelled or moved lecture is respected when its file leaves out the time zone; a
+  moved one used to show twice.
+- The weekly review plans blocks of any 5-minute length, such as 25 or 50, and a refused number says
+  why.
+- Questions such as "Replace all your data?" can be answered from the keyboard, and `Esc` cancels.
 - **You can check a download.** Each file of a release comes with a signed statement of the
   commit it was built from; the release notes say how to verify it.
 

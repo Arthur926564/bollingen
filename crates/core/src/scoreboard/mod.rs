@@ -235,49 +235,57 @@ pub fn set_target<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<WeekTarget> {
+    db.transaction(|conn| put_target(conn, minutes, week_of, now, tz))
+}
+
+/// `set_target` within a transaction that writes more (a completed review).
+pub(crate) fn put_target<Tz: TimeZone>(
+    conn: &Connection,
+    minutes: i64,
+    week_of: Option<NaiveDate>,
+    now: i64,
+    tz: &Tz,
+) -> Result<WeekTarget> {
     if !(30..=100 * 60).contains(&minutes) {
         return Err(Error::invalid(
             "Set a weekly target between 0.5 and 100 hours.",
         ));
     }
-    db.transaction(|conn| {
-        let ctx = context(conn, now, tz)?;
-        let start = week_start(week_of.unwrap_or(ctx.today), ctx.first_day);
-        // Pin the past: if earlier weeks were relying on the default, record it explicitly
-        // so a first-ever target set today cannot reach back.
-        if targets(conn)?.is_empty() {
-            if let Some(first) = daily_minutes(conn)?.keys().next() {
-                let first = week_start(*first, ctx.first_day);
-                if first < start {
-                    repo::insert(
-                        conn,
-                        &WeekTarget {
-                            meta: Meta::new(now),
-                            week_start: first.to_string(),
-                            target_minutes: score::DEFAULT_TARGET_MINUTES,
-                        },
-                    )?;
-                }
+    let ctx = context(conn, now, tz)?;
+    let start = week_start(week_of.unwrap_or(ctx.today), ctx.first_day);
+    // Pin the past: if earlier weeks were relying on the default, record it explicitly
+    // so a first-ever target set today cannot reach back.
+    if targets(conn)?.is_empty() {
+        if let Some(first) = daily_minutes(conn)?.keys().next() {
+            let first = week_start(*first, ctx.first_day);
+            if first < start {
+                repo::insert(
+                    conn,
+                    &WeekTarget {
+                        meta: Meta::new(now),
+                        week_start: first.to_string(),
+                        target_minutes: score::DEFAULT_TARGET_MINUTES,
+                    },
+                )?;
             }
         }
-        let key = start.to_string();
-        let row = if let Some(mut row) =
-            repo::find_one::<WeekTarget>(conn, "week_start = ?1", &[&key])?
-        {
-            row.target_minutes = minutes;
-            repo::update(conn, &mut row, now)?;
-            row
-        } else {
-            let row = WeekTarget {
-                meta: Meta::new(now),
-                week_start: key,
-                target_minutes: minutes,
-            };
-            repo::insert(conn, &row)?;
-            row
+    }
+    let key = start.to_string();
+    let row = if let Some(mut row) = repo::find_one::<WeekTarget>(conn, "week_start = ?1", &[&key])?
+    {
+        row.target_minutes = minutes;
+        repo::update(conn, &mut row, now)?;
+        row
+    } else {
+        let row = WeekTarget {
+            meta: Meta::new(now),
+            week_start: key,
+            target_minutes: minutes,
         };
-        Ok(row)
-    })
+        repo::insert(conn, &row)?;
+        row
+    };
+    Ok(row)
 }
 
 #[cfg(test)]

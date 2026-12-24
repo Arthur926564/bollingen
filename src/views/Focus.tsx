@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { ErrorNote, Page } from "../components/Page";
 import { LogForm } from "../components/session/LogForm";
 import { RecentSessions } from "../components/session/RecentSessions";
@@ -8,6 +7,7 @@ import { api } from "../lib/api";
 import { contextLines } from "../lib/focus";
 import { planSentence } from "../lib/review";
 import { useChanged } from "../lib/useChanged";
+import { useEveryMinute } from "../lib/useEveryMinute";
 import { useQuery } from "../lib/useQuery";
 import type { SessionState } from "../lib/useSessionState";
 
@@ -25,10 +25,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   const context = useQuery(api.focusContext);
   useChanged(["sessions", "review", "plan", "settings"], context.reload);
   // Left open overnight: the day's lines (this week's plan, where you stopped) move on too.
-  useEffect(() => {
-    const id = setInterval(context.reload, 60_000);
-    return () => clearInterval(id);
-  }, [context.reload]);
+  useEveryMinute(context.reload);
 
   const { open, awaitingLog } = sessions;
   // Settings give the start form its default length: without them, say why nothing shows.

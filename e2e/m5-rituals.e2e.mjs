@@ -52,7 +52,6 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.waitForText("Thesis: methods: the sampling", "[data-testid=open-loops]");
     await app.screenshot("m5-shutdown");
 
-    await app.execute("document.querySelector('input[type=checkbox]').focus()");
     await app.press("Control", "Enter");
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
     await app.waitForText("Tomorrow starts with “Thesis: results section” at 09:00");

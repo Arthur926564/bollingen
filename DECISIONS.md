@@ -52,6 +52,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D45** CI, releases and supply chain
 - **D46** What a review of phases 1 to 6 found
 - **D47** Docs that say what is true now
+- **D48** What a second grading found
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -948,6 +949,27 @@ An agent judged the result as a whole instead of one phase's changes, and ran th
 - **`docs/README.md`** separates what is kept true from what was true when written.
 - **The data folder's old name** has a design (`docs/identifier-migration.md`): copy, never move;
   old and new versions exclude each other. Nothing is built.
+
+## D48 — What a second grading found (2026-12-24)
+
+A fresh agent graded the whole app after phase 7; another reviewed the plan for these fixes.
+
+- **Pages that show the time or "today" refresh every minute.** The planner read the clock only when
+  something changed: its red line stood still, and left open overnight it stayed on yesterday.
+- **A new day waits until you stop typing or dragging** (`useWhenFree`), five minutes at most for a
+  field or a press left untouched. An edit to a day that has ended can't be saved, by the planner's rules: the
+  page says it is lost.
+- **Ctrl Enter belongs to the page, not to a form inside it.** From a form it submits that form; it
+  never completes the shutdown while the checklist is being edited, nor a review: that stays a
+  click. Held down, it counts once.
+- **A question in the page takes the focus itself**, not its main button, and gives it back.
+- **A reminder before the day's start is late that night.** Friday 00:30 is the night after Friday,
+  as everywhere else in the app a day runs until its next start.
+- **Calendar exceptions are read the way their series writes its times**, since some exporters leave
+  the zone out. Stored keys stay the same, except for extra dates (RDATE) without a zone, which an
+  update matches by what they look like.
+- **The CI failure of the typed-title test was the test's:** it measured the page while it slid in.
+- **Left as they are:** the planner's save queue (subtle, but tested); chrono (D45).
 
 ## Open questions for me
 

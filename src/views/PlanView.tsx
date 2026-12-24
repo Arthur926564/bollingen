@@ -48,6 +48,15 @@ export function PlanView({
     if (focusTitle) titleRef.current?.focus();
   }, [focusTitle]);
 
+  // "Today" is another day since midnight: a version picked on the old one isn't this one's.
+  const [day, setDay] = useState(plan?.date);
+  if (plan && plan.date !== day) {
+    setDay(plan.date);
+    if (day && date === undefined) {
+      setRevision(undefined);
+      setSelected(undefined);
+    }
+  }
   // A new block is selected by its client key until the backend gives it an id.
   if (selected && !drafts.some((d) => blockRef(d) === selected)) {
     const saved = drafts.find((d) => d.key === selected && d.id);

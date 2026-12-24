@@ -63,13 +63,24 @@ pub fn check<Tz: TimeZone>(
     let c = planner::clock_from(s, now, tz);
     let review_day =
         crate::time::weekday_from_number(s.review_weekday).unwrap_or(chrono::Weekday::Fri);
+    // A time before the day starts is late that night (00:30 with a day from 04:00): `now_min`
+    // counts on past midnight until then.
+    let at = |hhmm: &str| {
+        settings::parse_hhmm(hhmm).map(|m| {
+            if m < s.day_start_hour * 60 {
+                m + 24 * 60
+            } else {
+                m
+            }
+        })
+    };
     let mut facts = Facts {
         today: c.today,
         now_min: c.now_min,
-        shutdown_min: settings::parse_hhmm(&s.shutdown_time),
+        shutdown_min: at(&s.shutdown_time),
         shutdown_done,
         review_weekday: s.review_weekday,
-        review_min: settings::parse_hhmm(&s.review_time),
+        review_min: at(&s.review_time),
         review_done: false,
     };
     let mut out = due(&facts, sent);
@@ -161,6 +172,36 @@ mod tests {
         };
         review::save(&mut db, input, true, now, &Utc).unwrap();
         crate::assert_none(run(&db, now, &mut Sent::default()));
+    }
+
+    #[test]
+    fn a_time_before_the_day_starts_is_late_that_night() {
+        use chrono::Utc;
+        let db = Db::open_in_memory().unwrap();
+        let mut s = settings::load(db.conn()).unwrap();
+        s.shutdown_time = "00:30".into();
+        s.review_time = "03:59".into();
+        s.review_weekday = 5;
+        // Hours after the midnight that starts Friday 2026-12-04.
+        let at = |s: &settings::Settings, h: f64, sent: &mut Sent| {
+            #[expect(clippy::cast_possible_truncation, reason = "a few hours")]
+            let now = 1_796_342_400_000 + (h * 3_600_000.0) as i64;
+            check(&db, s, false, now, &Utc, sent).unwrap()
+        };
+        let sent = &mut Sent::default();
+        crate::assert_none(at(&s, 8.0, sent));
+        crate::assert_none(at(&s, 24.0, sent));
+        assert_eq!(at(&s, 24.5, sent), [Reminder::Shutdown]);
+        crate::assert_none(at(&s, 25.0, sent));
+        assert_eq!(at(&s, 27.99, sent), [Reminder::WeeklyReview], "Friday's");
+        crate::assert_none(at(&s, 28.0, sent));
+        assert_eq!(at(&s, 48.5, sent), [Reminder::Shutdown], "the next night");
+        // From the day's start on, and with a day from midnight, it is a time of that day.
+        s.shutdown_time = "04:00".into();
+        assert_eq!(at(&s, 4.0, &mut Sent::default()), [Reminder::Shutdown]);
+        s.shutdown_time = "00:30".into();
+        s.day_start_hour = 0;
+        assert_eq!(at(&s, 0.5, &mut Sent::default()), [Reminder::Shutdown]);
     }
 
     #[test]

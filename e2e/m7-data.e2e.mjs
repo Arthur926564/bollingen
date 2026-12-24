@@ -54,11 +54,15 @@ test("export JSON and CSV, change things, import restores them exactly", async (
     await app.clickButton("Save goal");
     await app.waitForText("Something else entirely", "[data-testid=goal]");
 
-    // Import the export: confirm, then everything is as it was.
+    // Import the export: confirm, then everything is as it was. The question has the focus.
     await app.goTo("settings");
     await app.upload("input[name=importFile]", jsonPath);
     await app.waitForText("Replace all your data with");
     await app.screenshot("m7-import-confirm");
+    assert.equal(
+      await app.execute("return document.activeElement.getAttribute('role')"),
+      "alertdialog",
+    );
     await app.clickButton("Replace my data");
     await app.waitForText("Imported", "[data-testid=data-status]");
     const backup = (await app.text("[data-testid=data-status]")).split("Backup: ")[1].trim();

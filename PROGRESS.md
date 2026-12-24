@@ -5,13 +5,13 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Where things stand (2026-12-24)
 
-| Part               | State                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| Linux app          | v0.1.0 is public (as Cloister). `main` is well ahead of it, as Bollingen, not yet released  |
-| macOS and Windows  | The code builds and is checked on both (stages 1 and 2, D32, D34, D35); never yet run there |
-| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47); 8 not chosen  |
-| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39) |
-| Your installed app | `cloister 0.1.0-1`, until you switch (below)                                                |
+| Part               | State                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Linux app          | v0.1.0 is public (as Cloister). `main` is well ahead of it, as Bollingen, not yet released                              |
+| macOS and Windows  | The code builds and is checked on both (stages 1 and 2, D32, D34, D35); never yet run there                             |
+| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48); 8 not chosen |
+| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                             |
+| Your installed app | `cloister 0.1.0-1`, until you switch (below)                                                                            |
 
 ## You need to do
 

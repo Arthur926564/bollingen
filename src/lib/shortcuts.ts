@@ -48,7 +48,7 @@ export const SHORTCUTS = {
   form: {
     submit: {
       show: "Ctrl Enter",
-      label: "Start the session, complete the shutdown, or next review step",
+      label: "Start or log the session, complete the shutdown, or next review step",
       keys: [k("enter", { ctrl: true })],
     },
   },
@@ -150,9 +150,17 @@ export function shortcutFor<S extends Scope>(scope: S, e: KeyPress): ShortcutId<
   return hit?.[0] as ShortcutId<S> | undefined;
 }
 
-/** Ctrl Enter, in a form's own `onKeyDown`: it works from its fields. */
-export function isSubmitKey(e: KeyPress): boolean {
-  return shortcutFor("form", e) !== undefined;
+/** Ctrl Enter anywhere on the page, fields included. In a form it submits that form, which checks
+ * its fields first; elsewhere it runs `otherwise`. Held down, it counts once. */
+export function useSubmitKey(otherwise: () => unknown) {
+  useKeyDown((e) => {
+    if (!shortcutFor("form", e)) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    const form = e.target instanceof Element ? e.target.closest("form") : null;
+    if (form) form.requestSubmit();
+    else otherwise();
+  });
 }
 
 /** What each shortcut of a scope does; `false` when it doesn't apply now, so the key keeps

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../lib/api";
 import { clearDrafts } from "../lib/drafts";
 import { errorMessage } from "../lib/errors";
+import { ConfirmPanel } from "./ConfirmPanel";
 import { StatusNote, type Status } from "./Status";
 
 /** Export everything, or replace everything from an export. */
@@ -60,39 +61,27 @@ export function DataSection() {
         </label>
       </div>
       {pending && (
-        <div
-          className="border-rule rounded-md border p-4"
-          role="alertdialog"
-          aria-label="Confirm import"
+        <ConfirmPanel
+          key={pending.name}
+          label="Confirm import"
+          confirm="Replace my data"
+          onConfirm={() => {
+            const { content } = pending;
+            setPending(undefined);
+            run(
+              api.importJson(content).then((r) => {
+                clearDrafts();
+                return [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(" ");
+              }),
+            );
+          }}
+          onCancel={() => setPending(undefined)}
         >
           <p>
             Replace all your data with <strong>{pending.name}</strong>? Your current data is backed
             up first.
           </p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                const { content } = pending;
-                setPending(undefined);
-                run(
-                  api.importJson(content).then((r) => {
-                    clearDrafts();
-                    return [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(
-                      " ",
-                    );
-                  }),
-                );
-              }}
-            >
-              Replace my data
-            </button>
-            <button type="button" className="btn" onClick={() => setPending(undefined)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+        </ConfirmPanel>
       )}
       <StatusNote status={status} testId="data-status" className="text-sm break-all select-text" />
     </section>

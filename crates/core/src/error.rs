@@ -41,10 +41,30 @@ pub enum Error {
     Invalid(String),
     #[error("{0}")]
     Conflict(String),
-    #[error("{0} not found")]
+    /// The table that no longer has the row.
+    #[error("{} is no longer there. It may have been deleted, or replaced by an import.", noun(.0))]
     NotFound(&'static str),
     #[error("{0}")]
     Io(String),
+}
+
+/// What a row of `table` is to the user.
+fn noun(table: &str) -> &'static str {
+    match table {
+        "sessions" | "session_pauses" => "That session",
+        "distractions" => "That urge",
+        "plan_blocks" => "That block",
+        "plan_revisions" => "That plan",
+        "recurring_blocks" => "That weekly repeat",
+        "calendars" => "That timetable",
+        "calendar_events" => "That event",
+        "blocklist" => "That blocklist entry",
+        "shutdown_items" => "That step",
+        "goals" => "That goal",
+        "week_targets" => "That target",
+        "weekly_reviews" => "That review",
+        _ => "That",
+    }
 }
 
 impl Error {

@@ -71,7 +71,15 @@ describe("a failed read is shown, never a blank screen", () => {
   });
 
   it("Shutdown shows why it has nothing to show", () => {
-    render(<ShutdownView state={undefined} loadError="no such table" onOpenPlan={() => {}} />);
+    render(
+      <ShutdownView
+        state={undefined}
+        loadError="no such table"
+        unlogged={0}
+        onOpenLog={() => {}}
+        onOpenPlan={() => {}}
+      />,
+    );
     expect(screen.getByRole("alert").textContent).toBe("no such table");
   });
 });

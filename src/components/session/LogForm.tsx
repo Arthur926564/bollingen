@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LinkButton } from "../LinkButton";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
 import { useDraft } from "../../lib/drafts";
+import { keyLabel } from "../../lib/platform";
 import { formatMinutes } from "../../lib/session";
+import { useSubmitKey } from "../../lib/shortcuts";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { NumberField } from "../NumberField";
@@ -32,10 +34,13 @@ export function LogForm({
   const [opened, setOpened] = useState(false);
   const askNextStep = opened || ended.asksNextStep || typed.value.nextStep !== undefined;
   const { error, run } = useRun();
+  const form = useRef<HTMLFormElement>(null);
+  useSubmitKey(() => form.current?.requestSubmit());
   const set = (patch: Partial<SessionLog>) => typed.set((e) => ({ ...e, ...patch }));
 
   return (
     <form
+      ref={form}
       aria-label="Log the session"
       className="grid gap-5"
       onSubmit={(e) => {
@@ -126,7 +131,7 @@ export function LogForm({
       <ErrorNote message={error} />
       <div>
         <button type="submit" className="btn btn-primary">
-          Save log
+          Save log <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
         </button>
       </div>
     </form>

@@ -24,6 +24,19 @@ const DRIVER =
   process.env.TAURI_DRIVER ?? (existsSync(DEVROOT_DRIVER) ? DEVROOT_DRIVER : "tauri-driver");
 const SHOTS = process.env.SHOTS_DIR ?? join(root, "artifacts/screenshots");
 const AXE = () => readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
+/** In the page: waits until nothing moves, by finishing what does. An animation can start a moment
+ * after its cause, so it looks again until none has for a while. (Timers, not animation frames: a
+ * hidden window draws none.) */
+const SETTLED = `const settled = async () => {
+  for (let quiet = 0, tries = 0; quiet < 3; tries++) {
+    if (tries > 40) throw new Error("the page never stops moving");
+    await new Promise((r) => setTimeout(r, 30));
+    document.body.getBoundingClientRect(); // Applies pending styles, which starts them.
+    const moving = document.getAnimations();
+    quiet = moving.length ? 0 : quiet + 1;
+    for (const a of moving) a.finish();
+  }
+};`;
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 // WebDriver encodes named keys as private-use codepoints.
 const KEYS = {
@@ -145,7 +158,8 @@ export async function waitFor(probe, what = "condition", timeout = 10_000) {
   }
 }
 
-/** tauri-driver, answering. Another process can take a port between finding and using it. */
+/** tauri-driver, answering. Another process can take a port between finding and using it: then
+ * tauri-driver exits, or, if the native driver's port was taken, runs on and never answers. */
 async function startDriver(env) {
   for (let attempt = 1; ; attempt++) {
     const [port, nativePort] = [await freePort(), await freePort()];
@@ -160,15 +174,17 @@ async function startDriver(env) {
       fetch(`http://127.0.0.1:${port}/status`, { signal: AbortSignal.timeout(2_000) }).then(
         (r) => r.ok,
       );
-    try {
-      await waitFor(() => failed || driver.exitCode !== null || answers(), "tauri-driver");
-      if (failed) throw new Error(`cannot run ${DRIVER}: ${failed.message}`);
-      if (driver.exitCode === null) return { driver, port };
-      if (attempt === 3) throw new Error(`tauri-driver exited with ${driver.exitCode}`);
-    } catch (error) {
-      driver.kill();
-      throw error;
-    }
+    const problem = await waitFor(
+      () => failed || driver.exitCode !== null || answers(),
+      "tauri-driver",
+    ).then(
+      () => driver.exitCode !== null && new Error(`tauri-driver exited with ${driver.exitCode}`),
+      (error) => error,
+    );
+    if (failed) throw new Error(`cannot run ${DRIVER}: ${failed.message}`);
+    if (!problem) return { driver, port };
+    driver.kill();
+    if (attempt === 3) throw problem;
   }
 }
 
@@ -239,19 +255,8 @@ export async function launch({
       if (!(await execute("return Boolean(window.axe)"))) await execute(AXE());
       const found = await call("POST", `${s}/execute/async`, {
         script: `const done = arguments[arguments.length - 1];
-          // Judge the colours it settles on, not a fade on its way there. A fade can start a
-          // moment after its cause, so look again until none has for a while. (Timers, not
-          // animation frames: a hidden window draws none.)
-          const settled = async () => {
-            for (let quiet = 0, tries = 0; quiet < 3; tries++) {
-              if (tries > 40) throw new Error("the page never stops moving");
-              await new Promise((r) => setTimeout(r, 30));
-              document.body.getBoundingClientRect(); // Applies pending styles, which starts them.
-              const fades = document.getAnimations();
-              quiet = fades.length ? 0 : quiet + 1;
-              for (const a of fades) a.finish();
-            }
-          };
+          // Judge the colours it settles on, not a fade on its way there.
+          ${SETTLED}
           settled().then(() =>
             axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).then(
             (r) => done({ ran: r.passes.length, violations: r.violations }),
@@ -399,6 +404,13 @@ export async function launch({
           ),
         `view ${view}`,
       );
+      // A new page slides in: a point measured on its way is off by a few minutes of a plan.
+      const failed = await call("POST", `${s}/execute/async`, {
+        script: `const done = arguments[arguments.length - 1]; ${SETTLED}
+          settled().then(() => done(null), (e) => done(String(e)));`,
+        args: [],
+      });
+      if (failed) throw new Error(failed);
     },
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });
