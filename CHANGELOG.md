@@ -11,7 +11,8 @@ before 1.0, a minor version may change things in ways you notice.
   behind. The command is now `bollingen`, the helper `bollingen-blockd`, and the mini
   window's title "Bollingen mini": update your shortcuts and window rules. If you turned on
   the site-blocking helper, turn on `bollingen-blockd` once more (the Blocking page offers
-  it). The new packages replace the `cloister` package.
+  it). The new packages replace the `cloister` package. **Quit Cloister from its tray icon before you
+  install:** while it runs, starting Bollingen only brings Cloister back.
 
 ### Planning
 
@@ -91,8 +92,7 @@ before 1.0, a minor version may change things in ways you notice.
 - **The keyboard help lists every shortcut**, Enter and Delete included, and the keys behind it
   wait until you close it: Space no longer pauses the session under it.
 - **Keys go where you expect.** Space pauses even after you click "Urge resisted"; Enter on a
-  button you reached with Tab presses that button. "Keep going" followed by E and Enter now
-  ends the session.
+  button you reached with Tab presses that button.
 - **`Ctrl Enter` works wherever you are** on Shutdown and in the weekly review, and saves the session
   log too.
 - Questions such as "Replace all your data?" can be answered from the keyboard, and `Esc` cancels.
@@ -107,8 +107,7 @@ before 1.0, a minor version may change things in ways you notice.
   refused with the row named, and your data stays as it was. A blocked app that is now
   protected (say `java`) comes in switched off, and the import tells you.
 - Importing a damaged export can no longer leave Plan, Shutdown and Review unable to open: it is
-  refused, and the message says where. A calendar file with an absurd duration no longer hangs
-  the import.
+  refused, and the message says where.
 - A file crafted to crash the app on import no longer can.
 - Your data folder, backups and exports are readable by you only. Only the newest 5 backups
   of each kind are kept.
@@ -132,7 +131,6 @@ before 1.0, a minor version may change things in ways you notice.
 - **Number fields** no longer jump to 0 when you clear them, and say what's wrong with a
   value when you leave them. A start or end time the planner can't use says why.
 - Your settings keep the values you started with when a later version changes a default.
-  Saving a setting the app had set aside now replaces it.
 - A tick made while the previous one was being saved could, rarely, jump back unsaved.
 - `bollingen --toggle`, `--mini` and the like no longer crash on their way out, which happened
   about once in 1,300 times (the action itself always worked).
@@ -145,8 +143,6 @@ before 1.0, a minor version may change things in ways you notice.
 - Imported shortcuts work at once instead of after a restart. The internet schedule keeps your
   unsaved edits when you switch screens.
 - A reminder set after midnight comes that night, not the next morning.
-- Timetables: a cancelled or moved lecture is respected when its file leaves out the time zone; a
-  moved one used to show twice.
 
 ## 0.1.0
 
