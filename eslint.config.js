@@ -51,5 +51,6 @@ export default tseslint.config(
       ],
     },
   },
+  { files: ["site/**"], languageOptions: { globals: globals.browser } },
   { files: ["e2e/**", "scripts/**", "*.config.*"], languageOptions: { globals: globals.node } },
 );

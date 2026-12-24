@@ -1,0 +1,565 @@
+/* The app's own deep water and paper (src/index.css): daylight above, a session below. */
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-300-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plex Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Plex Serif";
+  font-weight: 300;
+  font-display: swap;
+  src: url("fonts/ibm-plex-serif-latin-300-normal.woff2") format("woff2");
+}
+:root {
+  --paper: #edf1f2;
+  --ink: #14262f;
+  --slate: #4c626d;
+  --water: #0b2433;
+  --shallow: #1c5273;
+  --foam: #e6f1f6;
+  --mist: #a3c1cf;
+  --sea: #8cc4de;
+  --coral: #e8705a;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--paper);
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    17px/1.55 "Plex Sans",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+section,
+footer {
+  padding: clamp(48px, 8vw, 104px) max(5vw, 18px);
+}
+section > *,
+footer > * {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 26px;
+  padding-block: 14px;
+}
+nav a {
+  padding-block: 10px;
+  color: var(--slate);
+  text-decoration: none;
+}
+nav a:hover {
+  color: var(--ink);
+}
+nav .name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  color: var(--ink);
+  font-weight: 500;
+}
+h1,
+h2 {
+  margin: 0 0 14px;
+  font:
+    300 clamp(30px, 4.6vw, 46px)/1.12 "Plex Serif",
+    Georgia,
+    serif;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(33px, 5.6vw, 58px);
+}
+h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.words p,
+footer p {
+  max-width: 64ch;
+  margin: 0 0 1em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid var(--shallow);
+  outline-offset: 3px;
+}
+.note {
+  color: var(--slate);
+  font-size: 15px;
+}
+
+/* The opening film (film.js). 1cqw is a hundredth of the day. */
+.opening {
+  padding-block: 0 clamp(48px, 7vw, 84px);
+}
+.opening .words {
+  padding-top: clamp(20px, 5vh, 56px);
+}
+.opening .words p {
+  font-size: 19px;
+}
+.film {
+  margin-top: 34px;
+}
+.track {
+  position: relative;
+  height: 288px;
+  container-type: inline-size;
+}
+/* The day itself; what no longer fits lies below it. */
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 62px 0 auto;
+  height: 96px;
+  border-radius: 9px;
+  background: #dbe5e9;
+}
+.piece,
+.stop {
+  position: absolute;
+  left: 0;
+  transform: translate(calc(var(--x) * 1cqw), var(--y, 0px)) rotate(var(--turn, 0deg));
+  transition:
+    transform 0.65s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.4s;
+  will-change: transform;
+}
+.piece {
+  top: 68px;
+  display: grid;
+  place-items: center;
+  width: calc(18.75cqw - 4px);
+  height: 84px;
+  margin-left: 2px;
+  border-radius: 7px;
+  background: var(--shallow);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+}
+.piece.out {
+  background: #9fb4be;
+  color: var(--ink);
+  transition-timing-function: cubic-bezier(0.45, 0, 0.7, 1), ease;
+}
+.stop {
+  top: 62px;
+  width: 3.125cqw;
+  height: 96px;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0.5px;
+  border-radius: 4px;
+  background: var(--coral);
+}
+.stop span {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: 20cqw;
+  transform: translateX(-50%);
+  color: #a63a26;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.stop.quiet span {
+  opacity: 0;
+}
+.away {
+  opacity: 0;
+}
+.instant,
+.instant * {
+  transition: none !important;
+}
+.hours {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -124px;
+  padding-bottom: 102px;
+  color: var(--slate);
+  font-size: 14px;
+}
+.caption {
+  display: grid;
+  align-items: center;
+  min-height: 3em;
+  margin-block: 14px 18px;
+  font:
+    300 clamp(21px, 2.6vw, 27px)/1.3 "Plex Serif",
+    Georgia,
+    serif;
+  text-wrap: balance;
+  transition: opacity 0.25s;
+}
+.caption.changing {
+  opacity: 0;
+}
+button[aria-pressed="true"] {
+  border-color: var(--shallow);
+  background: var(--shallow);
+  color: #fff;
+}
+.plain {
+  border-color: transparent;
+  color: var(--slate);
+}
+
+/* A day as a dive (sea.js) */
+.sea {
+  position: relative;
+  height: clamp(300px, 52vh, 480px);
+}
+.sea svg {
+  /* The water, over the feet of the meetings. */
+  z-index: 1;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.body {
+  fill: var(--water);
+  stroke: var(--shallow);
+  stroke-width: 3;
+}
+.under {
+  fill: var(--shallow);
+  opacity: 0.42;
+}
+.line {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.session {
+  fill: none;
+  stroke: var(--sea);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.pass {
+  fill: var(--foam);
+}
+.guide {
+  stroke: var(--foam);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 8;
+  stroke-linecap: round;
+}
+.pull {
+  stroke: var(--coral);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+.sea text {
+  fill: var(--mist);
+  font-size: 14px;
+}
+.sea .guide-says {
+  paint-order: stroke;
+  stroke: var(--water);
+  stroke-width: 6;
+  fill: var(--foam);
+  font-size: 15px;
+}
+.sea .depth {
+  text-anchor: end;
+}
+.sea .fits {
+  fill: var(--sea);
+  font-weight: 500;
+}
+.sea .short {
+  fill: #ffa793;
+  font-weight: 500;
+}
+.meeting {
+  position: absolute;
+  top: 2px;
+  padding-bottom: 9px;
+  display: grid;
+  place-items: center;
+  height: 53px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  background: var(--coral);
+  color: #2a0f09;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: center;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: left 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.meeting.held {
+  cursor: grabbing;
+}
+
+/* The day you can change */
+.yours {
+  padding-bottom: 0;
+  overflow: clip;
+}
+.yours .sea {
+  margin-top: 26px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.yours .note {
+  /* Over the water, which goes on below the drawing. */
+  z-index: 1;
+  margin-bottom: 0;
+  position: relative;
+  padding-block: 30px 0;
+  color: var(--mist);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 100px;
+}
+.result b {
+  flex: none;
+  min-width: 1.1ch;
+  color: var(--shallow);
+  font:
+    300 84px/1 "Plex Serif",
+    Georgia,
+    serif;
+}
+.result p {
+  max-width: 52ch;
+  margin: 0;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 22px 10px;
+}
+.controls label {
+  display: grid;
+  flex: 1 1 260px;
+  max-width: 380px;
+  margin-left: 12px;
+}
+.controls output {
+  font-weight: 500;
+}
+input[type="range"] {
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  accent-color: var(--shallow);
+  cursor: pointer;
+}
+button,
+.button {
+  display: inline-block;
+  min-height: 44px;
+  padding: 9px 17px;
+  border: 1px solid #a9bcc4;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font:
+    500 16px/1.5 "Plex Sans",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover {
+  background: #dfe7ea;
+}
+.main {
+  border-color: var(--shallow);
+  background: var(--shallow);
+  color: #fff;
+}
+.main:hover {
+  background: var(--water);
+}
+
+/* The app, at the bottom of that water */
+.water {
+  background: var(--water);
+  color: var(--foam);
+}
+.water :focus-visible {
+  outline-color: var(--sea);
+}
+.shots {
+  display: grid;
+  gap: clamp(44px, 7vw, 92px);
+  margin-top: 48px;
+}
+figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 56px);
+  margin: 0;
+}
+figure:nth-child(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+}
+figure:nth-child(even) img {
+  order: 2;
+}
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #2b5166;
+}
+figcaption h3 {
+  font:
+    300 27px/1.2 "Plex Serif",
+    Georgia,
+    serif;
+}
+figcaption p {
+  margin: 0;
+  color: var(--mist);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px 44px;
+  margin-top: 30px;
+}
+.facts p {
+  margin: 0;
+  color: var(--slate);
+}
+.install {
+  padding-top: 0;
+}
+.packages {
+  display: grid;
+  gap: 12px;
+  margin: 24px auto;
+  padding: 0;
+  list-style: none;
+}
+.packages li {
+  display: grid;
+  grid-template-columns: 15em minmax(0, 1fr);
+  gap: 2px 24px;
+  padding-top: 12px;
+  border-top: 1px solid #c9d4d8;
+}
+.packages b {
+  font-weight: 500;
+}
+footer {
+  padding-block: 32px 52px;
+  background: var(--water);
+  color: var(--mist);
+  font-size: 15px;
+}
+@media (max-width: 720px) {
+  .opening .controls {
+    gap: 8px;
+  }
+  .opening button {
+    padding-inline: 13px;
+  }
+  .caption {
+    min-height: 4em;
+  }
+  .piece {
+    font-size: 13px;
+  }
+  .stop span {
+    max-width: 19cqw;
+    font-size: 13px;
+  }
+  nav {
+    column-gap: 16px;
+    font-size: 16px;
+  }
+  figure,
+  figure:nth-child(even),
+  .facts,
+  .packages li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  figure:nth-child(even) img {
+    order: 0;
+  }
+  .controls label {
+    margin-left: 0;
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .yours .sea {
+    margin-top: 66px;
+  }
+  .meeting {
+    top: -36px;
+    height: 91px;
+    font-size: 13px;
+    writing-mode: vertical-rl;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .stop,
+  .stop span,
+  .caption,
+  .meeting {
+    transition: none;
+  }
+}

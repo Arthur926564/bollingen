@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bollingen: a notebook for deep work</title>
+    <meta
+      name="description"
+      content="A free Linux app to plan your day in blocks, work without interruptions, and write down how it went. No account, nothing leaves your computer."
+    />
+    <meta property="og:title" content="Bollingen: a notebook for deep work" />
+    <meta
+      property="og:description"
+      content="Four short interruptions can cost you one piece of work, or all five. Bollingen is a free planner for Linux that helps you keep long stretches free."
+    />
+    <meta name="theme-color" content="#0b2433" />
+    <!-- Only this site's own files load: no fonts, scripts or counters from elsewhere. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="page.js"></script>
+  </head>
+  <body>
+    <main id="top">
+      <section class="opening">
+        <header>
+          <nav aria-label="Page">
+            <a class="name" href="#top"
+              ><img src="icon.svg" width="28" height="28" alt="" />Bollingen</a
+            >
+            <a href="#app">The app</a>
+            <a href="#install">Install</a>
+            <a href="https://github.com/Arthur926564/bollingen">Source</a>
+          </nav>
+        </header>
+        <div class="words">
+          <h1>Make room for the work that needs time</h1>
+          <p>
+            Bollingen is a free planner for Linux. It helps you keep long stretches of your day
+            free, and work in them without interruption.
+          </p>
+        </div>
+        <div
+          class="film"
+          id="film"
+          data-needs-script
+          hidden
+          role="img"
+          aria-label="A working day. Five pieces of work of an hour and a half fit in it. Four interruptions of 15 minutes, spread over the day, leave no room for any of them. The same four, one after the other, leave room for four."
+        >
+          <div class="track" id="track"></div>
+          <div class="hours">
+            <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span
+            ><span>17:00</span>
+          </div>
+        </div>
+        <p class="caption" id="caption">
+          Four interruptions of 15 minutes can cost you one piece of work, or all five. It depends
+          on when they come.
+        </p>
+        <div class="controls" data-needs-script hidden>
+          <button type="button" id="apart" aria-pressed="false">Spread out</button>
+          <button type="button" id="together" aria-pressed="false">Together</button>
+          <button type="button" class="plain" id="replay">Play again</button>
+        </div>
+      </section>
+
+      <section class="yours" id="yours" data-needs-script hidden>
+        <div class="words">
+          <h2>So move the meetings, not the work</h2>
+          <p>
+            You can't choose every interruption, but you can often choose when to meet. Drag the
+            meetings of this sample day, or ask for the one move that helps most. The line sinks for
+            as long as you are left alone: where it goes deep enough, work fits.
+          </p>
+        </div>
+        <div class="controls">
+          <button type="button" class="main" id="best">Find the best move</button>
+          <button type="button" id="again">Start again</button>
+          <label for="need">
+            <span>Your work needs <output id="need-says" for="need">1 h 30 min</output></span>
+            <input type="range" id="need" min="20" max="150" step="5" value="90" />
+          </label>
+        </div>
+        <div class="result">
+          <b id="day-count">1</b>
+          <p id="day-says" aria-live="off"></p>
+        </div>
+        <div class="sea" id="day"><svg id="line" aria-hidden="true"></svg></div>
+        <p class="note">
+          This is arithmetic, not a study: depth is only the time since the last interruption. How
+          long your work needs is for you to say.
+        </p>
+      </section>
+
+      <section class="water" id="app">
+        <div class="words">
+          <h2>Bollingen is a notebook for that kind of day</h2>
+          <p>
+            A free, quiet Linux app for people whose work needs long stretches: writing, studying,
+            programming, research. It follows the practices of Cal Newport's book
+            <cite>Deep Work</cite>, from the morning plan to the end of the day.
+          </p>
+        </div>
+        <div class="shots">
+          <figure>
+            <img
+              src="screenshots/plan.png"
+              width="1120"
+              height="780"
+              loading="lazy"
+              alt="The day as blocks on a timeline: two thesis sessions, a walk, email, lunch"
+            />
+            <figcaption>
+              <h3>See where the work fits</h3>
+              <p>
+                Lay out the day in blocks, or start from your calendar's .ics file. When the day
+                goes off plan, redraw the rest of it.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="screenshots/session.png"
+              width="1120"
+              height="780"
+              loading="lazy"
+              alt="A running session: what you are working on, and 37:57 left"
+            />
+            <figcaption>
+              <h3>Work without the pull</h3>
+              <p>
+                Say what you will produce and start. Until you end, the sites on your list are
+                blocked and the apps on it are closed. Nothing tells you to take a break.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="screenshots/log.png"
+              width="1120"
+              height="780"
+              loading="lazy"
+              alt="The log after a session: minutes, how focused it felt, what got done"
+            />
+            <figcaption>
+              <h3>Write down how it went</h3>
+              <p>
+                What got done, how focused it felt, and where you stopped, so that tomorrow begins
+                there.
+              </p>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="screenshots/shutdown.png"
+              width="1120"
+              height="780"
+              loading="lazy"
+              alt="The end-of-day checklist"
+            />
+            <figcaption>
+              <h3>End the day</h3>
+              <p>A short checklist, then a calm screen until the morning.</p>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="paper">
+        <div class="words"><h2>What you should know first</h2></div>
+        <div class="facts">
+          <div>
+            <h3>It stays on your computer</h3>
+            <p>
+              No account, no tracking, no network requests. Your notebook is one file, and you can
+              export all of it.
+            </p>
+          </div>
+          <div>
+            <h3>It is free</h3>
+            <p>
+              Open source under the GPL, made by one person who uses it every day, with a lot of
+              help from AI coding tools.
+            </p>
+          </div>
+          <div>
+            <h3>It is honest about the evidence</h3>
+            <p>
+              Studies back one of these practices strongly, most of them moderately or thinly, and
+              nobody has tested Bollingen itself.
+              <a href="https://github.com/Arthur926564/bollingen/blob/main/docs/evidence.md"
+                >What they found</a
+              >.
+            </p>
+          </div>
+          <div>
+            <h3>It is for Linux</h3>
+            <p>
+              There is no Windows or macOS version yet, and it can't block anything on your phone.
+            </p>
+          </div>
+          <div>
+            <h3>It is not a Pomodoro timer</h3>
+            <p>A session lasts as long as the work needs, from ten minutes to a whole morning.</p>
+          </div>
+          <div>
+            <h3>It is young</h3>
+            <p>
+              Used by few people so far, and not yet tried on GNOME, KDE or Sway. Export your data
+              now and then, and
+              <a href="https://github.com/Arthur926564/bollingen/issues">say what breaks</a>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="paper install" id="install">
+        <div class="words">
+          <h2>Install it on Linux</h2>
+          <p>For 64-bit Intel and AMD computers. Take the file that matches your system.</p>
+          <p>
+            <a class="button main" href="https://github.com/Arthur926564/bollingen/releases/latest"
+              >Go to the downloads</a
+            >
+          </p>
+        </div>
+        <ul class="packages">
+          <li><b>Ubuntu, Debian, Mint</b> <span>The .deb file: double-click it.</span></li>
+          <li><b>Fedora, openSUSE</b> <span>The .rpm file: double-click it.</span></li>
+          <li>
+            <b>Arch</b>
+            <span
+              >Build it from the
+              <a href="https://github.com/Arthur926564/bollingen#install">PKGBUILD</a>.</span
+            >
+          </li>
+          <li>
+            <b>Anything else</b>
+            <span
+              >The AppImage: allow it to run in the file's properties, then open it. Recent Ubuntu
+              versions need the package libfuse2t64 for it.</span
+            >
+          </li>
+        </ul>
+        <div class="words">
+          <p class="note">
+            Blocking websites needs an administrator's password once, because it changes a system
+            file. With the AppImage, it is a separate install.
+            <a href="https://github.com/Arthur926564/bollingen#site-blocking">What it changes</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>
+        Named after the stone tower Carl Jung built in Bollingen, on Lake Zurich, to think without
+        interruption. An independent project, not affiliated with or endorsed by Cal Newport or the
+        publishers of <cite>Deep Work</cite>. This page sets no cookies and loads nothing from other
+        sites.
+      </p>
+    </footer>
+  </body>
+</html>
