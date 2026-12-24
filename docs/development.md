@@ -96,8 +96,8 @@ writes this list.
 - `BOLLINGEN_DATA_DIR` (app): the folder for the database, backups and logs, instead of the
   platform's data folder.
 - `BOLLINGEN_FAKE_NOW` (app): epoch ms the app's clock starts at; it still advances.
-- `BOLLINGEN_FAKE_PLATFORM` (app): `macos` or `windows`: the pages render as on that system (keys,
-  Settings, Blocking); the shell still acts as Linux.
+- `BOLLINGEN_FAKE_PLATFORM` (app): `macos`, `windows` or `windows-store`: the pages render as on
+  that system (keys, Settings, Blocking); the shell still acts as Linux.
 - `BOLLINGEN_BLOCKER` (app): `dry-run:<file>`: log blocking actions to the file instead of acting
   (the e2e default).
 - `BOLLINGEN_BLOCKD_SOCKET` (app): the socket of a test `bollingen-blockd`, used even in a dry run.

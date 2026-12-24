@@ -56,6 +56,15 @@ pub fn request(app: &AppHandle, request: WindowRequest) {
 
 /// Only three things may notify: session end, shutdown time, weekly review.
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
+    // The plugin signs with the identifier, which isn't the name Windows gave the Store's copy.
+    #[cfg(windows)]
+    if let Some(id) = crate::store::app_id() {
+        use tauri_winrt_notification::Toast;
+        if let Err(e) = Toast::new(&id).title(title).text1(body).show() {
+            crate::log::error(&format!("notification failed: {e}"));
+        }
+        return;
+    }
     use tauri_plugin_notification::NotificationExt;
     if let Err(e) = app.notification().builder().title(title).body(body).show() {
         crate::log::error(&format!("notification failed: {e}"));

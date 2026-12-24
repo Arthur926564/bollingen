@@ -55,10 +55,17 @@ export function SettingsView({
       </div>
       {info.data && (
         <p className="text-muted mt-10 text-sm">
-          Version {info.data.version}. Your data is in <code>{info.data.dataDir}</code>
+          Version {info.data.version}.{" "}
+          {info.data.store ? (
+            "Uninstalling Bollingen also deletes your data: export it as JSON first if you want to keep it."
+          ) : (
+            <>
+              Your data is in <code>{info.data.dataDir}</code>
+            </>
+          )}
         </p>
       )}
-      {PLATFORM !== "linux" && <NewVersions />}
+      {PLATFORM !== "linux" && info.data && !info.data.store && <NewVersions />}
       {PLATFORM === "windows" && (
         <p className="text-muted mt-2 text-sm">
           Can't see the tray icon? Windows may keep it behind the ^ arrow next to the clock: drag it

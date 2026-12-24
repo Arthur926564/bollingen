@@ -33,6 +33,10 @@ ts-rs = "12.0.1"
 libc = "0.2.191"
 zbus = "5"
 
+# Notifications of the Store's copy (`events::notify`); the notification plugin uses it too.
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.8"
+
 
 [dev-dependencies]
 # blocker/running.rs: a uniquely named process to find.

@@ -17,6 +17,8 @@ pub struct AppInfo {
     version: &'static str,
     data_dir: String,
     dev: bool,
+    /// From the Microsoft Store: it updates the app, and uninstalling deletes the data.
+    store: bool,
     desktop: crate::desktop::Desktop,
 }
 
@@ -26,6 +28,8 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         version: env!("CARGO_PKG_VERSION"),
         data_dir: state.data_dir.display().to_string(),
         dev: state.dev,
+        store: crate::store::app_id().is_some()
+            || crate::env::fake_platform().as_deref() == Some("windows-store"),
         desktop: state.desktop,
     }
 }

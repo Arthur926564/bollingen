@@ -14,6 +14,7 @@ mod log;
 mod mini;
 mod releases;
 mod state;
+mod store;
 mod ticker;
 mod tray;
 
@@ -23,12 +24,14 @@ use actions::Action;
 
 /// Tells every window which system it runs on before its page loads, so the first paint
 /// already shows the right keys (D35). Read by `src/lib/platform.ts`.
-/// `BOLLINGEN_FAKE_PLATFORM` (macos, windows) lets e2e tests show those screens on Linux;
+/// `BOLLINGEN_FAKE_PLATFORM` (macos, windows, windows-store) lets e2e tests show those screens on Linux;
 /// only the page changes, not what the shell does.
 fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     let fake = env::fake_platform();
     let platform = match fake.as_deref() {
         Some(p @ ("linux" | "macos" | "windows")) => p,
+        // The Store's copy is told apart by `app_info`.
+        Some("windows-store") => "windows",
         _ => std::env::consts::OS,
     };
     tauri::plugin::Builder::new("platform")
