@@ -79,7 +79,7 @@ const markPieces = choices($("pieces"), PIECES, String, (n) => {
 const markNeed = choices($("need"), [25, 45, 60, 90, 120], length, (n) => {
   need = n;
   hour();
-  day();
+  day({ quiet: true });
 });
 
 function hour() {
@@ -132,14 +132,14 @@ const els = SAMPLE.map((m, i) => {
   };
   el.onkeydown = (e) => {
     const by = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP }[e.key];
-    if (!by) return;
+    if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     move(nextPlace(meetings, i, by));
   };
   return el;
 });
 
-function day(says) {
+function day({ says, quiet = false } = {}) {
   meetings.forEach((m, i) => {
     els[i].style.left = pct(m.start);
     els[i].style.width = pct(m.length);
@@ -150,6 +150,8 @@ function day(says) {
   const starts = sessions(free, need);
   drawDay(starts);
   show("day-count", starts.length);
+  // A new length changes both days: one voice is enough.
+  $("day-says").setAttribute("aria-live", quiet ? "off" : "polite");
   $("day-says").textContent = says ?? daySays(meetings, need);
 }
 
@@ -157,18 +159,13 @@ $("best").onclick = () => {
   const move = bestMove(meetings, need);
   const says = moveSays(meetings, move, need);
   if (move) meetings = meetings.with(move.i, { ...meetings[move.i], start: move.start });
-  day(says);
+  day({ says });
 };
 $("again").onclick = () => {
   meetings = SAMPLE;
   day();
 };
 
-// Choosing a length changes both days: the second speaks only while you are in it.
-const second = $("day").closest("section");
-second.addEventListener("focusin", () => $("day-says").setAttribute("aria-live", "polite"));
-second.addEventListener("focusout", () => $("day-says").setAttribute("aria-live", "off"));
-
 hour();
-day();
+day({ quiet: true });
 for (const el of document.querySelectorAll("[data-needs-script]")) el.hidden = false;
