@@ -231,15 +231,16 @@ async function startAttached(env, binary, args) {
   try {
     await waitFor(() => answers(debugPort, "/json/version"), "the app's debugging port", 30_000);
     // Before the driver attaches: a page still blank here is the app's own doing, and attaching to
-    // one that hasn't left about:blank seems to keep it there.
+    // one that hasn't left about:blank seems to keep it there. Its address says where it is going,
+    // its title that it has arrived.
     await waitFor(
       async () => {
         const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`, {
           signal: AbortSignal.timeout(2_000),
         });
         const pages = (await response.json()).filter((t) => t.type === "page");
-        if (pages.length > 0 && pages.every((p) => p.url.includes("tauri.localhost"))) return true;
-        throw new Error(`pages: ${pages.map((p) => p.url).join(", ")}`);
+        if (pages.length > 0 && pages.every((p) => p.title === "Bollingen")) return true;
+        throw new Error(`pages: ${pages.map((p) => `"${p.title}" at ${p.url}`).join(", ")}`);
       },
       "the app's pages, without a driver",
       30_000,
