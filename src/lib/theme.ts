@@ -18,17 +18,21 @@ export function isTheme(value: unknown): value is Theme {
   return THEMES.some((t) => t.id === value);
 }
 
-/** Sets `data-theme` on <html>; `[data-theme]` in index.css picks the palette. */
+const systemDark = () => window.matchMedia?.("(prefers-color-scheme: dark)");
+
+/** Sets `data-theme` on <html> to the palette in index.css: "system" becomes the system's. */
 export function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
+  const dark = theme === "system" ? systemDark()?.matches : theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   try {
+    // The choice, not what it came to: the system may differ next time.
     localStorage.setItem(CACHE_KEY, theme);
   } catch {
     // Storage can be unavailable; the stored setting still applies once loaded.
   }
 }
 
-export function applyCachedTheme() {
+function applyCachedTheme() {
   let cached: string | null = null;
   try {
     cached = localStorage.getItem(CACHE_KEY);
@@ -36,6 +40,13 @@ export function applyCachedTheme() {
     // Fall through to the system theme.
   }
   applyTheme(isTheme(cached) ? cached : "system");
+}
+
+/** Once per window, before the first paint: the theme used last, then whatever the system
+ * changes to while "system" is chosen (the cache holds the choice, for both windows). */
+export function startTheme() {
+  applyCachedTheme();
+  systemDark()?.addEventListener("change", applyCachedTheme);
 }
 
 /** The saved theme, kept applied to the document; `choose` saves a new one right away. */

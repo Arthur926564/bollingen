@@ -3,16 +3,11 @@ import type { Draft } from "../../bindings/Draft";
 import type { Recurring } from "../../bindings/Recurring";
 import type { RecurringChange } from "../../bindings/RecurringChange";
 import { api } from "../../lib/api";
-import { errorMessage } from "../../lib/errors";
-import {
-  WEEKDAY_SHORT,
-  describeRule,
-  endsOnForWeeks,
-  isoWeekday,
-  lastOccurrence,
-  weeksBetween,
-} from "../../lib/recurring";
-import { shortDate } from "../../lib/scoreboard";
+import { useRun } from "../../lib/useRun";
+import { ErrorNote } from "../Page";
+import { StatusNote, type Status } from "../Status";
+import { WEEKDAY_SHORT, isoWeekday, shortDate } from "../../lib/dates";
+import { describeRule, endsOnForWeeks, lastOccurrence, weeksBetween } from "../../lib/recurring";
 
 /**
  * How a block repeats: off, or every chosen weekday for a number of weeks. The rule takes
@@ -32,7 +27,7 @@ export function RepeatSection({
   beforeSave: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState(false);
-  const [note, setNote] = useState<{ ok: boolean; text: string }>();
+  const [note, setNote] = useState<Status>();
   const differs =
     rule &&
     (rule.title !== block.title.trim() ||
@@ -102,11 +97,7 @@ export function RepeatSection({
           </div>
         )
       )}
-      {note && (
-        <p role="status" className={note.ok ? "text-muted" : "text-alert"}>
-          {note.text}
-        </p>
-      )}
+      <StatusNote status={note} />
     </div>
   );
 }
@@ -127,7 +118,7 @@ function RepeatForm({
   const [weeks, setWeeks] = useState(
     rule ? (rule.endsOn ? String(weeksBetween(startsOn, rule.endsOn)) : "") : "14",
   );
-  const [error, setError] = useState<string>();
+  const { error, setError, run } = useRun();
   const n = Number(weeks);
   const endsOn = weeks.trim() && n >= 1 ? endsOnForWeeks(startsOn, Math.floor(n)) : null;
   const toggle = (d: number) =>
@@ -140,7 +131,7 @@ function RepeatForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (weekdays.length === 0) return setError("Pick at least one day.");
-        onSubmit(weekdays, endsOn).catch((err: unknown) => setError(errorMessage(err)));
+        void run(onSubmit(weekdays, endsOn));
       }}
     >
       <div role="group" aria-label="Days" className="flex flex-wrap gap-1">
@@ -185,11 +176,7 @@ function RepeatForm({
           Cancel
         </button>
       </div>
-      {error && (
-        <p role="alert" className="text-alert">
-          {error}
-        </p>
-      )}
+      <ErrorNote message={error} />
     </form>
   );
 }

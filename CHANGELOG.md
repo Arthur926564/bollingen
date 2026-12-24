@@ -54,6 +54,18 @@ before 1.0, a minor version may change things in ways you notice.
   value when you leave them. A start or end time the planner can't use says why.
 - Your settings keep the values you started with when a later version changes a default.
   Saving a setting the app had set aside now replaces it.
+- **What you typed waits for you.** Look at another screen in the middle of the start form, the
+  session log, the weekly review, your goal or the checklist, and it is still there when you
+  come back, until you save, cancel or quit. The review also saves itself when you leave it.
+- **Undo a deleted block.** For 8 seconds, in the planner and in the review: click Undo or
+  press `Ctrl Z`. The block comes back with its sessions and its weekly repeat.
+- **The keyboard help lists every shortcut**, Enter and Delete included, and the keys behind it
+  wait until you close it: Space no longer pauses the session under it.
+- **Easier to read.** Nothing fades below a readable contrast any more: the sidebar during a
+  session, blocks before a re-plan, block times, hints in empty fields, and the coloured
+  blocks in dark mode.
+- The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
+  weekly target's editor has a Cancel button.
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
   opens _Deep Work_. Two other Mac apps already use the name Cloister. Your data carries over

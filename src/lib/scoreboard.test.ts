@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Week } from "../bindings/Week";
-import { hours, monthLabels, progress, runLine, shortDate } from "./scoreboard";
+import { hours, monthLabels, progress, runLine } from "./scoreboard";
 
 const week = (start: string): Week => {
   const s = new Date(`${start}T00:00:00Z`);
@@ -18,10 +18,6 @@ const week = (start: string): Week => {
 };
 
 describe("scoreboard helpers", () => {
-  it("formats dates without time zone drift", () => {
-    expect(shortDate("2026-12-01")).toBe("Tue 1 Dec");
-  });
-
   it("formats hours", () => {
     expect(hours(600)).toBe("10 h");
     expect(hours(390)).toBe("6.5 h");

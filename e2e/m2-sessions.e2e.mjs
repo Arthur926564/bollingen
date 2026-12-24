@@ -54,10 +54,7 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     // A mouse click leaves no focus behind, so Space below still pauses (plan 2.6).
     await app.click("[data-testid=distraction]");
     await waitFor(async () => (await count(app)) === 4, "clicked tally");
-    await waitFor(
-      () => tray.read().some((i) => i.menu.includes("Log distraction (4)")),
-      "tray tally",
-    );
+    await waitFor(() => tray.read().some((i) => i.menu.includes("Log an urge (4)")), "tray tally");
 
     // Pause from the keyboard; the timer stops and the tray says so.
     await app.press(" ");
@@ -107,6 +104,14 @@ test("a full session: start, distractions, pause, end, log", async (t) => {
     await waitFor(async () => (await background()) !== "rgb(11, 36, 51)", "surface background");
     await app.clickButton("Absorbed");
     await app.type("textarea[name=accomplished]", "Outline and first two paragraphs");
+    // Looking something up on another screen loses nothing you typed.
+    await app.goTo("plan");
+    await app.goTo("focus");
+    assert.equal(
+      await app.value("textarea[name=accomplished]"),
+      "Outline and first two paragraphs",
+      "the log's draft is kept",
+    );
     // It stopped before its plan, so the next step is asked for; the resumed pause's note
     // is not offered.
     assert.equal(

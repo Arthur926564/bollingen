@@ -402,3 +402,22 @@ fn a_new_block_never_claims_a_rule() {
         .collect();
     assert_eq!(flags, vec![false, true], "Mail unlinked, TA still linked");
 }
+
+#[test]
+fn an_undone_delete_keeps_the_rule_unless_it_stopped() {
+    let mut db = Db::open_in_memory().unwrap();
+    let rule = rule_id(&ta_rule(&mut db, None));
+    let copy = plan(&mut db, TUE2, NOW).blocks[0].clone();
+    let undo = |db: &mut Db| {
+        super::super::remove_block(db, TUE2, &copy.id, NOW, &Utc).unwrap();
+        super::super::restore_block(db, TUE2, &copy.id, NOW, &Utc).unwrap();
+        plan(db, TUE2, NOW).blocks[0].recurring_id.clone()
+    };
+    assert_eq!(undo(&mut db), Some(rule.clone()));
+
+    super::super::remove_block(&mut db, TUE2, &copy.id, NOW, &Utc).unwrap();
+    stop(&mut db, &rule, TUE2, NOW, &Utc).unwrap();
+    super::super::restore_block(&mut db, TUE2, &copy.id, NOW, &Utc).unwrap();
+    let block = plan(&mut db, TUE2, NOW).blocks[0].clone();
+    assert_eq!((block.id, block.recurring_id), (copy.id, None));
+}

@@ -1,78 +1,64 @@
-import { VIEWS } from "../lib/nav";
+import { useLayoutEffect, useRef } from "react";
 import { keyLabel } from "../lib/platform";
+import { shortcutRows, useHelpShortcuts, type Scope } from "../lib/shortcuts";
 
-const GROUPS: [string, [string, string][]][] = [
-  [
-    "Everywhere",
-    [
-      [`1–${VIEWS.length}`, "Switch screen"],
-      [`Alt 1–${VIEWS.length}`, "Switch screen, even while typing"],
-      ["Esc", "Leave a text field"],
-      ["?", "Show or hide this list"],
-    ],
-  ],
-  [
-    "Focus",
-    [
-      ["Ctrl Enter", "Start the session"],
-      ["Space", "Pause or resume"],
-      ["N", "Note where you stopped (while paused)"],
-      ["D", "Log an urge you resisted"],
-      ["E", "End the session (then Enter, A or Esc)"],
-      ["M", "Show or hide the mini window"],
-    ],
-  ],
-  [
-    "Plan",
-    [
-      ["N", "New block"],
-      ["J K", "Next, previous block"],
-      ["Shift ↑↓", "Move 15 min"],
-      ["Alt ↑↓", "Resize 15 min"],
-      ["T", "Change kind"],
-      ["S", "Start a session from a deep block"],
-      ["R", "Re-plan from now"],
-      ["[ ] .", "Previous, next day, today"],
-    ],
-  ],
-  ["Shutdown and review", [["Ctrl Enter", "Complete, or next step"]]],
+const GROUPS: [string, Scope[]][] = [
+  ["Everywhere", ["everywhere", "form"]],
+  ["During a session", ["session"]],
+  ["Ending a session (after E)", ["ending"]],
+  ["Plan", ["plan", "undo"]],
 ];
 
+/** Every shortcut, in a modal dialog: the page behind it is inert until it closes. */
 export function KeyboardHelp({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Closed before it leaves the page, so the browser gives the focus back.
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (el && !el.open) el.showModal();
+    return () => el?.close();
+  }, []);
+  useHelpShortcuts({ close: onClose });
   return (
-    <div
-      className="bg-ink/30 fixed inset-0 z-50 grid place-items-center"
-      onClick={onClose}
-      role="presentation"
+    <dialog
+      ref={dialog}
+      aria-labelledby="help-heading"
+      className="help-dialog bg-sheet text-ink border-rule m-auto max-h-[85vh] w-[36rem] overflow-y-auto rounded-lg border p-6 shadow-lg"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // The dialog fills its box, so a click on the element itself is on the backdrop or its edge.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div
-        role="dialog"
-        aria-label="Keyboard shortcuts"
-        className="bg-sheet border-rule max-h-[85vh] w-[34rem] overflow-y-auto rounded-lg border p-6 shadow-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="mb-4 text-lg">Keyboard shortcuts</h2>
-        <div className="grid gap-5">
-          {GROUPS.map(([title, keys]) => (
-            <section key={title}>
-              <h3 className="text-muted mb-1.5 text-sm">{title}</h3>
-              <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1">
-                {keys.map(([k, v]) => (
-                  <div key={k + v} className="contents">
-                    <dt>
-                      <kbd>{keyLabel(k)}</kbd>
-                    </dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-          <p className="text-muted text-sm">
-            Global shortcuts (start, log an urge, open the app) are set in Settings.
-          </p>
-        </div>
+      <div className="mb-4 flex items-baseline justify-between">
+        <h2 id="help-heading" className="text-lg">
+          Keyboard shortcuts
+        </h2>
+        <button type="button" className="btn px-2.5 py-1 text-sm" onClick={onClose}>
+          Close <kbd>Esc</kbd>
+        </button>
       </div>
-    </div>
+      <div className="grid gap-5">
+        {GROUPS.map(([title, scopes]) => (
+          <section key={title}>
+            <h3 className="text-muted mb-1.5 text-sm">{title}</h3>
+            <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1">
+              {scopes.flatMap(shortcutRows).map((s) => (
+                <div key={s.show + s.label} className="contents">
+                  <dt>
+                    <kbd>{keyLabel(s.show)}</kbd>
+                  </dt>
+                  <dd>{s.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+        <p className="text-muted text-sm">
+          Global shortcuts (start, log an urge, open the app) are set in Settings.
+        </p>
+      </div>
+    </dialog>
   );
 }

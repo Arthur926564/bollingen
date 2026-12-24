@@ -1,46 +1,45 @@
 import { useEffect, useRef, useState } from "react";
+import { LinkButton } from "../LinkButton";
 import type { NewSession } from "../../bindings/NewSession";
+import { useDraft } from "../../lib/drafts";
 import type { ContextLine } from "../../lib/focus";
 import { SESSION_PRESETS } from "../../lib/session";
+import { isSubmitKey } from "../../lib/shortcuts";
+import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
 import { NumberField } from "../NumberField";
 
 export function StartForm({
   defaultMinutes,
-  initial,
   focusSignal,
   context = [],
   onStart,
 }: {
   defaultMinutes: number;
-  initial?: Partial<NewSession>;
   /** Changes when the tray or a shortcut asks to start: focus the intention field. */
   focusSignal: number;
   /** Quiet facts from your record, shown above the form. */
   context?: ContextLine[];
   onStart: (session: NewSession) => Promise<unknown>;
 }) {
-  const [draft, setDraft] = useState<NewSession>({
+  // Only what you changed is kept, so a new default length still reaches a kept draft.
+  const typed = useDraft<Partial<NewSession>>("start", {});
+  const draft: NewSession = {
     intention: "",
     location: "",
     rules: "",
     plannedMinutes: defaultMinutes,
-    ...initial,
-  });
-  const [error, setError] = useState<string>();
+    ...typed.value,
+  };
+  const { error, run } = useRun();
   // Keys the minutes field: a preset redraws it even when the minutes don't change (the
   // field was cleared, and the preset already chosen).
   const [presetClicks, setPresetClicks] = useState(0);
   const intention = useRef<HTMLTextAreaElement>(null);
-  const set = (patch: Partial<NewSession>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<NewSession>) => typed.set((d) => ({ ...d, ...patch }));
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
-
-  const submit = () => {
-    setError(undefined);
-    onStart(draft).catch((e: unknown) => setError(String((e as Error).message ?? e)));
-  };
 
   return (
     <form
@@ -48,10 +47,10 @@ export function StartForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        void run(onStart(draft).then(() => typed.saved(typed.value)));
       }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        if (isSubmitKey(e)) {
           e.preventDefault();
           // Through the form, so its fields are checked first (a minutes field over 720).
           e.currentTarget.requestSubmit();
@@ -64,16 +63,16 @@ export function StartForm({
             <li key={line.key} data-testid={`context-${line.key}`}>
               {line.text}
               {line.fill && (
-                <button
-                  type="button"
-                  className="text-deep ml-2 cursor-pointer underline-offset-2 hover:underline"
+                <LinkButton
+                  tone="deep"
+                  className="ml-2"
                   onClick={() => {
                     set(line.fill ?? {});
                     intention.current?.focus();
                   }}
                 >
                   Continue this
-                </button>
+                </LinkButton>
               )}
             </li>
           ))}

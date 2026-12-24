@@ -1,5 +1,6 @@
 import type { Week } from "../../bindings/Week";
-import { progress, shortDate, weekdayShort } from "../../lib/scoreboard";
+import { shortDate, weekdayShort } from "../../lib/dates";
+import { progress } from "../../lib/scoreboard";
 import { formatMinutes } from "../../lib/session";
 import { useTooltip } from "./Tooltip";
 
@@ -88,7 +89,7 @@ export function WeekChart({
             </div>
             <div className="border-rule w-full border-t" />
             <span
-              className={`text-sm ${day.date === today ? "text-ink font-semibold" : "text-muted"} ${day.isFuture ? "opacity-60" : ""}`}
+              className={`text-sm ${day.date === today ? "text-ink font-semibold" : "text-muted"} ${day.isFuture ? "font-light" : ""}`}
             >
               {weekdayShort(day.date)}
             </span>

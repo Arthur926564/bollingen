@@ -7,5 +7,17 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   build: { target: "es2022" },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
+  test: {
+    projects: [
+      // Pure helpers need no page; components do.
+      {
+        extends: true,
+        test: { name: "lib", environment: "node", include: ["src/**/*.test.ts"] },
+      },
+      {
+        extends: true,
+        test: { name: "ui", environment: "jsdom", include: ["src/**/*.test.tsx"] },
+      },
+    ],
+  },
 });

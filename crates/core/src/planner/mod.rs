@@ -471,6 +471,70 @@ pub fn remove_block<Tz: TimeZone>(
     save(db, date, blocks, now, tz)
 }
 
+/// Undo the deletion of a block: the same row comes back, with its weekly rule, its timetable
+/// event and its sessions. Does nothing if the block is there.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown block; `Conflict` for a past day, or a block of an earlier
+/// revision (re-planned since); `Invalid` when something else took its place; `Storage` if the
+/// database fails.
+pub fn restore_block<Tz: TimeZone>(
+    db: &mut Db,
+    date: &str,
+    block_id: &str,
+    now: i64,
+    tz: &Tz,
+) -> Result<()> {
+    let day = parse_date(date)?;
+    // One transaction: a refusal below leaves the block deleted.
+    db.transaction(|conn| {
+        let c = clock(conn, now, tz)?;
+        if day < c.today {
+            return Err(Error::conflict("Past days cannot be changed."));
+        }
+        if !repo::restore::<Block>(conn, block_id, now)? {
+            return Ok(());
+        }
+        let mut block: Block = repo::get(conn, block_id)?;
+        let rev = revisions(conn, date)?
+            .pop()
+            .filter(|r| r.meta.id == block.revision_id)
+            .ok_or_else(|| {
+                Error::conflict("The plan changed since, so the block can't be put back.")
+            })?;
+        let blocks: Vec<Draft> = blocks_of(conn, &rev.meta.id)?
+            .iter()
+            .map(Block::draft)
+            .collect();
+        plan::validate(&blocks, c.window).map_err(Error::Invalid)?;
+        plan::validate_edit(&[block.draft()], rev.replan_from).map_err(Error::Invalid)?;
+
+        // The rule may have been stopped, or the timetable updated, in the meantime: then it is
+        // an ordinary block, not a copy of something that no longer gives this day one.
+        let rule = block.recurring_id.as_deref();
+        let event = block.event_id.as_deref();
+        let stale_rule = match rule {
+            Some(id) => !recurring::applies_on(conn, id, day)?,
+            None => false,
+        };
+        let stale_event = event.is_some()
+            && !events::drafts_on(conn, day, c.window)?
+                .iter()
+                .any(|d| d.event_id.as_deref() == event);
+        if stale_rule || stale_event {
+            if stale_rule {
+                block.recurring_id = None;
+            }
+            if stale_event {
+                block.event_id = None;
+            }
+            repo::update(conn, &mut block, now)?;
+        }
+        Ok(())
+    })
+}
+
 /// Start a new revision of today's plan from the current minute.
 ///
 /// # Errors

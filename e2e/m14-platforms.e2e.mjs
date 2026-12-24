@@ -24,8 +24,8 @@ test("macOS: Mac keys, no Linux-only settings, a way to new versions", async () 
 
     // Away from the start form's text field, so "?" isn't typed into it.
     await app.press("?");
-    await app.waitForText("⌘ Enter", "[role=dialog]");
-    await app.waitForText("⌥ 1–7", "[role=dialog]");
+    await app.waitForText("⌘ Enter", "dialog");
+    await app.waitForText("⌥ 1–7", "dialog");
     await app.screenshot("m14-mac-keys");
   } finally {
     await app.quit();
@@ -41,7 +41,7 @@ test("Windows: Ctrl keys, the tray note, a way to new versions", async () => {
     assert.equal(await has(app, "input[name=autostart]"), false, "no start at login yet");
     await app.screenshot("m14-windows-settings");
     await app.press("?");
-    await app.waitForText("Ctrl Enter", "[role=dialog]");
+    await app.waitForText("Ctrl Enter", "dialog");
   } finally {
     await app.quit();
   }

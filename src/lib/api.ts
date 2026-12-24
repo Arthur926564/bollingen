@@ -48,6 +48,9 @@ export const api = {
   addBlock: (date: string, block: Draft) => call("plan_add_block", { date, block }),
   removeBlock: (date: string, blockId: string) => call("plan_remove_block", { date, blockId }),
 
+  /** Undo a delete: the same block, with its sessions and its weekly rule. */
+  restoreBlock: (date: string, blockId: string) => call("plan_restore_block", { date, blockId }),
+
   /** Imported timetables (D29). `calendarId` previews or applies an update of that one. */
   calendarList: () => call("calendar_list"),
   calendarPreview: (content: string, fileName: string, calendarId?: string) =>

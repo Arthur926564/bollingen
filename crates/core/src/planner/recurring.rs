@@ -171,6 +171,14 @@ fn rules(conn: &Connection, order: &'static str) -> Result<Vec<Recurring>> {
         .collect()
 }
 
+/// Whether the rule exists and puts its block on `day`.
+pub(super) fn applies_on(conn: &Connection, rule_id: &str, day: NaiveDate) -> Result<bool> {
+    match repo::find_one::<RecurringRow>(conn, "id = ?1", &[&rule_id])? {
+        Some(row) => Ok(Recurring::from_row(row)?.applies(day)),
+        None => Ok(false),
+    }
+}
+
 /// Every rule that has not been deleted, ended ones included, earliest in the day first.
 ///
 /// # Errors

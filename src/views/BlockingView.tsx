@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import type { BlockEntry } from "../bindings/BlockEntry";
 import type { EntryKind } from "../bindings/EntryKind";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { ErrorNote, Page } from "../components/Page";
+import { StatusNote, type Status } from "../components/Status";
 import { api } from "../lib/api";
 import {
   ENABLE_COMMAND,
@@ -11,13 +13,13 @@ import {
   statusSentence,
   turnOnNext,
 } from "../lib/blocking";
+import { WEEKDAY_SHORT } from "../lib/dates";
 import { errorKind, errorMessage } from "../lib/errors";
 import { sameValue } from "../lib/settings";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import { PLATFORM } from "../lib/platform";
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function BlockingView() {
   const status = useQuery(api.blockingStatus);
@@ -249,12 +251,7 @@ function EntryList({
   entries: BlockEntry[];
 }) {
   const [value, setValue] = useState("");
-  const [error, setError] = useState<string>();
-  const run = (p: Promise<unknown>) =>
-    p.then(
-      () => setError(undefined),
-      (err: unknown) => setError(errorMessage(err)),
-    );
+  const { error, run } = useRun();
   return (
     <section aria-label={title}>
       <h2 className="mb-1">{title}</h2>
@@ -294,13 +291,7 @@ function EntryList({
               <span className={`flex-1 ${x.enabled ? "" : "text-muted line-through"}`}>
                 {x.value}
               </span>
-              <button
-                type="button"
-                className="text-muted cursor-pointer text-sm hover:underline"
-                onClick={() => run(api.removeBlockEntry(x.id))}
-              >
-                Remove
-              </button>
+              <LinkButton onClick={() => run(api.removeBlockEntry(x.id))}>Remove</LinkButton>
             </li>
           ))}
         </ul>
@@ -318,7 +309,7 @@ function ScheduleEditor({
   onSave: (s: InternetSchedule) => Promise<InternetSchedule>;
 }) {
   const [draft, setDraft] = useState(stored);
-  const [status, setStatus] = useState<{ ok: boolean; text: string }>();
+  const [status, setStatus] = useState<Status>();
   // Follow the stored schedule when it changes elsewhere (an import), unless you are editing.
   const [base, setBase] = useState(stored);
   if (!sameValue(stored, base)) {
@@ -367,7 +358,7 @@ function ScheduleEditor({
       </label>
       <fieldset className="flex flex-wrap gap-1.5" disabled={!draft.enabled}>
         <legend className="mb-2 text-sm">On</legend>
-        {DAYS.map((d, i) => {
+        {WEEKDAY_SHORT.map((d, i) => {
           const n = i + 1;
           const on = draft.days.includes(n);
           return (
@@ -434,13 +425,9 @@ function ScheduleEditor({
                 })
               }
             />
-            <button
-              type="button"
-              className="text-muted cursor-pointer text-sm hover:underline"
-              onClick={() => set({ allowed: draft.allowed.filter((_, j) => j !== i) })}
-            >
+            <LinkButton onClick={() => set({ allowed: draft.allowed.filter((_, j) => j !== i) })}>
               Remove
-            </button>
+            </LinkButton>
           </div>
         ))}
         <div>
@@ -457,11 +444,7 @@ function ScheduleEditor({
         <button type="submit" className="btn btn-primary">
           Save schedule
         </button>
-        {status && (
-          <span role="status" className={status.ok ? "text-muted" : "text-alert"}>
-            {status.text}
-          </span>
-        )}
+        <StatusNote status={status} />
       </div>
     </form>
   );

@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import { ErrorNote, Page } from "../components/Page";
 import { Heatmap } from "../components/scoreboard/Heatmap";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
-import { errorMessage } from "../lib/errors";
+import { useDraft } from "../lib/drafts";
 import { runLine, WELCOME_BACK } from "../lib/scoreboard";
 import { formatMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import { NumberField } from "../components/NumberField";
 
 export function ScoreboardView() {
@@ -95,27 +97,20 @@ function Stat({
 }
 
 function GoalEditor({ statement }: { statement: string }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(statement);
-  const [error, setError] = useState<string>();
+  // null while the editor is closed; a kept draft opens it again.
+  const draft = useDraft<string | null>("goal", null);
+  const { error, run } = useRun();
 
-  if (!editing && statement) {
+  if (draft.value === null && statement) {
     return (
       <section aria-label="Wildly important goal">
         <p className="text-muted mb-1 text-sm">The one goal all this deep work serves</p>
         <p className="words text-4xl leading-tight" data-testid="goal">
           {statement}
         </p>
-        <button
-          type="button"
-          className="text-muted mt-2 cursor-pointer text-sm underline-offset-2 hover:underline"
-          onClick={() => {
-            setDraft(statement);
-            setEditing(true);
-          }}
-        >
+        <LinkButton className="mt-2" onClick={() => draft.set(statement)}>
           Change goal
-        </button>
+        </LinkButton>
       </section>
     );
   }
@@ -126,9 +121,10 @@ function GoalEditor({ statement }: { statement: string }) {
       className="grid gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        api.setGoal(draft).then(
-          () => setEditing(false),
-          (err: unknown) => setError(errorMessage(err)),
+        const sent = draft.value;
+        // Still open if you typed more in the meantime.
+        void run(
+          api.setGoal(sent ?? "").then(() => draft.set((now) => (now === sent ? null : now))),
         );
       }}
     >
@@ -140,8 +136,8 @@ function GoalEditor({ statement }: { statement: string }) {
           name="goal"
           className="field words text-xl"
           placeholder="Submit the thesis draft by March"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          value={draft.value ?? ""}
+          onChange={(e) => draft.set(e.target.value)}
         />
       </label>
       {statement && <p className="text-muted text-sm">The current goal is kept in your history.</p>}
@@ -151,7 +147,7 @@ function GoalEditor({ statement }: { statement: string }) {
           Save goal
         </button>
         {statement && (
-          <button type="button" className="btn" onClick={() => setEditing(false)}>
+          <button type="button" className="btn" onClick={() => draft.set(null)}>
             Cancel
           </button>
         )}
@@ -163,20 +159,18 @@ function GoalEditor({ statement }: { statement: string }) {
 function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: boolean }) {
   const [editing, setEditing] = useState(false);
   const [hours, setHours] = useState(minutes / 60);
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
 
   if (!editing) {
     return (
-      <button
-        type="button"
-        className="text-muted cursor-pointer text-sm underline-offset-2 hover:underline"
+      <LinkButton
         onClick={() => {
           setHours(minutes / 60);
           setEditing(true);
         }}
       >
         {isDefault ? "Set your weekly target" : "Change target"}
-      </button>
+      </LinkButton>
     );
   }
 
@@ -186,10 +180,7 @@ function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: bool
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        api.setTarget(Math.round(hours * 60)).then(
-          () => setEditing(false),
-          (err: unknown) => setError(errorMessage(err)),
-        );
+        void run(api.setTarget(Math.round(hours * 60)).then(() => setEditing(false)));
       }}
     >
       <NumberField
@@ -204,6 +195,9 @@ function TargetEditor({ minutes, isDefault }: { minutes: number; isDefault: bool
       <span className="text-muted">hours from this week on</span>
       <button type="submit" className="btn py-1">
         Save
+      </button>
+      <button type="button" className="btn py-1" onClick={() => setEditing(false)}>
+        Cancel
       </button>
       {error && <span className="text-alert text-sm">{error}</span>}
     </form>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { LinkButton } from "../components/LinkButton";
 import type { PlanOutcome } from "../bindings/PlanOutcome";
 import type { ReviewData } from "../bindings/ReviewData";
 import type { WeeklyReview } from "../bindings/WeeklyReview";
@@ -6,8 +7,8 @@ import type { Session } from "../bindings/Session";
 import { ErrorNote, Page } from "../components/Page";
 import { WeekChart } from "../components/scoreboard/WeekChart";
 import { api } from "../lib/api";
-import { WEEKDAYS } from "../lib/dates";
-import { errorMessage } from "../lib/errors";
+import { useDraft } from "../lib/drafts";
+import { WEEKDAYS, shortDate, weekdayShort } from "../lib/dates";
 import {
   OUTCOMES,
   REVIEW_STEPS,
@@ -17,12 +18,14 @@ import {
   outcomeLine,
   targetHours,
 } from "../lib/review";
-import { shortDate, weekdayShort } from "../lib/scoreboard";
 import { countedLine, feltLabel, formatMinutes } from "../lib/session";
 import { clockLabel, parseClock } from "../lib/timeline";
+import { isSubmitKey } from "../lib/shortcuts";
 import { useChanged } from "../lib/useChanged";
 import { useQuery } from "../lib/useQuery";
+import { useRun } from "../lib/useRun";
 import { keyLabel } from "../lib/platform";
+import { UndoNote, useUndo } from "../components/UndoNote";
 import { NumberField } from "../components/NumberField";
 
 export function ReviewView() {
@@ -32,25 +35,40 @@ export function ReviewView() {
   return <Review key={data.data.week.start} data={data.data} />;
 }
 
+/** What you answer in a review: kept while you are on another page. */
+interface Answers {
+  wentWell: string;
+  /** The change in one of two forms: free text (older reviews) or an if-then plan. */
+  freeText: boolean;
+  toChange: string;
+  planIf: string;
+  planThen: string;
+  outcome: PlanOutcome | null;
+  hours: number;
+}
+
+function asStored({ review, change, nextWeekTarget }: ReviewData): Answers {
+  return {
+    wentWell: review?.wentWell ?? "",
+    freeText: change?.kind === "freeText",
+    toChange: change?.kind === "freeText" ? change.text : "",
+    planIf: change?.kind === "plan" ? change.planIf : "",
+    planThen: change?.kind === "plan" ? change.planThen : "",
+    outcome: review?.previousPlanOutcome ?? null,
+    hours: targetHours(review?.nextTargetMinutes ?? nextWeekTarget),
+  };
+}
+
 function Review({ data }: { data: ReviewData }) {
-  const [step, setStep] = useState(0);
-  const [wentWell, setWentWell] = useState(data.review?.wentWell ?? "");
-  // How the stored review wrote its change: free text (older reviews) or an if-then plan.
-  const stored = data.change;
-  const [toChange, setToChange] = useState(stored?.kind === "freeText" ? stored.text : "");
-  const [planIf, setPlanIf] = useState(stored?.kind === "plan" ? stored.planIf : "");
-  const [planThen, setPlanThen] = useState(stored?.kind === "plan" ? stored.planThen : "");
-  const [outcome, setOutcome] = useState<PlanOutcome | null>(
-    data.review?.previousPlanOutcome ?? null,
-  );
-  const [freeText, setFreeText] = useState(stored?.kind === "freeText");
-  const [hours, setHours] = useState(
-    targetHours(data.review?.nextTargetMinutes ?? data.nextWeekTarget),
-  );
-  const [error, setError] = useState<string>();
+  const week = data.week.start;
+  const { value: step, set: setStep } = useDraft(`review-step:${week}`, 0);
+  const draft = useDraft(`review:${week}`, () => asStored(data));
+  const { wentWell, toChange, planIf, planThen, outcome, freeText, hours } = draft.value;
+  const set = (patch: Partial<Answers>) => draft.set((d) => ({ ...d, ...patch }));
+  const { error, setError, run } = useRun();
   const completed = data.review?.completedAt != null;
   const input = () => ({
-    weekStart: data.week.start,
+    weekStart: week,
     wentWell,
     nextTargetMinutes: Math.round(hours * 60),
     // Only the mode on screen: the core keeps that one and clears the other.
@@ -59,20 +77,33 @@ function Review({ data }: { data: ReviewData }) {
       : { kind: "plan" as const, planIf, planThen },
     previousPlanOutcome: outcome ?? undefined,
   });
-  const save = (complete: boolean) =>
-    api.saveReview(input(), complete).then(
-      () => setError(undefined),
-      (e: unknown) => setError(errorMessage(e)),
-    );
+  // Completing puts the target in force, so a completed review whose target you change is
+  // completed again. Only then: the Scoreboard may have set another one since.
+  const retarget = completed && Math.round(hours * 60) !== data.review?.nextTargetMinutes;
+  const store = (complete: boolean) =>
+    api.saveReview(input(), complete).then(() => draft.saved(draft.value));
+  const save = (complete: boolean) => run(store(complete));
   // A target being typed that isn't a valid number yet: never save the last valid one.
   const [targetProblem, setTargetProblem] = useState<string>();
   const refuse = () => {
     if (targetProblem) setError(`Next week's target: ${targetProblem}`);
     return targetProblem !== undefined;
   };
+  // Leaving the page saves too, unless the target isn't a number: then, or if saving fails, the
+  // draft is still here when you come back.
+  const leave = useRef(() => {});
+  useEffect(() => {
+    leave.current = () => {
+      if (draft.unsaved() && !targetProblem) store(retarget).catch(() => {});
+    };
+  });
+  useEffect(() => {
+    const now = () => leave.current();
+    return now;
+  }, []);
   const go = (to: number) => {
     if (refuse()) return;
-    void save(false);
+    void save(retarget);
     setStep(to);
   };
   const id = REVIEW_STEPS[step]?.id;
@@ -103,7 +134,7 @@ function Review({ data }: { data: ReviewData }) {
       <div
         className="min-h-80"
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !last) {
+          if (isSubmitKey(e) && !last) {
             e.preventDefault();
             go(step + 1);
           }
@@ -120,7 +151,11 @@ function Review({ data }: { data: ReviewData }) {
         {id === "reflect" && (
           <div className="grid gap-5">
             {data.previousPlan && (
-              <PreviousPlan review={data.previousPlan} outcome={outcome} onChange={setOutcome} />
+              <PreviousPlan
+                review={data.previousPlan}
+                outcome={outcome}
+                onChange={(outcome) => set({ outcome })}
+              />
             )}
             <label className="grid gap-1.5">
               What helped you go deep this week?
@@ -129,7 +164,7 @@ function Review({ data }: { data: ReviewData }) {
                 rows={4}
                 className="field"
                 value={wentWell}
-                onChange={(e) => setWentWell(e.target.value)}
+                onChange={(e) => set({ wentWell: e.target.value })}
               />
             </label>
             {freeText ? (
@@ -140,7 +175,7 @@ function Review({ data }: { data: ReviewData }) {
                   rows={4}
                   className="field"
                   value={toChange}
-                  onChange={(e) => setToChange(e.target.value)}
+                  onChange={(e) => set({ toChange: e.target.value })}
                 />
               </label>
             ) : (
@@ -154,7 +189,7 @@ function Review({ data }: { data: ReviewData }) {
                     maxLength={280}
                     placeholder={cuePlaceholder(data.distractions.byHour)}
                     value={planIf}
-                    onChange={(e) => setPlanIf(e.target.value)}
+                    onChange={(e) => set({ planIf: e.target.value })}
                   />
                 </label>
                 <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
@@ -165,7 +200,7 @@ function Review({ data }: { data: ReviewData }) {
                     maxLength={280}
                     placeholder="close it and press D"
                     value={planThen}
-                    onChange={(e) => setPlanThen(e.target.value)}
+                    onChange={(e) => set({ planThen: e.target.value })}
                   />
                 </label>
                 <p className="text-muted text-sm">
@@ -174,13 +209,9 @@ function Review({ data }: { data: ReviewData }) {
                 </p>
               </fieldset>
             )}
-            <button
-              type="button"
-              className="text-muted cursor-pointer justify-self-start text-sm underline-offset-2 hover:underline"
-              onClick={() => setFreeText(!freeText)}
-            >
+            <LinkButton className="justify-self-start" onClick={() => set({ freeText: !freeText })}>
               {freeText ? "Write it as an if-then plan" : "Write it freely instead"}
-            </button>
+            </LinkButton>
           </div>
         )}
         {id === "target" && (
@@ -198,7 +229,7 @@ function Review({ data }: { data: ReviewData }) {
                 step={0.5}
                 className="field w-24"
                 value={hours}
-                onChange={setHours}
+                onChange={(hours) => set({ hours })}
                 onProblem={setTargetProblem}
               />
               hours of deep work
@@ -222,7 +253,7 @@ function Review({ data }: { data: ReviewData }) {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => refuse() || void save(true)}
+            onClick={() => refuse() || void save(!completed || retarget)}
           >
             {completed ? "Save review" : "Complete review"}
           </button>
@@ -448,7 +479,10 @@ function DistractionsStep({ data }: { data: ReviewData }) {
 }
 
 function PlanStep({ data }: { data: ReviewData }) {
-  const [error, setError] = useState<string>();
+  const { error, run } = useRun();
+  const undo = useUndo<{ date: string; id: string; title: string }>();
+  const remove = (date: string, { id, title }: { id: string; title: string }) =>
+    run(api.removeBlock(date, id).then(() => undo.offer({ date, id, title })));
   const total = data.nextWeek.reduce(
     (sum, d) => sum + d.deepBlocks.reduce((s, b) => s + b.endMin - b.startMin, 0),
     0,
@@ -487,18 +521,7 @@ function PlanStep({ data }: { data: ReviewData }) {
                       <span>
                         {clockLabel(b.startMin)}–{clockLabel(b.endMin)} {b.title}
                       </span>
-                      <button
-                        type="button"
-                        className="text-muted cursor-pointer text-sm hover:underline"
-                        onClick={() =>
-                          api.removeBlock(day.date, b.id).then(
-                            () => setError(undefined),
-                            (e: unknown) => setError(errorMessage(e)),
-                          )
-                        }
-                      >
-                        Remove
-                      </button>
+                      <LinkButton onClick={() => remove(day.date, b)}>Delete</LinkButton>
                     </div>
                   ),
                 )}
@@ -508,6 +531,13 @@ function PlanStep({ data }: { data: ReviewData }) {
         ))}
       </ul>
       <ErrorNote message={error} />
+      <UndoNote
+        title={undo.deleted?.title}
+        onUndo={() => {
+          if (undo.deleted) void run(api.restoreBlock(undo.deleted.date, undo.deleted.id));
+          undo.forget();
+        }}
+      />
     </div>
   );
 }
@@ -516,7 +546,7 @@ function AddDeepBlock({ date }: { date: string }) {
   const [start, setStart] = useState("09:00");
   const [minutes, setMinutes] = useState(90);
   const [title, setTitle] = useState("");
-  const [error, setError] = useState<string>();
+  const { error, setError, run } = useRun();
   return (
     <form
       className="flex flex-wrap items-center gap-2 text-sm"
@@ -525,12 +555,10 @@ function AddDeepBlock({ date }: { date: string }) {
         e.preventDefault();
         const from = parseClock(start, { start: 0, end: 1680 });
         if (from === undefined) return setError("Use a time like 09:00.");
-        api.addBlock(date, { kind: "deep", title, startMin: from, endMin: from + minutes }).then(
-          () => {
-            setTitle("");
-            setError(undefined);
-          },
-          (err: unknown) => setError(errorMessage(err)),
+        void run(
+          api
+            .addBlock(date, { kind: "deep", title, startMin: from, endMin: from + minutes })
+            .then(() => setTitle("")),
         );
       }}
     >

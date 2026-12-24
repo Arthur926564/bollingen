@@ -1,7 +1,7 @@
 //! The only code that writes to the database.
 //!
 //! Every persisted type is an [`Entity`] declared with [`entity!`]. Writes go through
-//! [`insert`], [`update`] and [`soft_delete`], which maintain the sync columns.
+//! [`insert`], [`update`], [`soft_delete`] and [`restore`], which maintain the sync columns.
 
 pub mod bulk;
 
@@ -201,6 +201,23 @@ pub fn soft_delete<E: Entity>(conn: &Connection, id: &str, now: i64) -> Result<(
         return Err(Error::NotFound(E::TABLE));
     }
     Ok(())
+}
+
+/// Bring a deleted row back as it was. Whether it was deleted.
+///
+/// # Errors
+///
+/// `NotFound` if there never was such a row; `Storage` if the database fails.
+pub fn restore<E: Entity>(conn: &Connection, id: &str, now: i64) -> Result<bool> {
+    let sql = format!(
+        "UPDATE {} SET deleted_at = NULL, updated_at = max(updated_at, ?1) \
+         WHERE id = ?2 AND deleted_at IS NOT NULL",
+        E::TABLE
+    );
+    if conn.execute(&sql, rusqlite::params![now, id])? > 0 {
+        return Ok(true);
+    }
+    get::<E>(conn, id).map(|_| false)
 }
 
 /// Live rows matching `filter`, an SQL tail such as `"date = ?1 ORDER BY created_at"`.

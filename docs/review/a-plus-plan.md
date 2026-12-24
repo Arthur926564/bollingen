@@ -97,7 +97,8 @@ confirmed). Adopted:
 ## Owner decisions
 
 Answered 2026-12-18: the recommendations for Q1, Q2 (option C: generated from the Rust
-signatures, in Phase 3), Q5 (done), Q10, Q11 and Q12. Phase 1 is done (D40).
+signatures, in Phase 3), Q5 (done), Q10, Q11 and Q12. Answered 2026-12-24: the recommendations for Q7, Q8
+and Q9, and phases 4 to 7 for Q13. Phases 1 to 4 are done (D40 to D43).
 
 | ID  | Question                                                                                                                                                                                                                                                                            | Recommendation                                                                                                                                                                                                        | Phase |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -199,6 +200,7 @@ Unit tests, e2e tests, tooling → A+; onboarding → A.
 | 5.5 | Toolchain: `rust-toolchain.toml` pinned; MSRV raised to the pinned version (or an MSRV job); `make check` builds `dist/` itself; `make bindings` stops touching the git index. A fresh-clone job runs `npm ci && make devroot && make check` in an `archlinux` container (devroot is pacman-only); on Ubuntu, `make check` skips devroot when system WebKitGTK is present. | Both jobs green with no extra step.            |
 | 5.6 | Prerequisites per distribution (Arch, Ubuntu/Debian, Fedora) for `make check` and e2e; `TAURI_DRIVER` falls back to `PATH`.                                                                                                                                                                                                                                                | Docs, exercised by the 5.5 jobs.               |
 | 5.7 | Coverage reported in CI (`cargo llvm-cov` for core and blockd, Vitest for `src`), with a ratchet: a pull request may not lower it.                                                                                                                                                                                                                                         | CI.                                            |
+| 5.8 | A second launch (`bollingen --toggle` and the like) sometimes crashes while exiting: 3 of 3,908 starts on 2026-12-24, SIGSEGV in `XISelectEvents` on a thread still starting while the main thread runs `exit`. Hand the arguments over before GTK and the X11 threads start, or leave without running exit handlers. Found by m13, which failed once for it.              | 4,000 second launches without a crash.         |
 
 ## Phase 6: CI, release and supply chain
 

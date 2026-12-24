@@ -1,0 +1,220 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Draft } from "../bindings/Draft";
+import type { PlanBlock } from "../bindings/PlanBlock";
+import { UNDO_MS } from "../components/UndoNote";
+import { calls, callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
+import { block, dayPlan } from "../test/fixtures";
+import { PlanView } from "./PlanView";
+
+vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
+
+/** The day as the backend has it: saves replace it, a restore puts a deleted block back. */
+let stored: PlanBlock[];
+const deleted = new Map<string, PlanBlock>();
+let saves: (() => void)[] | undefined;
+
+beforeEach(() => {
+  Element.prototype.scrollTo ??= () => {};
+  stored = [block("a", "Write chapter", 540, 660), block("b", "Email", 690, 720)];
+  deleted.clear();
+  saves = undefined;
+  reply("loadPlan", () => dayPlan(stored));
+  reply("recurringList", []);
+  reply("savePlan", async (_date, blocks: Draft[]) => {
+    if (saves) await new Promise<void>((done) => saves?.push(done));
+    for (const b of stored) if (!blocks.some((d) => d.id === b.id)) deleted.set(b.id, b);
+    stored = blocks.map((d, i) =>
+      block(d.id ?? `new${i}`, d.title, d.startMin, d.endMin, d as object),
+    );
+    return null;
+  });
+  reply("restoreBlock", (_date, id) => {
+    const b = deleted.get(id);
+    if (b && !stored.some((s) => s.id === id)) stored = [...stored, b];
+    return null;
+  });
+});
+afterEach(() => {
+  cleanup();
+  resetApi();
+});
+
+async function open() {
+  render(
+    <PlanView hasOpenSession={false} onSessionStarted={() => {}} onOpenTimetable={() => {}} />,
+  );
+  await settle();
+}
+const press = async (key: string, held: object = {}) => {
+  fireEvent.keyDown(document.body, { key, ...held });
+  await settle();
+};
+const onScreen = () =>
+  [...document.querySelectorAll("[data-block]")].map((b) => b.getAttribute("data-block")).sort();
+const inStore = () => stored.map((b) => b.id).sort();
+
+describe("Plan keys", () => {
+  it("chooses, moves, resizes and re-kinds a block, and starts it", async () => {
+    await open();
+    await press("j");
+    await press("ArrowDown", { shiftKey: true });
+    expect(stored[0]).toMatchObject({ startMin: 555, endMin: 675 });
+    await press("ArrowUp", { altKey: true });
+    expect(stored[0]).toMatchObject({ startMin: 555, endMin: 660 });
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([["a"]]);
+    await press("t");
+    expect(stored[0]?.kind).toBe("shallow");
+    await press("n");
+    expect(stored).toHaveLength(3);
+  });
+
+  it("does nothing to a plan that is read-only", async () => {
+    reply("loadPlan", () => dayPlan(stored, { editable: false, canReplan: false }));
+    await open();
+    await press("j");
+    for (const key of ["n", "t", "Delete", "r"]) await press(key);
+    await press("ArrowDown", { shiftKey: true });
+    expect(calls.map(([name]) => name).filter((n) => /save|replan/.test(n))).toEqual([]);
+  });
+});
+
+describe("undoing a delete", () => {
+  it("brings the same block back, and the next edit keeps it", async () => {
+    await open();
+    await press("j");
+    await press("Delete");
+    expect(inStore()).toEqual(["b"]);
+    expect(screen.getByTestId("undo").textContent).toContain("Write chapter");
+    await press("z", { ctrlKey: true });
+    expect(callsTo("restoreBlock")).toEqual([["2026-12-08", "a"]]);
+    expect(screen.queryByTestId("undo")).toBeNull();
+    await press("ArrowDown", { shiftKey: true });
+    expect(inStore()).toEqual(["a", "b"]);
+    expect(onScreen()).toEqual(["a", "b"]);
+  });
+
+  it("holds while the delete, or an edit after the undo, is still being saved", async () => {
+    await open();
+    saves = [];
+    const finish = async () => {
+      while (saves?.length) {
+        saves.shift()?.();
+        await settle();
+      }
+    };
+    await press("j");
+    await press("Delete");
+    await press("z", { ctrlKey: true });
+    // Undone and edited before the delete was even answered.
+    await press("ArrowDown", { shiftKey: true });
+    expect(onScreen()).toEqual(["a", "b"]);
+    await finish();
+    expect(inStore()).toEqual(["a", "b"]);
+    expect(stored.find((b) => b.id === "a")?.startMin).toBe(555);
+
+    // The delete waits behind another save: the undo replaces it.
+    await press("ArrowUp", { shiftKey: true });
+    await press("Delete");
+    await press("z", { ctrlKey: true });
+    await finish();
+    expect(inStore()).toEqual(["a", "b"]);
+    expect(onScreen()).toEqual(["a", "b"]);
+  });
+
+  it("brings back the edits a delete overtook", async () => {
+    await open();
+    saves = [];
+    await press("j");
+    // The first move is being saved; the second waits, and the delete takes its place.
+    for (let i = 0; i < 2; i++) await press("ArrowDown", { shiftKey: true });
+    await press("Delete");
+    while (saves.length) {
+      saves.shift()?.();
+      await settle();
+    }
+    saves = undefined;
+    expect(inStore()).toEqual(["b"]);
+    await press("z", { ctrlKey: true });
+    expect(stored.find((b) => b.id === "a")?.startMin).toBe(570);
+  });
+
+  it("lists the block once if deleting it had failed", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("Delete");
+    expect(onScreen()).toEqual(["a", "b"]);
+    await press("z", { ctrlKey: true });
+    const [, sent] = callsTo("savePlan").at(-1) as [string, Draft[]];
+    expect(sent.map((d) => d.id).sort()).toEqual(["a", "b"]);
+  });
+
+  it("is withdrawn when the night moves today on", async () => {
+    await open();
+    await press("j");
+    await press("Delete");
+    reply("loadPlan", () => dayPlan(stored, { date: "2026-12-09", today: "2026-12-09" }));
+    await changed("plan");
+    expect(screen.queryByTestId("undo")).toBeNull();
+    await press("z", { ctrlKey: true });
+    expect(callsTo("restoreBlock")).toEqual([]);
+  });
+
+  it("says why when it can't, and shows the plan as it is", async () => {
+    await open();
+    await press("j");
+    await press("Delete");
+    refuse("restoreBlock", "The plan changed since, so the block can't be put back.");
+    fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain("can't be put back");
+    expect(onScreen()).toEqual(["b"]);
+  });
+
+  it("is offered for 8 seconds, on the day it happened", async () => {
+    await open();
+    vi.useFakeTimers();
+    fireEvent.keyDown(document.body, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "Delete" });
+    act(() => void vi.advanceTimersByTime(UNDO_MS - 1));
+    expect(screen.queryByTestId("undo")).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(screen.queryByTestId("undo")).toBeNull();
+    vi.useRealTimers();
+    await settle();
+
+    await press("j");
+    await press("Delete");
+    await press("]");
+    expect(screen.queryByTestId("undo")).toBeNull();
+    await press("z", { ctrlKey: true });
+    expect(callsTo("restoreBlock")).toEqual([]);
+  });
+});
+
+describe("a day you left", () => {
+  it("never replaces the one on screen, however late it answers", async () => {
+    const answers = new Map<string | undefined, () => void>();
+    reply(
+      "loadPlan",
+      (date) =>
+        new Promise((done) =>
+          answers.set(date, () => done(dayPlan([], { date: date ?? "2026-12-08" }))),
+        ),
+    );
+    await open();
+    answers.get(undefined)?.();
+    await settle();
+    await press("]");
+    await press("[");
+    // Two keys on the 8th: the 9th was asked for, then the 7th.
+    answers.get("2026-12-07")?.();
+    await settle();
+    answers.get("2026-12-09")?.();
+    await settle();
+    expect(screen.getByTestId("plan-date").textContent).toContain("Monday 7 December");
+  });
+});

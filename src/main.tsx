@@ -5,11 +5,11 @@ import { Mini } from "./Mini";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { api } from "./lib/api";
 import { keepFocusOffClickedButtons } from "./lib/nav";
-import { applyCachedTheme } from "./lib/theme";
+import { startTheme } from "./lib/theme";
 import "./index.css";
 
 // Before the first paint, so a dark theme never flashes light.
-applyCachedTheme();
+startTheme();
 keepFocusOffClickedButtons(document);
 
 // One bundle, two windows: the full app, or the small timer that follows you around.

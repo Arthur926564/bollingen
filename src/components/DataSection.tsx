@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { api } from "../lib/api";
+import { clearDrafts } from "../lib/drafts";
 import { errorMessage } from "../lib/errors";
-
-type Status = { ok: boolean; text: string } | undefined;
+import { StatusNote, type Status } from "./Status";
 
 /** Export everything, or replace everything from an export. */
 export function DataSection() {
@@ -77,11 +77,12 @@ export function DataSection() {
                 const { content } = pending;
                 setPending(undefined);
                 run(
-                  api
-                    .importJson(content)
-                    .then((r) =>
-                      [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(" "),
-                    ),
+                  api.importJson(content).then((r) => {
+                    clearDrafts();
+                    return [`Imported ${r.rows} records. Backup: ${r.backup}`, ...r.notes].join(
+                      " ",
+                    );
+                  }),
                 );
               }}
             >
@@ -93,15 +94,7 @@ export function DataSection() {
           </div>
         </div>
       )}
-      {status && (
-        <p
-          role="status"
-          data-testid="data-status"
-          className={`text-sm break-all select-text ${status.ok ? "text-muted" : "text-alert"}`}
-        >
-          {status.text}
-        </p>
-      )}
+      <StatusNote status={status} testId="data-status" className="text-sm break-all select-text" />
     </section>
   );
 }

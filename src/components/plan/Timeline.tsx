@@ -16,12 +16,20 @@ import {
 } from "../../lib/timeline";
 import { blockRef } from "../../lib/usePlan";
 
-export const KIND_CLASS: Record<BlockKind, string> = {
+const KIND_CLASS: Record<BlockKind, string> = {
   deep: "bg-deep text-on-deep",
   shallow: "bg-shallow text-ink",
   break: "bg-rest text-ink",
   admin: "bg-admin text-ink",
   commitment: "kind-commitment text-ink",
+};
+
+const LOCKED_CLASS: Record<BlockKind, string> = {
+  deep: "kind-locked [--kind:var(--deep)]",
+  shallow: "kind-locked [--kind:var(--shallow)]",
+  break: "kind-locked [--kind:var(--rest)]",
+  admin: "kind-locked [--kind:var(--admin)]",
+  commitment: "kind-commitment text-muted",
 };
 
 type Drag =
@@ -184,8 +192,9 @@ export function Timeline({
               data-kind={d.kind}
               data-recurring={d.recurringId ? "" : undefined}
               data-event={d.eventId ? "" : undefined}
-              aria-selected={isSelected}
-              className={`absolute overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter,opacity] duration-150 hover:brightness-[1.04] ${KIND_CLASS[d.kind]} ${isLocked ? "opacity-60" : "cursor-grab"} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
+              aria-current={isSelected || undefined}
+              data-locked={isLocked ? "" : undefined}
+              className={`absolute overflow-hidden rounded-md px-2.5 transition-[box-shadow,filter] duration-150 hover:brightness-[1.04] ${isLocked ? LOCKED_CLASS[d.kind] : `cursor-grab ${KIND_CLASS[d.kind]}`} ${isSelected ? "ring-ink ring-offset-paper ring-2 ring-offset-2" : ""}`}
               style={{
                 top: y(d.startMin) + 1,
                 height: h - 2,
@@ -214,7 +223,7 @@ export function Timeline({
                   )}
                   {d.title || "Untitled"}
                 </span>
-                <span className="shrink-0 text-sm opacity-80">
+                <span className="shrink-0 text-sm">
                   {clockLabel(d.startMin)}–{clockLabel(d.endMin)}
                   {sessions.some((s) => s.status === "running" || s.status === "paused")
                     ? " · in session"
