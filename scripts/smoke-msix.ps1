@@ -81,11 +81,14 @@ if ($data -ne $private) { throw 'the data is not in the private place' }
 Close-App
 
 $db = Join-Path $data 'deepwork.db'
-$before = (Get-FileHash $db).Hash
+# The app was cut off, so nearly everything it wrote is still in the file next to the database.
+if ((Get-Item "$db-wal").Length -lt 100KB) { throw 'nothing to lose: the update would prove nothing' }
+function Get-DataHashes { (Get-FileHash $db, "$db-wal").Hash -join ' ' }
+$before = Get-DataHashes
 Add-AppxPackage -Path $second
 $package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.1.0') { throw "updated version: $($package.Version)" }
-if ((Get-FileHash $db).Hash -ne $before) { throw 'the update changed the database' }
+if ((Get-DataHashes) -ne $before) { throw 'the update changed the data' }
 Write-Host 'ok: an update keeps the data'
 # Late enough for the reminder to shut down (17:30).
 $env:BOLLINGEN_FAKE_NOW = [DateTimeOffset]::new((Get-Date).Date.AddHours(20)).ToUnixTimeMilliseconds()
