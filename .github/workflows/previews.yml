@@ -15,6 +15,9 @@ on:
       - src-tauri/Cargo.toml
       - src-tauri/build.rs
       - src-tauri/src/mini.rs
+      - src-tauri/src/store.rs
+      - src-tauri/src/events.rs
+      - src-tauri/src/export.rs
       - e2e/harness.mjs
       - e2e/seed.mjs
       - e2e/run-windows.sh

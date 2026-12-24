@@ -29,7 +29,8 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
 - **Windows through the Microsoft Store (D54):** the package builds, updates and keeps its data on GitHub's machine.
-  The account and the name exist. Next: a message where WebView2 is missing, the Store page, the submission.
+  The account and the name exist. Next: a message where WebView2 is missing, the Store page, a new version number (0.1.0 is already
+  public, as Cloister), then the submission of a package built from `main`.
 - **macOS:** waits for Apple's paid membership (D53, [docs/cross-platform-plan.md](docs/cross-platform-plan.md)).
 - Ideas, not planned: a browser extension for a friendlier "blocked" page
   (`docs/blocking-research.md`, option 4); an import that merges, the first step towards sync.
