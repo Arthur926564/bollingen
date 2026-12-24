@@ -4,8 +4,8 @@ import {
   bestMove,
   canMove,
   daySays,
+  dives,
   gaps,
-  hourSays,
   length,
   moveSays,
   nextPlace,
@@ -21,6 +21,19 @@ describe("the lost hour", () => {
     // The numbers the page shows before any script runs, and its claim.
     expect([1, 2, 3, 4, 6, 12].map((n) => fit(n, 90))).toEqual([4, 3, 4, 0, 0, 0]);
     expect([1, 2, 3, 4, 6, 12].map((n) => fit(n, 25))).toEqual([16, 15, 16, 15, 14, 13]);
+  });
+
+  it("leaves dives that stop six minutes short when cut in four", () => {
+    const four = dives(spread(4), 90);
+    expect(four.map((d) => [Math.round(d.depth), d.fits, d.short])).toEqual(
+      Array.from({ length: 5 }, () => [84, 0, 6]),
+    );
+    expect(dives(spread(1), 90).map((d) => [d.depth, d.fits, d.short])).toEqual([
+      [210, 2, 0],
+      [210, 2, 0],
+    ]);
+    // Far from enough is not a near miss.
+    expect(dives(spread(12), 90).every((d) => d.short === 0)).toBe(true);
   });
 
   it("is always an hour, inside the day", () => {
@@ -69,16 +82,6 @@ it("lets the arrow keys take a meeting past the others", () => {
 });
 
 describe("the sentences", () => {
-  it("say what the first picture shows", () => {
-    // As written in index.html, for a page without scripts.
-    expect(hourSays(1, 90)).toBe(
-      "In one piece, the hour leaves two stretches of 3 h 30 min. Four sessions of 1 h 30 min still fit.",
-    );
-    expect(hourSays(4, 90)).toBe(
-      "Four pieces of 15 minutes leave five stretches of 1 h 24 min. Not one session of 1 h 30 min fits, though seven hours are still free.",
-    );
-  });
-
   it("say what the second one shows, before and after a move", () => {
     expect(daySays(SAMPLE, 90)).toBe(
       "One session of 1 h 30 min fits. The longest free stretch is 2 h.",

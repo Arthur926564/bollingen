@@ -33,6 +33,21 @@ export function spread(n) {
   });
 }
 
+/**
+ * The line of one day, for drawing: for each free stretch, how long it lasts (its depth), how
+ * many whole sessions fit, and how little is missing for one more when it is a near miss.
+ */
+export function dives(busy, need) {
+  return gaps(busy)
+    .filter(([start, end]) => end - start > 0.5)
+    .map(([start, end]) => {
+      const depth = end - start;
+      const fits = Math.floor((depth + 1e-6) / need);
+      const short = Math.round(need - depth);
+      return { start, end, depth, fits, short: fits === 0 && short <= 10 ? short : 0 };
+    });
+}
+
 /** How many sessions fit around `meetings` (`{ start, length }`). */
 export const room = (meetings, need) =>
   sessions(gaps(meetings.map((m) => [m.start, m.start + m.length])), need).length;
@@ -89,22 +104,7 @@ const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const count = (n, need) => `${word(n)} session${n === 1 ? "" : "s"} of ${length(need)}`;
 const fit = (n) => (n === 1 ? "fits" : "fit");
 
-/** What the first picture says: the lost hour in `pieces`, for work that needs `need` minutes. */
-export function hourSays(pieces, need) {
-  const free = gaps(spread(pieces));
-  const n = sessions(free, need).length;
-  const cut =
-    pieces === 1
-      ? "In one piece, the hour leaves two stretches of"
-      : `${capital(word(pieces))} pieces of ${LOST / pieces} minutes leave ${word(pieces + 1)} stretches of`;
-  const left =
-    n === 0
-      ? `Not one session of ${length(need)} fits, though seven hours are still free.`
-      : `${capital(count(n, need))} still ${fit(n)}.`;
-  return `${cut} ${length(free[0][1])}. ${left}`;
-}
-
-/** What the second picture says about the day as it stands. */
+/** What the page says about the day as it stands. */
 export function daySays(meetings, need) {
   const n = room(meetings, need);
   const free = gaps(meetings.map((m) => [m.start, m.start + m.length]));

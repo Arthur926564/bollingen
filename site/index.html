@@ -21,96 +21,91 @@
     />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
+    <script src="start.js"></script>
     <script type="module" src="page.js"></script>
   </head>
   <body>
-    <header>
-      <nav aria-label="Page">
-        <a class="name" href="#top"
-          ><img src="icon.svg" width="28" height="28" alt="" />Bollingen</a
-        >
-        <a href="#app">The app</a>
-        <a href="#install">Install</a>
-        <a href="https://github.com/Arthur926564/bollingen">Source</a>
-      </nav>
-    </header>
     <main id="top">
-      <section style="padding-top: 24px">
-        <div class="words">
-          <h1>You lost an hour today. How much did it cost?</h1>
-          <p>
-            Eight hours of work, one hour of interruptions, and work that needs a long stretch.
-            Break the hour apart.
-          </p>
-          <p class="note">
-            <a href="#app">Bollingen</a> is a free Linux app for planning around it.
-          </p>
-        </div>
-        <div
-          class="day"
-          id="hour"
-          role="img"
-          aria-label="A workday from 9:00 to 17:00, described below"
-        >
-          <i class="fit" style="left: 0; width: 18.4%">1 h 30 min</i>
-          <i class="fit" style="left: 18.75%; width: 18.4%">1 h 30 min</i>
-          <i class="cut" style="left: 43.75%; width: 12.5%"></i>
-          <i class="fit" style="left: 56.25%; width: 18.4%">1 h 30 min</i>
-          <i class="fit" style="left: 75%; width: 18.4%">1 h 30 min</i>
-        </div>
-        <div class="hours" aria-hidden="true">
-          <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span>
-        </div>
-        <div class="result">
-          <b id="hour-count">4</b>
-          <p id="hour-says" aria-live="polite">
-            In one piece, the hour leaves two stretches of 3 h 30 min. Four sessions of 1 h 30 min
-            still fit.
-          </p>
-        </div>
-        <div class="controls" data-needs-script hidden>
-          <fieldset id="pieces">
-            <legend>The lost hour, in this many pieces</legend>
-          </fieldset>
-          <fieldset id="need">
-            <legend>Your work needs this long at a time</legend>
-          </fieldset>
+      <section class="story" id="story">
+        <div class="stage">
+          <header>
+            <nav aria-label="Page">
+              <a class="name" href="#top"
+                ><img src="icon.svg" width="28" height="28" alt="" />Bollingen</a
+              >
+              <a href="#app">The app</a>
+              <a href="#install">Install</a>
+              <a href="https://github.com/Arthur926564/bollingen">Source</a>
+            </nav>
+          </header>
+          <div class="captions">
+            <div class="caption on">
+              <h1>You lost an hour today. How much did it cost?</h1>
+              <p>
+                This line is your day. The longer nobody interrupts you, the deeper it goes. Scroll
+                to cut the hour up.
+              </p>
+            </div>
+            <div class="caption">
+              <h2>Say your work needs an hour and a half at a time</h2>
+              <p>
+                Each time the line passes that depth, one session fits. With the hour in one piece:
+                four.
+              </p>
+            </div>
+            <div class="caption">
+              <h2>Cut the hour in three</h2>
+              <p>
+                Three interruptions of 20 minutes. The dives are shorter, and four sessions still
+                fit.
+              </p>
+            </div>
+            <div class="caption">
+              <h2>Now cut it in four</h2>
+              <p>Every dive stops six minutes short. Not one session fits.</p>
+            </div>
+            <div class="caption">
+              <h2>It was the same hour all along</h2>
+              <p>
+                Twelve interruptions of five minutes. Seven hours are still free, and none of them
+                is deep.
+              </p>
+            </div>
+          </div>
+          <div class="tally" id="tally" aria-hidden="true"><b>4</b> <span>sessions fit</span></div>
+          <div class="sea"><svg id="hour" aria-hidden="true"></svg></div>
         </div>
       </section>
 
-      <section class="deep" data-needs-script hidden>
+      <section class="yours" id="yours" data-needs-script hidden>
         <div class="words">
           <h2>So move the meetings, not the work</h2>
-          <p>
-            A sample day with three meetings and lunch. Drag them, or ask for the one move that
-            helps most.
-          </p>
+          <p>A sample day. Drag the meetings, or ask for the one move that helps most.</p>
         </div>
-        <div class="day" id="day"></div>
-        <div class="hours" aria-hidden="true">
-          <span>9:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span>
+        <div class="controls">
+          <button type="button" class="main" id="best">Find the best move</button>
+          <button type="button" id="again">Start again</button>
+          <label for="need">
+            <span>Your work needs <output id="need-says" for="need">1 h 30 min</output></span>
+            <input type="range" id="need" min="20" max="150" step="5" value="90" />
+          </label>
         </div>
         <div class="result">
           <b id="day-count">1</b>
           <p id="day-says" aria-live="off"></p>
         </div>
-        <div class="controls">
-          <fieldset aria-label="The sample day">
-            <button type="button" class="main" id="best">Find the best move</button>
-            <button type="button" id="again">Start again</button>
-          </fieldset>
-        </div>
-        <p class="note" style="margin-top: 28px">
-          This is arithmetic, not a study: it counts the whole sessions that fit in the free time of
-          a day. How long your work needs is for you to say.
+        <div class="sea" id="day"><svg id="line" aria-hidden="true"></svg></div>
+        <p class="note">
+          This is arithmetic, not a study: depth is only the time since the last interruption. How
+          long your work needs is for you to say.
         </p>
       </section>
 
-      <section class="paper" id="app">
+      <section class="water" id="app">
         <div class="words">
           <h2>Bollingen is a notebook for that kind of day</h2>
           <p>
-            A quiet desktop app for people whose work needs long stretches: writing, studying,
+            A free, quiet Linux app for people whose work needs long stretches: writing, studying,
             programming, research. It follows the practices of Cal Newport's book
             <cite>Deep Work</cite>, from the morning plan to the end of the day.
           </p>
@@ -180,7 +175,7 @@
         </div>
       </section>
 
-      <section>
+      <section class="paper">
         <div class="words"><h2>What you should know first</h2></div>
         <div class="facts">
           <div>
@@ -228,7 +223,7 @@
         </div>
       </section>
 
-      <section class="paper" id="install">
+      <section class="paper install" id="install">
         <div class="words">
           <h2>Install it on Linux</h2>
           <p>For 64-bit Intel and AMD computers. Take the file that matches your system.</p>
