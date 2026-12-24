@@ -3,7 +3,7 @@ D := scripts/with-devroot.sh
 # single-instance lock, dry-run blocking. Only the Arch package (`make package`) is the real app.
 DEV_CONFIG := --config src-tauri/tauri.dev.conf.json
 
-.PHONY: dist check audit coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots site
+.PHONY: dist check audit coverage cross fmt lint test bindings build dev e2e devroot package bundle screenshots store-screenshots site
 
 check: lint test bindings
 	@echo "check: all green"
@@ -96,3 +96,10 @@ screenshots:
 	cargo build --release --quiet -p bollingen-blockd
 	BOLLINGEN_BINARY=$(CURDIR)/target/prod/release/bollingen SHOTS_DIR=$(CURDIR)/docs/screenshots \
 		$(D) e2e/run.sh e2e/screenshots.e2e.mjs
+
+# The Microsoft Store page's pictures (docs/store-page.md), with the build of `make screenshots`.
+store-screenshots:
+	CARGO_TARGET_DIR=$(CURDIR)/target/prod $(D) npx tauri build --no-bundle
+	cargo build --release --quiet -p bollingen-blockd
+	STORE_SHOTS=1 E2E_SCREEN=1440x900 BOLLINGEN_BINARY=$(CURDIR)/target/prod/release/bollingen \
+		SHOTS_DIR=$(CURDIR)/docs/screenshots/store $(D) e2e/run.sh e2e/screenshots.e2e.mjs

@@ -87,7 +87,8 @@ $db = Join-Path $data 'deepwork.db'
 if ((Get-Item "$db-wal").Length -lt 100KB) { throw 'nothing to lose: the update would prove nothing' }
 function Get-DataHashes { (Get-FileHash $db, "$db-wal").Hash -join ' ' }
 $before = Get-DataHashes
-Add-AppxPackage -Path $second
+# WebView2 outlives a stopped app for a moment, and Windows would refuse the update.
+Add-AppxPackage -Path $second -ForceApplicationShutdown
 $package = Get-AppxPackage -Name $name
 if ($package.Version -ne '1.1.1.0') { throw "updated version: $($package.Version)" }
 if ((Get-DataHashes) -ne $before) { throw 'the update changed the data' }

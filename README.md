@@ -63,7 +63,7 @@ The AppImage needs FUSE 2, which recent Ubuntu releases don't install by default
 Releases after 0.1.0 come with a signed statement of which commit each file was built from:
 the release notes say how to check it.
 
-Bollingen doesn't update itself and makes no network requests. To hear about new versions,
+Bollingen doesn't update itself and makes no network requests ([privacy](PRIVACY.md)). To hear about new versions,
 use **Watch → Custom → Releases** on this page. To build it yourself, see
 [docs/development.md](docs/development.md).
 

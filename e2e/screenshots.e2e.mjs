@@ -1,4 +1,6 @@
 // Demo data and README screenshots: `make screenshots` (writes docs/screenshots/).
+// With STORE_SHOTS=1, the Microsoft Store's: the same days as the Windows version shows them,
+// without site and app blocking, which it doesn't have, and at a size the Store takes.
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,6 +8,14 @@ import { test } from "node:test";
 import { DAY, iso, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedDistractions, seedPlan, seedRows, seedSessions } from "./seed.mjs";
+
+const STORE = process.env.STORE_SHOTS === "1";
+const open = async (options) => {
+  const env = STORE ? { ...options.env, BOLLINGEN_FAKE_PLATFORM: "windows-store" } : options.env;
+  const app = await launch({ ...options, env });
+  if (STORE) await app.resize(1440, 900);
+  return app;
+};
 
 // Thursday 3 December 2026, 10:20 local time: the plan and the review.
 const NOW = new Date(2026, 11, 3, 10, 20).getTime();
@@ -91,16 +101,18 @@ test("README screenshots", async () => {
       { weekStart: iso(MONDAY - 11 * 7 * DAY), targetMinutes: 600 },
       { weekStart: iso(MONDAY), targetMinutes: 720 },
     ],
-    blocklist: [
-      { kind: "site", value: "news.ycombinator.com" },
-      { kind: "site", value: "reddit.com" },
-      { kind: "site", value: "youtube.com" },
-      { kind: "app", value: "discord" },
-      { kind: "app", value: "telegram-desktop", enabled: false },
-    ],
+    blocklist: STORE
+      ? []
+      : [
+          { kind: "site", value: "news.ycombinator.com" },
+          { kind: "site", value: "reddit.com" },
+          { kind: "site", value: "youtube.com" },
+          { kind: "app", value: "discord" },
+          { kind: "app", value: "telegram-desktop", enabled: false },
+        ],
   });
 
-  app = await launch({ dataDir, env: startingAt(NOW) });
+  app = await open({ dataDir, env: startingAt(NOW) });
   try {
     await app.goTo("plan");
     await app.waitForText("Re-planned at 10:00");
@@ -149,7 +161,7 @@ test("README screenshots", async () => {
     ["--hosts", hosts, "--socket", socket],
     { stdio: "inherit" },
   );
-  app = await launch({
+  app = await open({
     dataDir,
     env: { ...startingAt(LATER), BOLLINGEN_BLOCKD_SOCKET: socket },
   });
@@ -169,11 +181,13 @@ test("README screenshots", async () => {
     await app.execute("document.querySelector('nav').dispatchEvent(new MouseEvent('mouseleave'))");
     await app.screenshot("plan-in-session");
 
-    await app.goTo("blocking");
-    await app.waitForText("Site blocking helper connected.");
-    await app.waitForText("during your deep session");
-    await waitFor(() => readFileSync(hosts, "utf8").includes("reddit.com"), "sites blocked");
-    await app.screenshot("blocking");
+    if (!STORE) {
+      await app.goTo("blocking");
+      await app.waitForText("Site blocking helper connected.");
+      await app.waitForText("during your deep session");
+      await waitFor(() => readFileSync(hosts, "utf8").includes("reddit.com"), "sites blocked");
+      await app.screenshot("blocking");
+    }
     await app.goTo("focus");
 
     await app.press("e");
