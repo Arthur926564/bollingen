@@ -339,20 +339,16 @@ function WaylandShortcuts({ help }: { help: DesktopHelp }) {
   );
 }
 
-/** Fixed colours, so each choice previews itself whatever the current theme. */
-const SWATCH: Record<Exclude<Theme, "system">, { paper: string; ink: string; deep: string }> = {
-  light: { paper: "#edf1f2", ink: "#152732", deep: "#1c5273" },
-  dark: { paper: "#101a21", ink: "#dbe6ea", deep: "#6fb0cf" },
-};
-
+/** A theme in miniature: `data-theme` gives its palette, whatever the page's is. */
 function Swatch({ theme }: { theme: Theme }) {
-  const half = (t: keyof typeof SWATCH, clip?: string) => (
+  const half = (t: Exclude<Theme, "system">, clip?: string) => (
     <span
-      className="absolute inset-0 grid content-center gap-1 px-2"
-      style={{ background: SWATCH[t].paper, clipPath: clip }}
+      data-theme={t}
+      className="bg-paper absolute inset-0 grid content-center gap-1 px-2"
+      style={{ clipPath: clip }}
     >
-      <span className="h-1 w-7 rounded-full" style={{ background: SWATCH[t].ink }} />
-      <span className="h-1 w-4 rounded-full" style={{ background: SWATCH[t].deep }} />
+      <span className="bg-ink h-1 w-7 rounded-full" />
+      <span className="bg-deep h-1 w-4 rounded-full" />
     </span>
   );
   return (

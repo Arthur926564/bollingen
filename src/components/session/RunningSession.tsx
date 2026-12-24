@@ -132,7 +132,7 @@ export function RunningSession({
         role="timer"
         aria-label={remaining >= 0 ? "Time remaining" : "Time over plan"}
         data-testid="remaining"
-        className={`my-10 text-[clamp(5rem,16vw,11rem)] leading-none font-light tracking-tight ${paused ? "opacity-45" : ""}`}
+        className={`my-10 text-[clamp(5rem,16vw,11rem)] leading-none font-light tracking-tight ${paused ? "text-muted" : ""}`}
       >
         {formatClock(remaining)}
         <div className="bg-rule mt-6 h-px w-full max-w-xl" aria-hidden>

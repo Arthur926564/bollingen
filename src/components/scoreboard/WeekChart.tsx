@@ -89,7 +89,7 @@ export function WeekChart({
             </div>
             <div className="border-rule w-full border-t" />
             <span
-              className={`text-sm ${day.date === today ? "text-ink font-semibold" : "text-muted"} ${day.isFuture ? "opacity-60" : ""}`}
+              className={`text-sm ${day.date === today ? "text-ink font-semibold" : "text-muted"} ${day.isFuture ? "font-light" : ""}`}
             >
               {weekdayShort(day.date)}
             </span>
