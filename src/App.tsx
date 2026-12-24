@@ -23,6 +23,7 @@ import { keyLabel } from "./lib/platform";
 
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
+  const [leftAlone, setLeftAlone] = useState<string[]>([]);
   const sessions = useSessionState();
   const shutdown = useShutdown();
   // Only labels a dev build: if it fails, Settings says so (it reads it too).
@@ -117,6 +118,8 @@ export function App() {
               <PlanView
                 key={planDate ?? "today"}
                 initialDate={planDate}
+                leftAlone={leftAlone}
+                onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
                 hasOpenSession={deep}
                 onSessionStarted={() => setView("focus")}
                 onOpenTimetable={() => {

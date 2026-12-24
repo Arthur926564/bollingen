@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { keyLabel } from "../lib/platform";
 import { useShortcuts } from "../lib/shortcuts";
 
-/** How long a delete can be undone (the owner's Q8). */
+/** How long a delete, or a move the app suggested, can be undone (the owner's Q8). */
 export const UNDO_MS = 8000;
 
 /** What was deleted last, for as long as it can be undone. */
@@ -18,7 +18,15 @@ export function useUndo<T>() {
 }
 
 /** "Deleted “Write chapter 3”. Undo", at the foot of the window; Ctrl Z too. */
-export function UndoNote({ title, onUndo }: { title: string | undefined; onUndo: () => void }) {
+export function UndoNote({
+  title,
+  did = "Deleted",
+  onUndo,
+}: {
+  title: string | undefined;
+  did?: "Deleted" | "Moved";
+  onUndo: () => void;
+}) {
   const shown = title !== undefined;
   useShortcuts("undo", { undo: () => (shown ? onUndo() : false) });
   return (
@@ -32,7 +40,9 @@ export function UndoNote({ title, onUndo }: { title: string | undefined; onUndo:
           className="bg-sheet border-rule view-in pointer-events-auto flex max-w-md items-center gap-3 rounded-md border py-2 pr-2 pl-4 shadow-lg"
           data-testid="undo"
         >
-          <span className="truncate">Deleted {title ? `“${title}”` : "the block"}.</span>
+          <span className="truncate">
+            {did} {title ? `“${title}”` : "the block"}.
+          </span>
           <button type="button" className="btn shrink-0 px-2.5 py-1" onClick={onUndo}>
             Undo <kbd>{keyLabel("Ctrl Z")}</kbd>
           </button>
