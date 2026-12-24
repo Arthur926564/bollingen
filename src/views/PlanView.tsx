@@ -76,7 +76,11 @@ export function PlanView({
   const others = () => drafts.filter((d) => blockRef(d) !== selected);
   const bounds = plan && { start: plan.windowStart, end: plan.windowEnd };
 
-  const run = (p: Promise<unknown>) => p.catch((e: unknown) => setError(errorMessage(e)));
+  const run = (p: Promise<unknown>) =>
+    p.then(
+      () => setError(undefined),
+      (e: unknown) => setError(errorMessage(e)),
+    );
   // The backend works from what is saved: let the edits made so far get there first.
   const startAfterSaving = async (id: string) => {
     await saved();

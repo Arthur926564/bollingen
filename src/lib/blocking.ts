@@ -20,15 +20,21 @@ export function statusSentence(e: Enforcement): string {
     .filter(Boolean)
     .join(" and ");
   if (decision.active) {
-    const open = sitesOpen(e) ? "Your sites are not blocked." : "";
-    if (!what) return open || "Blocking is on, but your blocklist is empty.";
+    const but = sitesOpen(e)
+      ? "Your sites are not blocked."
+      : siteEntries === 0 && e.sitesBlocked
+        ? "Your sites are still blocked."
+        : "";
+    if (!what) return but || "Blocking is on, but your blocklist is empty.";
     const until =
       decision.reason === "deepSession"
         ? "during your deep session"
         : `until ${clockLabel(decision.changesAt ?? 0)}, your next internet window`;
-    return `Blocking ${what} ${until}. ${open}`.trim();
+    return `Blocking ${what} ${until}. ${but}`.trim();
   }
   if (e.sitesBlocked) return "Your sites are still blocked.";
+  // With nothing to block, the only thing that can fail is lifting a block.
+  if (e.error) return "Your sites may still be blocked.";
   if (decision.inWindow) {
     return `Internet window open until ${clockLabel(decision.changesAt ?? 0)}.`;
   }

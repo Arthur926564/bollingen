@@ -49,11 +49,12 @@ export function BlockPanel({
   const locked = !plan.editable || (info?.locked ?? false);
   const bounds = { start: plan.windowStart, end: plan.windowEnd };
   const [title, setTitle] = useState(block.title);
-  // The two halves of a block re-planned while it ran share this panel: follow their titles.
-  const [seen, setSeen] = useState(block.title);
-  if (seen !== block.title) {
-    setSeen(block.title);
-    setTitle(block.title);
+  // The two halves of a block re-planned while it ran share this panel: each shows its own title.
+  // A new block getting its id keeps what you are typing.
+  const [seen, setSeen] = useState(block.id);
+  if (seen !== block.id) {
+    setSeen(block.id);
+    if (seen) setTitle(block.title);
   }
 
   return (

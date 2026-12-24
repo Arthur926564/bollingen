@@ -21,7 +21,7 @@ const e = (
     appEntries: apps,
   },
   helper: "connected",
-  sitesBlocked: decision.active ?? false,
+  sitesBlocked: (decision.active ?? false) && sites > 0,
   stopped: [],
   error: null,
 });
@@ -72,6 +72,13 @@ describe("blocking sentences", () => {
     const stuck = { ...e({}), sitesBlocked: true, error: "Could not lift the site block: refused" };
     expect(statusSentence(stuck)).toBe("Your sites are still blocked.");
     expect(helperSentence(stuck)).toContain("Could not lift the site block: refused");
+    expect(statusSentence({ ...stuck, sitesBlocked: false })).toBe(
+      "Your sites may still be blocked.",
+    );
+    const emptied = { ...e({ active: true, reason: "deepSession" }, 0, 1), sitesBlocked: true };
+    expect(statusSentence(emptied)).toBe(
+      "Blocking 1 app during your deep session. Your sites are still blocked.",
+    );
   });
 
   it("explains the helper", () => {

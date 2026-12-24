@@ -102,6 +102,19 @@ describe("Plan after a refused save", () => {
     expect(screen.getByRole("alert").textContent).toContain("wasn't saved (disk full)");
     await press("s");
     expect(callsTo("startBlock")).toEqual([["a"]]);
+    expect(screen.queryByText(/wasn't saved/)).toBeNull();
+  });
+
+  it("keeps the title you typed when its save is refused", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Long new title" } });
+    fireEvent.blur(field);
+    await settle();
+    expect(screen.getByRole("alert").textContent).toContain("disk full");
+    expect(field.value).toBe("Long new title");
   });
 
   it("waits for a save still on its way", async () => {
@@ -128,6 +141,13 @@ it("shows each half's own title when a block was re-planned in two", async () =>
   const title = () => document.querySelector<HTMLInputElement>("input[name=blockTitle]")?.value;
   expect(title()).toBe("Write 2");
   await press("k");
+  expect(title()).toBe("Write");
+  // The same title in both, and a new one still being typed in the first.
+  stored = stored.map((b) => ({ ...b, title: "Write" }));
+  await changed("plan");
+  const field = document.querySelector("input[name=blockTitle]") as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "Write 3" } });
+  await press("j");
   expect(title()).toBe("Write");
 });
 
