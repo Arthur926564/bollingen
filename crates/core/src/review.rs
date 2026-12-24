@@ -349,24 +349,7 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
     let next = start + Days::new(7);
     let daily = scoreboard::daily_minutes(conn)?;
     let targets = scoreboard::targets(conn)?;
-    let target = score::target_for(start, &targets);
-    let week = scoreboard::Week {
-        start: start.to_string(),
-        target_minutes: target,
-        total_minutes: score::week_total(&daily, start),
-        days: score::days_of_week(start)
-            .iter()
-            .map(|d| {
-                let minutes = daily.get(d).copied().unwrap_or(0);
-                scoreboard::Day {
-                    date: d.to_string(),
-                    minutes,
-                    level: score::level(minutes, target),
-                    is_future: *d > ctx.today,
-                }
-            })
-            .collect(),
-    };
+    let week = scoreboard::week(start, ctx.today, &daily, &targets);
     let history: Vec<WeeklyReview> = repo::find(
         db.conn(),
         "completed_at IS NOT NULL ORDER BY week_start DESC",

@@ -50,6 +50,8 @@ pub struct Week {
     pub start: String,
     pub target_minutes: i64,
     pub total_minutes: i64,
+    /// Before your first session and your first target: nothing to compare.
+    pub before_start: bool,
     pub days: Vec<Day>,
 }
 
@@ -126,7 +128,7 @@ pub fn active_goal(conn: &Connection) -> Result<Option<Goal>> {
     repo::find_one(conn, "ended_on IS NULL", &[])
 }
 
-fn week(
+pub(crate) fn week(
     start: NaiveDate,
     today: NaiveDate,
     daily: &DailyMinutes,
@@ -137,6 +139,7 @@ fn week(
         start: start.to_string(),
         target_minutes: target,
         total_minutes: score::week_total(daily, start),
+        before_start: score::before_start(start, daily, targets),
         days: score::days_of_week(start)
             .iter()
             .map(|d| {

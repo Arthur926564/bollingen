@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InternetSchedule } from "../bindings/InternetSchedule";
 import { clearDrafts } from "../lib/drafts";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
-import { enforcement, scoreboard, settings, shutdownState } from "../test/fixtures";
+import { enforcement, scoreboard, week, settings, shutdownState } from "../test/fixtures";
 import { BlockingView } from "./BlockingView";
 import { ScoreboardView } from "./ScoreboardView";
 import { SettingsView } from "./SettingsView";
@@ -129,6 +129,26 @@ describe("Scoreboard", () => {
     answer();
     await settle();
     expect(field("goal").value).toBe("Finish by March");
+  });
+
+  it("compares nothing before the first session", async () => {
+    const before = { beforeStart: true };
+    reply(
+      "scoreboard",
+      scoreboard({ thisWeek: week("2026-12-07", before), lastWeek: week("2026-11-30", before) }),
+    );
+    const first = render(<ScoreboardView />);
+    await settle();
+    expect(screen.getByText("Your first logged session starts the count.")).toBeTruthy();
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/of 10 h|to go|even share/);
+    first.unmount();
+
+    reply("scoreboard", scoreboard());
+    render(<ScoreboardView />);
+    await settle();
+    expect(screen.getByRole("meter")).toBeTruthy();
+    expect(screen.getByTestId("week-total").textContent).toBe("0 min of 10 h");
   });
 
   it("changes the weekly target, or not", async () => {

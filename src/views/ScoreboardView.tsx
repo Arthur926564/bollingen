@@ -46,7 +46,11 @@ export function ScoreboardView() {
               />
               <Stat
                 label="Last week"
-                value={`${formatMinutes(s.lastWeek.totalMinutes)} of ${formatMinutes(s.lastWeek.targetMinutes)}`}
+                value={
+                  s.lastWeek.beforeStart
+                    ? "–"
+                    : `${formatMinutes(s.lastWeek.totalMinutes)} of ${formatMinutes(s.lastWeek.targetMinutes)}`
+                }
               />
             </dl>
             {runLine(s.weeks) && (
