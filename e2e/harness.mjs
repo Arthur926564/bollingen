@@ -11,13 +11,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { now, startingAt } from "./clock.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+const WINDOWS = process.platform === "win32";
+const EXE = WINDOWS ? ".exe" : "";
 /** `BOLLINGEN_BINARY` tests another build, e.g. the one inside the Arch package. */
-export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, "target/release/bollingen");
+export const BINARY = process.env.BOLLINGEN_BINARY ?? join(root, `target/release/bollingen${EXE}`);
 const DEVROOT_DRIVER = join(root, ".devroot/cargo/bin/tauri-driver");
 /** `make devroot` installs one; otherwise the one on PATH. */
 const DRIVER =
@@ -69,8 +71,16 @@ export const runCli = (dataDir, ...args) =>
     stdio: "ignore",
   });
 
-/** PID of the app instance using `dataDir`, or of any of this run's when null (from /proc). */
+/** PID of the app instance using `dataDir`, or of any of this run's when null (from /proc). On
+ * Windows, of any instance: the tests run one at a time there, on a machine of their own. */
 export function appPid(dataDir, binary = BINARY) {
+  if (WINDOWS) {
+    const filter = `IMAGENAME eq ${basename(binary)}`;
+    const list = execFileSync("tasklist", ["/FI", filter, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+    });
+    return Number(/^"[^"]+","(\d+)"/m.exec(list)?.[1]) || undefined;
+  }
   const [name, value] = dataDir
     ? ["BOLLINGEN_DATA_DIR", dataDir]
     : ["E2E_TMP", process.env.E2E_TMP];
@@ -188,6 +198,54 @@ async function startDriver(env) {
   }
 }
 
+/**
+ * Windows: the app itself, built with a debugging port (DEBUG_PORT, previews.yml) that Edge's
+ * driver attaches to: the webview ignores one asked for in the environment. Through
+ * tauri-driver no session starts on GitHub's machines (actions/runner-images#14738).
+ */
+async function startAttached(env, binary, args) {
+  // `appPid` can't tell a test's app from your own there, and `stop` ends what it finds.
+  if (process.env.GITHUB_ACTIONS !== "true") throw new Error("on Windows, these run in CI only");
+  const [port, debugPort] = [await freePort(), process.env.DEBUG_PORT];
+  const app = spawn(binary, args, {
+    env: {
+      ...env,
+      // Its own, or it would join a browser still closing from the last test.
+      WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(process.env.E2E_TMP, "webview-")),
+    },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  const driver = spawn(process.env.EDGE_DRIVER, [`--port=${port}`], { stdio: "ignore" });
+  const answers = (p, path) =>
+    fetch(`http://127.0.0.1:${p}${path}`, { signal: AbortSignal.timeout(2_000) }).then((r) => r.ok);
+  try {
+    await waitFor(() => answers(debugPort, "/json/version"), "the app's debugging port", 30_000);
+    await waitFor(() => answers(port, "/status"), "msedgedriver");
+  } catch (error) {
+    driver.kill();
+    // Which arguments the webview really got.
+    const list =
+      "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | % CommandLine";
+    execFileSync("powershell", ["-NoProfile", "-Command", list], { stdio: "inherit" });
+    killTree(app.pid);
+    throw new Error(`${error.message}; the app's exit code: ${app.exitCode}`, { cause: error });
+  }
+  const capabilities = {
+    browserName: "webview2",
+    "ms:edgeOptions": { debuggerAddress: `127.0.0.1:${debugPort}` },
+  };
+  return { driver, port, capabilities };
+}
+
+/** Windows: a process and what it started (the webview's own processes). */
+const killTree = (pid) => {
+  try {
+    execFileSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+  } catch {
+    // Already gone.
+  }
+};
+
 /** `dataDir: null` lets the app use its platform data folder (under the test's XDG dirs). */
 export async function launch({
   dataDir = freshDataDir(),
@@ -195,12 +253,17 @@ export async function launch({
   binary = BINARY,
   args = [],
 } = {}) {
-  const { driver, port } = await startDriver({
+  const appEnv = {
     ...process.env,
     ...(dataDir === null ? {} : { BOLLINGEN_DATA_DIR: dataDir }),
     ...startingAt(now()),
     ...env,
-  });
+  };
+  const {
+    driver,
+    port,
+    capabilities = { "tauri:options": { application: binary, args } },
+  } = WINDOWS ? await startAttached(appEnv, binary, args) : await startDriver(appEnv);
   const base = `http://127.0.0.1:${port}`;
 
   async function call(method, path, body) {
@@ -219,13 +282,15 @@ export async function launch({
   const stop = async () => {
     driver.kill();
     await waitFor(() => driver.exitCode !== null || driver.signalCode !== null, "driver gone");
+    // The driver only attached to it there, so ending the session leaves it open.
+    if (WINDOWS) killTree(appPid(dataDir, binary));
     await waitFor(() => !appPid(dataDir, binary), "the app gone", 5_000).catch(() => {
       const pid = appPid(dataDir, binary);
       if (pid) process.kill(pid, "SIGKILL");
     });
   };
   const { sessionId } = await call("POST", "/session", {
-    capabilities: { alwaysMatch: { "tauri:options": { application: binary, args } } },
+    capabilities: { alwaysMatch: capabilities },
   }).catch(async (error) => {
     await stop(); // Left running, it would keep the whole run from ending.
     throw error;
@@ -429,10 +494,11 @@ export async function launch({
     },
   };
 
-  await waitFor(
-    () => execute("return document.querySelector('#root > *') !== null"),
-    "app shell",
-  ).catch(async (error) => {
+  await waitFor(async () => {
+    // The driver may have picked the mini window.
+    if (WINDOWS) await app.switchTo("main");
+    return execute("return document.querySelector('#root > *') !== null");
+  }, "app shell").catch(async (error) => {
     await stop();
     throw error;
   });

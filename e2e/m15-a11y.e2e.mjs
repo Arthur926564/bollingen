@@ -52,6 +52,12 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
         await app.goTo(screen);
         await waitFor(() => app.execute("return document.querySelector('main h1') !== null"));
         await check(`${name}, ${screen}`);
+        // Only the page scrolls, never the window around it: Windows shows a second scrollbar.
+        assert.equal(
+          await app.execute("return document.documentElement.scrollHeight - window.innerHeight"),
+          0,
+          `${name}, ${screen}: the window scrolls`,
+        );
       }
       await app.goTo("plan");
       await waitFor(() => app.execute("return document.querySelector('[data-locked]') !== null"));

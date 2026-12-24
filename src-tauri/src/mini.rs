@@ -52,7 +52,7 @@ pub fn should_show(
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
+    let mut window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title(TITLE)
         // Not `.resizable(false)`: GTK would then pin the window to WebKit's natural size,
         // 200 px tall, whatever size is asked for. It has no frame to resize it by anyway.
@@ -64,8 +64,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .focused(false)
         // Clicking its buttons must not pull keyboard focus away from your work.
         .focusable(false)
-        .visible(false)
-        .build()?;
+        .visible(false);
+    // On Windows both windows share one browser, which refuses a second set of arguments. Only
+    // the build for the Windows tests has any (.github/workflows/previews.yml).
+    let main = app.config().app.windows.first();
+    if let Some(args) = main.and_then(|w| w.additional_browser_args.as_ref()) {
+        window = window.additional_browser_args(args);
+    }
+    window.build()?;
     Ok(())
 }
 

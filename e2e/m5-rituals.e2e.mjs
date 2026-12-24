@@ -166,16 +166,15 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
 
     // The block is in next Monday's plan, and next week's target is 12 h.
     await app.goTo("plan");
-    await app.press("]");
-    for (
-      let i = 0;
-      i < 7 &&
-      !(await app.text("[data-testid=plan-date]")).includes(
-        String(new Date(nextMonday).getUTCDate()),
-      );
-      i++
-    )
+    const shown = () => app.text("[data-testid=plan-date]");
+    const nextNumber = String(new Date(nextMonday).getUTCDate());
+    await waitFor(shown, "the plan");
+    for (let i = 0; i < 8 && !(await shown()).includes(nextNumber); i++) {
+      // Pressed again before the next day is there, the key could skip one.
+      const before = await shown();
       await app.press("]");
+      await waitFor(async () => (await shown()) !== before, "the next day");
+    }
     await app.waitForText("Thesis: discussion", "[data-testid=timeline]");
   } finally {
     await app.quit();

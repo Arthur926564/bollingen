@@ -5,7 +5,10 @@ import { join, resolve } from "node:path";
 import { iso, now } from "./clock.mjs";
 import { appPid } from "./harness.mjs";
 
-const SEED = resolve(import.meta.dirname, "../target/release/examples/bollingen-seed");
+const SEED = resolve(
+  import.meta.dirname,
+  `../target/release/examples/bollingen-seed${process.platform === "win32" ? ".exe" : ""}`,
+);
 
 /** `{ table: [row] }`: columns in camelCase; what a row leaves out has a default. */
 export function seedRows(dataDir, tables) {
