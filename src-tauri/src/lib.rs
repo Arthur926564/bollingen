@@ -37,13 +37,14 @@ fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 pub fn run() {
+    // Changes the environment, so before the handover: its D-Bus connection starts threads.
+    let desktop = desktop::Desktop::current();
+    desktop::apply_rendering_workaround(desktop);
     let context = tauri::generate_context!();
     let args: Vec<String> = std::env::args().collect();
     if handover::to_running_app(&context.config().identifier, &args) {
         return;
     }
-    let desktop = desktop::Desktop::current();
-    desktop::apply_rendering_workaround(desktop);
     log::log_panics();
     tauri::Builder::default()
         // Must be first: a second launch `handover` missed hands its arguments over and exits.
