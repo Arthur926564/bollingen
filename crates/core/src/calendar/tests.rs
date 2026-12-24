@@ -312,6 +312,27 @@ fn removing_a_timetable_from_today_on() {
 }
 
 #[test]
+fn an_undone_delete_keeps_the_event_unless_its_timetable_is_gone() {
+    let mut db = Db::open_in_memory().unwrap();
+    let file = ics("T", &[algorithms(ALGO.0, ALGO.1)]);
+    let cal = import(&mut db, &file, "t.ics", None, NOW, &Utc)
+        .unwrap()
+        .calendar;
+    let lecture = plan(&mut db, MON1, NOW).blocks[0].clone();
+    planner::remove_block(&mut db, MON1, &lecture.id, NOW, &Utc).unwrap();
+    planner::restore_block(&mut db, MON1, &lecture.id, NOW, &Utc).unwrap();
+    assert_eq!(
+        plan(&mut db, MON1, NOW).blocks[0].event_id,
+        lecture.event_id
+    );
+
+    planner::remove_block(&mut db, MON1, &lecture.id, NOW, &Utc).unwrap();
+    remove(&mut db, &cal.id, NOW, &Utc).unwrap();
+    planner::restore_block(&mut db, MON1, &lecture.id, NOW, &Utc).unwrap();
+    assert_eq!(plan(&mut db, MON1, NOW).blocks[0].event_id, None);
+}
+
+#[test]
 fn new_uids_for_the_same_lectures_change_nothing() {
     let mut db = Db::open_in_memory().unwrap();
     let file = |uid: &str| {

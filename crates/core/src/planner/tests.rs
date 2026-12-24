@@ -294,3 +294,67 @@ fn first_plan_deep_minutes_does_not_materialise_weekly_rules() {
     assert!(planned.is_empty(), "the Saturdays ahead were never opened");
     assert_eq!(revisions(&db), before, "nothing was written");
 }
+
+/// Deletes the block titled `title` from today's plan; its id.
+fn delete(db: &mut Db, title: &str, now: i64) -> String {
+    let p = load(db, None, None, now, &Utc).unwrap();
+    let id = p
+        .blocks
+        .iter()
+        .find(|b| b.title == title)
+        .unwrap()
+        .id
+        .clone();
+    remove_block(db, DATE, &id, now, &Utc).unwrap();
+    id
+}
+
+fn titles(db: &Db, now: i64) -> Vec<String> {
+    let p = load(db, None, None, now, &Utc).unwrap();
+    p.blocks.into_iter().map(|b| b.title).collect()
+}
+
+#[test]
+fn a_deleted_block_comes_back_with_its_session() {
+    let mut db = Db::open_in_memory().unwrap();
+    morning(&mut db);
+    let p = load(&db, None, None, at(541), &Utc).unwrap();
+    let open = start_block(&mut db, &p.blocks[0].id, at(541), &Utc).unwrap();
+    let id = delete(&mut db, "Write chapter", at(542));
+    assert_eq!(titles(&db, at(542)), ["Walk", "Email", "Proofs"]);
+    restore_block(&mut db, DATE, &id, at(543), &Utc).unwrap();
+    let p = load(&db, None, None, at(543), &Utc).unwrap();
+    assert_eq!((p.blocks.len(), &p.blocks[0].id), (4, &id));
+    assert_eq!(p.blocks[0].sessions[0].id, open.session.meta.id);
+    // Pressed twice, or before the delete was saved: nothing to do.
+    restore_block(&mut db, DATE, &id, at(544), &Utc).unwrap();
+    assert_eq!(titles(&db, at(544)).len(), 4);
+}
+
+#[test]
+fn undo_is_refused_when_the_place_is_taken_or_the_day_moved_on() {
+    let mut db = Db::open_in_memory().unwrap();
+    morning(&mut db);
+    let id = delete(&mut db, "Proofs", at(500));
+    let lecture = d(BlockKind::Commitment, "Lecture", 790, 850);
+    add_block(&mut db, DATE, lecture, at(500), &Utc).unwrap();
+    // A commitment may overlap it.
+    restore_block(&mut db, DATE, &id, at(500), &Utc).unwrap();
+
+    let id = delete(&mut db, "Proofs", at(500));
+    let errands = d(BlockKind::Admin, "Errands", 850, 870);
+    add_block(&mut db, DATE, errands, at(500), &Utc).unwrap();
+    let e = restore_block(&mut db, DATE, &id, at(500), &Utc).unwrap_err();
+    assert!(matches!(e, Error::Invalid(_)), "{e}");
+    assert!(!titles(&db, at(500)).contains(&"Proofs".to_owned()));
+
+    let id = delete(&mut db, "Email", at(500));
+    replan(&mut db, at(510), &Utc).unwrap();
+    let e = restore_block(&mut db, DATE, &id, at(511), &Utc).unwrap_err();
+    assert!(matches!(e, Error::Conflict(_)), "{e}");
+    let tomorrow = at(1440 + 300);
+    let e = restore_block(&mut db, DATE, &id, tomorrow, &Utc).unwrap_err();
+    assert!(matches!(e, Error::Conflict(_)), "{e}");
+    let e = restore_block(&mut db, DATE, "nope", at(511), &Utc).unwrap_err();
+    assert!(matches!(e, Error::NotFound(_)), "{e}");
+}
