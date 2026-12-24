@@ -1081,9 +1081,9 @@ installer isn't good enough, not even as a preview.
   brings them, and it sends notifications under the id Windows gave it.
 - **The Store's name and publisher** are in `packaging/windows/identity.json`. They aren't secret: they are in every
   package, and publishing takes the account.
-- **Not done:** the Store page, and a person trying it. Some Windows 10 computers
-  lack WebView2, which the installer fetches and the Store package can't: the app must say so and link to it before it is
-  submitted.
+- **Without WebView2,** which a few Windows 10 computers lack, the app can't show a window. The installer fetches it and the
+  Store's copy can't, so the app says what is missing and offers Microsoft's download page.
+- **Not done:** the Store page, and a person trying it.
 
 ## Open questions for me
 

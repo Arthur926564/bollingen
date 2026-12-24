@@ -330,6 +330,7 @@ dependencies = [
  "tauri-winrt-notification",
  "tempfile",
  "ts-rs",
+ "windows-sys 0.61.2",
  "zbus 5.19.0",
 ]
 

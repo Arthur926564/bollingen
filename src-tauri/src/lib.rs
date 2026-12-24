@@ -17,6 +17,8 @@ mod state;
 mod store;
 mod ticker;
 mod tray;
+#[cfg(windows)]
+mod webview;
 
 use tauri::{Manager, WindowEvent};
 
@@ -46,6 +48,10 @@ pub fn run() {
     let context = tauri::generate_context!();
     let args: Vec<String> = std::env::args().collect();
     if handover::to_running_app(&context.config().identifier, &args) {
+        return;
+    }
+    #[cfg(windows)]
+    if !webview::ready() {
         return;
     }
     log::log_panics();

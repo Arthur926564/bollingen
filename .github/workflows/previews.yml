@@ -16,6 +16,7 @@ on:
       - src-tauri/build.rs
       - src-tauri/src/mini.rs
       - src-tauri/src/store.rs
+      - src-tauri/src/webview.rs
       - src-tauri/src/events.rs
       - src-tauri/src/export.rs
       - e2e/harness.mjs

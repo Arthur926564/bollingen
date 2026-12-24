@@ -36,6 +36,8 @@ zbus = "5"
 # Notifications of the Store's copy (`events::notify`); the notification plugin uses it too.
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.8"
+# The message box when WebView2 is missing (`webview.rs`).
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 
 
 [dev-dependencies]
