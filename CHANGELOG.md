@@ -136,6 +136,7 @@ before 1.0, a minor version may change things in ways you notice.
   about once in 1,300 times (the action itself always worked).
 - The tally is called "urges" everywhere (the tray and Settings said "distractions"), and the
   weekly target's editor has a Cancel button.
+- A screen opened just as a save finished could keep showing what was there before. It no longer misses it.
 - **Planner: a title or a valid time you are typing is no longer lost** when you press the timeline
   before leaving the field: another block, an empty spot, or a drag of the same block.
 - Planner: starting a session or re-planning right after an edit waits for it to be saved, and

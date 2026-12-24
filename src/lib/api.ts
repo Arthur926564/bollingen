@@ -13,6 +13,9 @@ import type { Topic } from "../bindings/Topic";
 import type { WindowRequest } from "../bindings/WindowRequest";
 import type { Repeat } from "../bindings/Repeat";
 
+const changeHandlers = new Set<(topic: Topic) => void>();
+let listening: Promise<unknown> | undefined;
+
 export const api = {
   appInfo: () => call("app_info"),
   getSettings: () => call("get_settings"),
@@ -98,10 +101,17 @@ export const api = {
   autostart: () => call("autostart_get"),
   setAutostart: (enabled: boolean) => call("autostart_set", { enabled }),
 
-  /** Subscribe to what the backend changed; returns an unsubscribe function. */
+  /**
+   * Subscribe to what the backend changed; returns an unsubscribe function. The window listens
+   * once and for good: a subscription of its own takes each screen a moment, and it would miss a
+   * save that ends meanwhile and keep showing what was there before.
+   */
   onChanged(handler: (topic: Topic) => void): () => void {
-    const pending = listen<Topic>("changed", (e) => handler(e.payload));
-    return () => void pending.then((stop) => stop());
+    listening ??= listen<Topic>("changed", (e) => {
+      for (const h of [...changeHandlers]) h(e.payload);
+    });
+    changeHandlers.add(handler);
+    return () => void changeHandlers.delete(handler);
   },
   /** Subscribe to what the tray, a hotkey or the command line asks the window to do. */
   onRequest(handler: (request: WindowRequest) => void): () => void {
