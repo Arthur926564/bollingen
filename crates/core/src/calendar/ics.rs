@@ -11,7 +11,7 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike, Utc};
 use icalendar::parser::{read_calendar, unfold, Component, Property};
-use rrule::{RRule, Unvalidated};
+use rrule::{Frequency, RRule, Unvalidated};
 
 /// Most occurrences one file may hold (a term of lectures is a few hundred).
 pub const MAX_OCCURRENCES: usize = 5000;
@@ -80,6 +80,22 @@ impl When {
             When::Floating(n) => n.date(),
             When::Zoned(z) => z.date_naive(),
             When::Date(d) => d,
+        }
+    }
+
+    /// This time as the series starting at `series` writes its own: some exporters leave the zone
+    /// out of an EXDATE or RECURRENCE-ID, or write it in UTC.
+    fn like<Tz: TimeZone>(self, series: When, tz: &Tz) -> When {
+        match (self, series) {
+            (When::Floating(n), When::Zoned(z)) => z
+                .timezone()
+                .from_local_datetime(&n)
+                .earliest()
+                .map_or(self, When::Zoned),
+            (When::Zoned(z), When::Floating(_)) => {
+                When::Floating(z.with_timezone(tz).naive_local())
+            }
+            _ => self,
         }
     }
 
@@ -313,7 +329,8 @@ fn split_until(rule: &str) -> (String, Option<Until>) {
 }
 
 /// The starts an RRULE gives from `start`, between `from` and `to` (wall times, generous:
-/// the caller filters exactly). `None` when rrule can't read or build the rule.
+/// the caller filters exactly). `None` when rrule can't read or build the rule, or it repeats by the
+/// minute or second: no timetable does, and one from years ago takes seconds to unfold.
 fn expand<Tz: TimeZone>(
     rule: &str,
     start: When,
@@ -329,6 +346,9 @@ fn expand<Tz: TimeZone>(
         _ => u,
     });
     let parsed: RRule<Unvalidated> = rule.parse().ok()?;
+    if matches!(parsed.get_freq(), Frequency::Minutely | Frequency::Secondly) {
+        return None;
+    }
     // Floating times are expanded as wall clock on UTC, so nothing depends on the machine's
     // zone; zoned ones in their own zone (rrule keeps the wall time across clock changes).
     let (zone, dtstart) = match start {
@@ -427,7 +447,9 @@ pub fn parse<Tz: TimeZone>(
     let mut warnings = Vec::new();
     // (uid, occurrence key) → occurrence; overrides replace by key, last one wins.
     let mut out: BTreeMap<(String, String), (When, Duration, String)> = BTreeMap::new();
-    let mut overrides: Vec<(String, String, Event)> = Vec::new();
+    let mut overrides: Vec<(String, When, Event)> = Vec::new();
+    // How each series writes its times, for overrides that write theirs another way.
+    let mut series: BTreeMap<String, When> = BTreeMap::new();
     // Series left out (cancelled, all-day, …): their moved occurrences go too.
     let mut dropped: BTreeSet<String> = BTreeSet::new();
 
@@ -462,7 +484,7 @@ pub fn parse<Tz: TimeZone>(
         };
         if let Some(rid) = prop(c, "RECURRENCE-ID") {
             match times.one(rid) {
-                Some(original) => overrides.push((uid, original.key(), event)),
+                Some(original) => overrides.push((uid, original, event)),
                 None => skipped.unreadable += 1,
             }
             continue;
@@ -515,10 +537,11 @@ pub fn parse<Tz: TimeZone>(
             for v in times.values(p).into_iter().flatten() {
                 match v {
                     When::Date(d) => excluded_dates.insert(d),
-                    w => excluded_keys.insert(w.key()),
+                    w => excluded_keys.insert(w.like(start, tz).key()),
                 };
             }
         }
+        series.insert(uid.clone(), start);
         for s in starts {
             if excluded_keys.contains(&s.key()) || excluded_dates.contains(&s.own_date()) {
                 continue;
@@ -535,10 +558,24 @@ pub fn parse<Tz: TimeZone>(
         }
     }
 
-    for (uid, key, event) in overrides {
+    // The first occurrence of each series on each day, before any is moved: a RECURRENCE-ID may
+    // name only the day.
+    let mut on_day: BTreeMap<(String, NaiveDate), String> = BTreeMap::new();
+    for ((uid, key), (start, ..)) in &out {
+        on_day
+            .entry((uid.clone(), start.own_date()))
+            .or_insert_with(|| key.clone());
+    }
+    for (uid, original, event) in overrides {
         if dropped.contains(&uid) {
             continue;
         }
+        let original = series.get(&uid).map_or(original, |s| original.like(*s, tz));
+        let key = match original {
+            When::Date(d) => on_day.get(&(uid.clone(), d)).cloned(),
+            _ => None,
+        }
+        .unwrap_or_else(|| original.key());
         if event.cancelled {
             if out.remove(&(uid, key)).is_some() {
                 skipped.cancelled += 1;

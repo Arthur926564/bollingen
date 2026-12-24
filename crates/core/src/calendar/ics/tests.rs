@@ -407,3 +407,74 @@ fn absurd_lengths_are_left_out_instead_of_overflowing() {
     }
     assert_eq!(parse_zh(&one("DURATION:PT1H30M")).occurrences.len(), 1);
 }
+
+/// A Monday 09:15 lecture in Zurich, with `more` in its event and `after` following it.
+fn lecture(more: &str, after: &str) -> Parsed {
+    parse_zh(&cal(&format!(
+        "BEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Zurich:20260914T091500\r\n\
+         DURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\n{more}SUMMARY:Algebra\r\nEND:VEVENT\r\n{after}"
+    )))
+}
+
+fn moved(id: &str, rest: &str) -> String {
+    format!("BEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID{id}\r\n{rest}SUMMARY:Algebra\r\nEND:VEVENT\r\n")
+}
+
+#[test]
+fn an_exception_written_without_the_zone_still_finds_its_lecture() {
+    let without_21st = ["Mon 14 Sep 09:15 Algebra", "Mon 28 Sep 09:15 Algebra"];
+    for exdate in ["20260921T091500", "20260921T071500Z"] {
+        let p = lecture(&format!("EXDATE:{exdate}\r\n"), "");
+        assert_eq!(starts(&p), without_21st, "{exdate}");
+    }
+    let start = "DTSTART;TZID=Europe/Zurich:20260922T140000\r\nDURATION:PT1H\r\n";
+    for id in [
+        ":20260921T091500",
+        ":20260921T071500Z",
+        ";VALUE=DATE:20260921",
+    ] {
+        let p = lecture("", &moved(id, &format!("{start}STATUS:CANCELLED\r\n")));
+        assert_eq!(starts(&p), without_21st, "cancelled by {id}");
+        assert_eq!(p.skipped.cancelled, 1);
+        let p = lecture("", &moved(id, start));
+        assert_eq!(
+            starts(&p),
+            [
+                "Mon 14 Sep 09:15 Algebra",
+                "Tue 22 Sep 14:00 Algebra",
+                "Mon 28 Sep 09:15 Algebra"
+            ],
+            "moved by {id}"
+        );
+        // Stored: an update of the timetable finds the lecture by it.
+        assert_eq!(p.occurrences[1].occurrence, "20260921T071500Z");
+    }
+}
+
+#[test]
+fn a_floating_series_takes_an_exception_in_utc() {
+    let p = parse_zh(&cal(
+        "BEGIN:VEVENT\r\nUID:f\r\nDTSTART:20260914T091500\r\nDURATION:PT1H\r\n\
+         RRULE:FREQ=WEEKLY;COUNT=2\r\nEXDATE:20260921T071500Z\r\nSUMMARY:Gym\r\nEND:VEVENT\r\n",
+    ));
+    assert_eq!(starts(&p), ["Mon 14 Sep 09:15 Gym"]);
+}
+
+#[test]
+fn an_event_repeating_by_the_minute_is_left_out_and_said() {
+    let event = |uid: &str, rule: &str| {
+        format!(
+            "BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTART:19700101T090000\r\nDURATION:PT1H\r\n\
+             RRULE:{rule}\r\nSUMMARY:{uid}\r\nEND:VEVENT\r\n"
+        )
+    };
+    let p = parse_zh(&cal(&format!(
+        "{}{}{}",
+        event("minutes", "FREQ=MINUTELY"),
+        event("seconds", "FREQ=SECONDLY"),
+        event("daily", "FREQ=HOURLY;BYHOUR=9")
+    )));
+    assert_eq!(p.warnings.len(), 2, "{:?}", p.warnings);
+    assert_eq!(p.occurrences.len(), 365);
+    assert!(p.occurrences.iter().all(|o| o.title == "daily"));
+}
