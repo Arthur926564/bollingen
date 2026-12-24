@@ -477,6 +477,7 @@ export async function launch({
       });
       if (failed) throw new Error(failed);
     },
+    resize: (width, height) => call("POST", `${s}/window/rect`, { width, height }),
     screenshot: async (name) => {
       mkdirSync(SHOTS, { recursive: true });
       await sleep(900); // Let the 700 ms depth transition finish.

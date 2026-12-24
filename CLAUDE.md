@@ -5,20 +5,21 @@ SQLite. Decisions in `DECISIONS.md` (index first), status in `PROGRESS.md`, all 
 
 ## Commands
 
-| Command            | What it does                                                                      |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `make devroot`     | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
-| `make check`       | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
-| `make cross`       | Clippy for Windows and macOS from Linux (stub C tools, nothing linked)            |
-| `make build`       | Release binaries (dev identity, D20): `target/release/bollingen`, `-blockd`       |
-| `make e2e`         | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
-| `make dev`         | Hot-reloading dev app (opens a window on your desktop)                            |
-| `make coverage`    | Line coverage of core, helper and `src/`; fails below `coverage.json`             |
-| `make audit`       | cargo-deny (`deny.toml`) and npm audit; needs the network                         |
-| `make fmt`         | Format everything                                                                 |
-| `make package`     | Arch package of the current commit: `packaging/arch/*.pkg.tar.zst`                |
-| `make bundle`      | .deb, .rpm, AppImage as the release job builds them: `target/prod/release/bundle` |
-| `make screenshots` | Regenerate `docs/screenshots/` from seeded demo data                              |
+| Command                  | What it does                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `make devroot`           | One-off: fetch WebKitGTK 4.1 + Xvfb into `.devroot/` (no root, D7)                |
+| `make check`             | prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings              |
+| `make cross`             | Clippy for Windows and macOS from Linux (stub C tools, nothing linked)            |
+| `make build`             | Release binaries (dev identity, D20): `target/release/bollingen`, `-blockd`       |
+| `make e2e`               | Build, then drive the real app headlessly (screenshots: `artifacts/`)             |
+| `make dev`               | Hot-reloading dev app (opens a window on your desktop)                            |
+| `make coverage`          | Line coverage of core, helper and `src/`; fails below `coverage.json`             |
+| `make audit`             | cargo-deny (`deny.toml`) and npm audit; needs the network                         |
+| `make fmt`               | Format everything                                                                 |
+| `make package`           | Arch package of the current commit: `packaging/arch/*.pkg.tar.zst`                |
+| `make bundle`            | .deb, .rpm, AppImage as the release job builds them: `target/prod/release/bundle` |
+| `make screenshots`       | Regenerate `docs/screenshots/` from seeded demo data                              |
+| `make store-screenshots` | The same for the Microsoft Store page, as on Windows                              |
 
 Any cargo command touching `src-tauri` needs the wrapper: `scripts/with-devroot.sh cargo …`.
 `cargo test -p bollingen-core` needs neither wrapper nor display.
