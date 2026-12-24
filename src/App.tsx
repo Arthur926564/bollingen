@@ -21,6 +21,11 @@ import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
 import { keyLabel } from "./lib/platform";
 
+/** A field that saves when you leave it (a block's title) saves before its page goes. */
+function leaveField() {
+  if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
+}
+
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
   const sessions = useSessionState();
@@ -40,6 +45,7 @@ export function App() {
   useEffect(
     () =>
       api.onRequest((request) => {
+        leaveField();
         setView("focus");
         if (request === "focusStart") setStartSignal((n) => n + 1);
         else setEndRequested(true);
@@ -48,8 +54,7 @@ export function App() {
   );
 
   const goTo = (next: ViewId) => {
-    // A field that saves when you leave it (a block's title) saves before its page goes.
-    if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    leaveField();
     if (next === "plan") setPlanDate(undefined);
     setView(next);
   };

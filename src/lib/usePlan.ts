@@ -95,7 +95,8 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   /** Undo deleting `block` from the day on screen. */
   const restore = useCallback(
     (block: Draft) => {
-      const next = [...drafts, block];
+      // Still listed if deleting it failed.
+      const next = [...drafts.filter((d) => blockRef(d) !== blockRef(block)), block];
       // Never saved, so there is no row to bring back.
       if (!plan || !block.id) return commit(next);
       setDrafts(next);

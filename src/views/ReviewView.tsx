@@ -253,7 +253,7 @@ function Review({ data }: { data: ReviewData }) {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => refuse() || void save(true)}
+            onClick={() => refuse() || void save(!completed || retarget)}
           >
             {completed ? "Save review" : "Complete review"}
           </button>

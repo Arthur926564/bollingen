@@ -141,6 +141,17 @@ describe("undoing a delete", () => {
     expect(stored.find((b) => b.id === "a")?.startMin).toBe(570);
   });
 
+  it("lists the block once if deleting it had failed", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("Delete");
+    expect(onScreen()).toEqual(["a", "b"]);
+    await press("z", { ctrlKey: true });
+    const [, sent] = callsTo("savePlan").at(-1) as [string, Draft[]];
+    expect(sent.map((d) => d.id).sort()).toEqual(["a", "b"]);
+  });
+
   it("is withdrawn when the night moves today on", async () => {
     await open();
     await press("j");

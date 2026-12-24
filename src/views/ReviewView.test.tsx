@@ -117,8 +117,11 @@ describe("Weekly review", () => {
     reply("review", reviewData({ review: done }));
     const view = render(<ReviewView />);
     await settle();
+    await goTo("Plan deep blocks");
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    await settle();
     await goTo("Next target");
-    expect(saved().at(-1)?.[1]).toBe(false);
+    expect(saved().map(([, complete]) => complete)).toEqual([false, false, false]);
     type("nextTarget", "12");
     view.unmount();
     expect(saved().at(-1)).toMatchObject([{ nextTargetMinutes: 720 }, true]);

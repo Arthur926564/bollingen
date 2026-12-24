@@ -9,6 +9,8 @@ type Result<K extends Name> = Awaited<ReturnType<Api[K]>>;
 
 const replies = new Map<string, (...args: never[]) => unknown>();
 const listeners = new Set<(topic: Topic) => void>();
+type WindowRequest = Parameters<Parameters<Api["onRequest"]>[0]>[0];
+const requests = new Set<(what: WindowRequest) => void>();
 
 /** Every backend call made, as `[name, ...args]`. */
 export const calls: [name: string, ...args: unknown[]][] = [];
@@ -23,7 +25,11 @@ export const callsTo = (name: Name) =>
 export const fakeApi = new Proxy({} as Api, {
   get: (_, name: string) => {
     if (name === "windowLabel") return () => "main";
-    if (name === "onRequest") return () => () => {};
+    if (name === "onRequest")
+      return (handler: (request: WindowRequest) => void) => {
+        requests.add(handler);
+        return () => requests.delete(handler);
+      };
     if (name === "onChanged")
       return (handler: (topic: Topic) => void) => {
         listeners.add(handler);
@@ -57,6 +63,10 @@ export async function changed(...topics: Topic[]) {
     for (const t of topics) for (const l of [...listeners]) l(t);
   });
 }
+
+/** A global shortcut or the tray asks the window for something. */
+export const request = (what: WindowRequest) =>
+  act(async () => requests.forEach((handler) => handler(what)));
 
 /** Let the pending answers arrive. */
 export const settle = () => act(async () => {});
