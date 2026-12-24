@@ -53,6 +53,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D46** What a review of phases 1 to 6 found
 - **D47** Docs that say what is true now
 - **D48** What a second grading found
+- **D49** Show the evidence with its limits; no "science-based" slogan
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -970,6 +971,23 @@ A fresh agent graded the whole app after phase 7; another reviewed the plan for 
   update matches by what they look like.
 - **The CI failure of the typed-title test was the test's:** it measured the page while it slid in.
 - **Left as they are:** the planner's save queue (subtle, but tested); chrono (D45).
+
+## D49 — Show the evidence with its limits; no "science-based" slogan (2026-12-24)
+
+The idea was to set Bollingen apart by resting on current research. A second literature search
+([06](docs/research/06-update-2026-12-24.md)) says how to do that honestly.
+
+- **No slogan.** Scientific wording raises people's trust in an app whether or not it is earned, and no study
+  has tested Bollingen. The app says so wherever it shows evidence; a test refuses "proven" and the like.
+- **"Why?" on each screen** opens the practices of that screen: what was found, how strong it is, what it
+  doesn't show, the papers. Only when asked, never during a session. It includes what we have no
+  evidence for, such as the 90-minute default.
+- **One list, `src/lib/evidence.ts`;** a test writes `docs/evidence.md` from it, so the two can't
+  differ. A claim changes in `docs/research/` first.
+- **The number behind D38 was too good.** It leaned on d ≈ 0.65 for if-then plans; the effect is real but much smaller. The plan stays: it
+  costs one sentence a week.
+- **Not built:** background noise (it slightly hurts people without ADHD), and advice on sleep,
+  caffeine or exercise (not a planner's job).
 
 ## Open questions for me
 

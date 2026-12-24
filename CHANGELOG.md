@@ -88,6 +88,8 @@ before 1.0, a minor version may change things in ways you notice.
 - Imported shortcuts work at once instead of after a restart. The internet schedule keeps your
   unsaved edits when you switch screens.
 - Screen readers hear which block you are on in the planner.
+- **"Why?" on each screen**: what studies found about the practice, how strong that evidence is and
+  what it doesn't show, with sources. The same page is in the documentation.
 - **The planner keeps up with the clock.** The red line moves, and a page left open overnight shows
   the new day. It waits while you are typing.
 - **`Ctrl Enter` works wherever you are** on Shutdown and in the weekly review, and saves the session

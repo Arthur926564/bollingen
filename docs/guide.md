@@ -83,6 +83,11 @@ The numbers in brackets are the keys that open each screen.
 | Shutdown complete     | The phrase that ends the ritual. Newport says it aloud; in Bollingen it's the last button                         |
 | Helper                | `bollingen-blockd`, the small optional service that blocks sites. See [Site blocking](../README.md#site-blocking) |
 
+## Why these practices
+
+**Why?** at the top of each screen shows the research behind it, with its limits. The same text
+is in [What the research says](evidence.md).
+
 ## Your record
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
