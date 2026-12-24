@@ -1,0 +1,85 @@
+# Installs the Store package, opens the app, updates it and removes it, to see what becomes of
+# the data. For a throwaway machine (.github/workflows/previews.yml): it trusts a certificate
+# made on the spot, and refuses to run anywhere else.
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This installs and removes Bollingen: CI only.' }
+. $PSScriptRoot/smoke-common.ps1
+
+# Stand-ins for what the Store account will give.
+$name = 'Bollingen.Smoke'
+$publisher = 'CN=Bollingen smoke test'
+
+# In AppData, like the real folder, so Windows treats it the same way.
+$folder = 'bollingen-msix-smoke'
+$env:BOLLINGEN_DATA_DIR = Join-Path $env:LOCALAPPDATA $folder
+$data = $null
+
+trap {
+  Save-Screen 'msix-failed'
+  if ($data) { Get-Content (Join-Path $data 'bollingen.log') -ErrorAction SilentlyContinue }
+  Get-AppxLog -ErrorAction SilentlyContinue | Select-Object -First 20 | Out-Host
+  break
+}
+
+$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
+  -CertStoreLocation Cert:\CurrentUser\My `
+  -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
+$cer = Join-Path $env:RUNNER_TEMP 'smoke.cer'
+Export-Certificate $certificate -FilePath $cer | Out-Null
+Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+
+function New-Package([string]$version) {
+  $file = & $PSScriptRoot/msix.ps1 -Name $name -Publisher $publisher -PublisherName 'Smoke test' `
+    -AppVersion $version -Out (Join-Path $env:RUNNER_TEMP 'msix')
+  $signtool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/signtool.exe" |
+    Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+  & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $file.FullName | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw "signtool ended with $LASTEXITCODE" }
+  $file.FullName
+}
+function Open-App {
+  # By its alias: a start from the Start menu wouldn't pass BOLLINGEN_DATA_DIR on.
+  Start-Process (Join-Path $env:LOCALAPPDATA 'Microsoft/WindowsApps/bollingen.exe')
+  Wait-Until 'its window' { Test-Window }
+  Start-Sleep 8
+  if (-not (Get-Process bollingen -ErrorAction SilentlyContinue)) { throw 'the app ended by itself' }
+}
+function Close-App {
+  Get-Process bollingen | Stop-Process -Force
+  Wait-Until 'the app ended' { -not (Get-Process bollingen -ErrorAction SilentlyContinue) }
+}
+
+$first = New-Package '0.1.0'
+$second = New-Package '0.1.1'
+
+Add-AppxPackage $first
+$package = Get-AppxPackage $name
+if ($package.Version -ne '1.1.0.0') { throw "installed version: $($package.Version)" }
+Open-App
+Save-Screen 'msix-open'
+
+$private = Join-Path $env:LOCALAPPDATA "Packages/$($package.PackageFamilyName)/LocalCache/Local/$folder"
+$plain = Join-Path $env:LOCALAPPDATA $folder
+$data = @($private, $plain) | Where-Object { Test-Path (Join-Path $_ 'deepwork.db') } | Select-Object -First 1
+if (-not $data) { throw 'no database in either place' }
+Write-Host "ok: the data is in $data"
+if ($data -ne $private) { throw 'the data is not in the private place' }
+Close-App
+
+$db = Join-Path $data 'deepwork.db'
+$before = (Get-FileHash $db).Hash
+Add-AppxPackage $second
+$package = Get-AppxPackage $name
+if ($package.Version -ne '1.1.1.0') { throw "updated version: $($package.Version)" }
+if ((Get-FileHash $db).Hash -ne $before) { throw 'the update changed the database' }
+Write-Host 'ok: an update keeps the data'
+Open-App
+if (Test-Path (Join-Path $data 'bollingen.log')) { throw 'the app logged an error' }
+Write-Host 'ok: the updated app opens it'
+Close-App
+
+Remove-AppxPackage $package.PackageFullName
+Wait-Until 'uninstalled' { -not (Get-AppxPackage $name) }
+# Not a pass or a fail: what people have to be told before they uninstall.
+Start-Sleep 5
+Write-Host "after uninstalling, the data is still there: $(Test-Path $db)"
