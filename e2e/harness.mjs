@@ -221,6 +221,10 @@ async function startAttached(env, binary, args) {
     await waitFor(() => answers(port, "/status"), "msedgedriver");
   } catch (error) {
     driver.kill();
+    // Which arguments the webview really got.
+    const list =
+      "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | % CommandLine";
+    execFileSync("powershell", ["-NoProfile", "-Command", list], { stdio: "inherit" });
     killTree(app.pid);
     throw new Error(`${error.message}; the app's exit code: ${app.exitCode}`, { cause: error });
   }

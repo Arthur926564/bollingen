@@ -10,7 +10,8 @@ app=/Applications/Bollingen.app
 mkdir -p artifacts/smoke
 
 mount=$(mktemp -d)
-hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$bundle"/dmg/*.dmg
+# It shows the licence and asks for agreement first.
+PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$bundle"/dmg/*.dmg <<<Y >/dev/null
 cp -R "$mount/Bollingen.app" "$app"
 hdiutil detach "$mount"
 
@@ -23,7 +24,15 @@ codesign --verify --deep --strict --verbose=2 "$app"
 export BOLLINGEN_DATA_DIR=$RUNNER_TEMP/smoke-data
 "$app/Contents/MacOS/bollingen" &
 pid=$!
-trap 'kill $pid 2>/dev/null || true' EXIT
+finish() {
+  local status=$?
+  if [[ $status -ne 0 ]]; then
+    cat "$BOLLINGEN_DATA_DIR/bollingen.log" 2>/dev/null || true
+    screencapture -x artifacts/smoke/macos-failed.png || true
+  fi
+  kill "$pid" 2>/dev/null || true
+}
+trap finish EXIT
 for _ in $(seq 60); do [[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]] && break; sleep 1; done
 [[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]]
 sleep 10
@@ -38,7 +47,6 @@ if kill -0 "$second" 2>/dev/null; then kill "$second"; echo "the second launch d
 kill -0 "$pid"
 
 if [[ -e "$BOLLINGEN_DATA_DIR/bollingen.log" ]]; then
-  cat "$BOLLINGEN_DATA_DIR/bollingen.log"
   echo "the app logged an error" >&2
   exit 1
 fi

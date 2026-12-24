@@ -34,13 +34,24 @@ function Save-Screen([string]$name) {
   $image.Save((Join-Path (Resolve-Path artifacts/smoke) "$name.png"))
 }
 
+trap {
+  Save-Screen 'windows-failed'
+  Get-Content (Join-Path $data 'bollingen.log') -ErrorAction SilentlyContinue
+  break
+}
+# By its title: the app has hidden helper windows too, and .NET may take one for the main one.
+Add-Type -Namespace Win -Name User -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+'@
+
 $p = Start-Process $setup[0].FullName -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
 if (-not (Test-Path $exe)) { throw "not installed: $exe" }
 
 $app = Start-Process $exe -PassThru
 Wait-Until 'its database' { Test-Path (Join-Path $data 'deepwork.db') }
-Wait-Until 'its window' { $app.Refresh(); $app.MainWindowTitle -eq 'Bollingen' }
+Wait-Until 'its window' { [Win.User]::IsWindowVisible([Win.User]::FindWindow([NullString]::Value, 'Bollingen')) }
 Start-Sleep 10
 Save-Screen 'windows-open'
 if ($app.HasExited) { throw "the app ended by itself with $($app.ExitCode)" }
@@ -52,7 +63,7 @@ if ($app.HasExited) { throw 'the second launch ended the first' }
 Write-Host 'ok: a second launch hands over'
 
 $log = Join-Path $data 'bollingen.log'
-if (Test-Path $log) { Get-Content $log; throw 'the app logged an error' }
+if (Test-Path $log) { throw 'the app logged an error' }
 
 Stop-Process $app -Force
 Wait-Until 'the app ended' { $app.HasExited }

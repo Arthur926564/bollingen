@@ -13,6 +13,8 @@ on:
       - src-tauri/Cargo.toml
       - src-tauri/build.rs
       - e2e/harness.mjs
+      - e2e/seed.mjs
+      - e2e/run-windows.sh
 
 permissions:
   contents: read

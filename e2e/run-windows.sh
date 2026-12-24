@@ -16,7 +16,7 @@ export E2E_TMP EDGE_DRIVER
 export BOLLINGEN_BLOCKER="dry-run:$E2E_TMP\\blocker.jsonl" BOLLINGEN_EXPORT_DIR="$E2E_TMP\\exports"
 # The two should be the same version, or nearly.
 "$EDGE_DRIVER" --version
-reg.exe query 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' //v pv
+reg.exe query 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' //v pv || true
 
 files=("$@")
 [[ ${#files[@]} -gt 0 ]] || files=(e2e/m{1-scaffold,3-scoreboard,4-planner,9-mini,10-recurring,11-timetable,15-a11y}.e2e.mjs)
