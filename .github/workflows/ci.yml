@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # release.yml runs all of this on the tagged commit before it drafts a release.
+  workflow_call:
 
 permissions:
   contents: read
@@ -16,7 +18,7 @@ jobs:
   linux:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: System libraries
         run: |
@@ -27,8 +29,8 @@ jobs:
 
       # The version rust-toolchain.toml pins, with clippy and rustfmt.
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v7
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -54,17 +56,29 @@ jobs:
           git add --intent-to-add src/bindings
           git diff --exit-code --stat -- src/bindings
 
+  # Known flaws, licences and origins of what we depend on: deny.toml says what is allowed.
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo deny check
+      - run: npm audit --omit=dev --audit-level=high
+
   # Coverage of the core, the helper and src/ may not fall below coverage.json.
   coverage:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install && rustup component add llvm-tools
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-llvm-cov
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -75,7 +89,7 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: System libraries
         run: |
           sudo apt-get update
@@ -85,14 +99,14 @@ jobs:
             webkit2gtk-driver xvfb dbus-daemon python3-dbus python3-gi desktop-file-utils
       - run: desktop-file-validate packaging/bollingen.desktop
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v7
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
       # tauri-driver, kept between runs; the script holds its version.
-      - uses: actions/cache@v5
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .devroot/cargo
           key: tauri-driver-${{ hashFiles('scripts/devroot-setup.sh') }}
@@ -101,7 +115,7 @@ jobs:
       - run: PATH="/usr/bin:$PATH" make e2e
         env:
           E2E_JOBS: 2
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: e2e-screenshots
@@ -122,7 +136,7 @@ jobs:
       # change: it is thrown away after the job.
       - name: Allow bubblewrap to an ordinary user, as on Arch
         run: echo 0 > /proc/sys/kernel/apparmor_restrict_unprivileged_userns
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: npm ci && make devroot && make check, as an ordinary user
         run: |
           useradd --create-home newcomer
@@ -135,10 +149,10 @@ jobs:
   helper:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The version rust-toolchain.toml pins, with clippy and rustfmt.
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: scripts/ci-blockd.sh
 
   # The same code compiled for the other systems: cfg mistakes show up here.
@@ -149,12 +163,12 @@ jobs:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The version rust-toolchain.toml pins, with clippy and rustfmt.
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-node@v7
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
