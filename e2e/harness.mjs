@@ -199,16 +199,16 @@ async function startDriver(env) {
 }
 
 /**
- * Windows: the app itself, with a debugging port that Edge's driver attaches to. Through
+ * Windows: the app itself, built with a debugging port (DEBUG_PORT, previews.yml) that Edge's
+ * driver attaches to: the webview ignores one asked for in the environment. Through
  * tauri-driver no session starts on GitHub's machines (actions/runner-images#14738).
  */
 async function startAttached(env, binary, args) {
-  const [port, debugPort] = [await freePort(), await freePort()];
+  const [port, debugPort] = [await freePort(), process.env.DEBUG_PORT];
   const app = spawn(binary, args, {
     env: {
       ...env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${debugPort}`,
-      // Its own, or a browser still closing from the last test would lend its port.
+      // Its own, or it would join a browser still closing from the last test.
       WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(process.env.E2E_TMP, "webview-")),
     },
     stdio: ["ignore", "inherit", "inherit"],

@@ -63,6 +63,8 @@ jobs:
   windows-e2e:
     runs-on: windows-latest
     timeout-minutes: 40
+    env:
+      DEBUG_PORT: 9333
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,7 +79,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx tauri build --no-bundle --config src-tauri/tauri.dev.conf.json
+      # The debugging port the tests attach to exists in this build only. The rest of the line is
+      # what the webview library passes when nobody says otherwise.
+      - name: Build with a debugging port
+        shell: bash
+        run: |
+          jq --arg args "--remote-debugging-port=$DEBUG_PORT --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection" \
+            '.app.windows[0].additionalBrowserArgs = $args' src-tauri/tauri.dev.conf.json > "$RUNNER_TEMP/e2e.conf.json"
+          npx tauri build --no-bundle --config "$RUNNER_TEMP/e2e.conf.json"
       - run: cargo build --release --locked -p bollingen-core --example bollingen-seed
       - name: End-to-end tests
         shell: bash
