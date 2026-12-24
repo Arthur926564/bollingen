@@ -212,15 +212,21 @@ impl Engine {
         let Err(e) = self.sites.clear() else {
             return self.lifted();
         };
-        // A helper that isn't running, or serves someone else, holds nothing of ours. A block it
-        // never confirmed is over with its lease at the latest: stop asking then.
-        let there = matches!(self.helper_seen, Some(Helper::Connected | Helper::Error));
-        let expired = self.applied.is_none() && self.may_hold.is_none_or(|t| now >= t);
-        if there && !expired {
+        // One that answers is asked until it has: it may be unable to write the hosts file, and
+        // then the block outlives its lease. One that doesn't answer is asked until the lease of
+        // a block it never confirmed has ended.
+        let silent = self.helper_seen != Some(Helper::Connected);
+        let expired = silent && self.applied.is_none() && self.may_hold.is_none_or(|t| now >= t);
+        if self.helper_there() && !expired {
             self.error = Some(format!("Could not lift the site block: {e}"));
         } else {
             self.lifted();
         }
+    }
+
+    /// A helper that isn't running, or serves someone else, holds no block of ours.
+    fn helper_there(&self) -> bool {
+        matches!(self.helper_seen, Some(Helper::Connected | Helper::Error))
     }
 
     fn lifted(&mut self) {
@@ -255,8 +261,12 @@ impl Engine {
                         self.error = None;
                     }
                     Err(e) => {
-                        // A missed renewal lifts nothing before the lease it was to renew ends.
-                        if changed || self.applied_until.is_none_or(|t| now >= t) {
+                        // A missed renewal lifts nothing before the lease it was to renew ends,
+                        // unless the helper stopped: it clears its block on the way out.
+                        if changed
+                            || !self.helper_there()
+                            || self.applied_until.is_none_or(|t| now >= t)
+                        {
                             self.applied = None;
                         }
                         self.next_site_sync = None; // Again at the next tick.
@@ -322,15 +332,28 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     /// A helper that does what it is asked but, while `late`, answers after the timeout.
-    #[derive(Clone, Default)]
+    #[derive(Clone)]
     struct Slow {
         late: Arc<Mutex<bool>>,
+        seen: Arc<Mutex<Helper>>,
         asked: Arc<Mutex<Vec<&'static str>>>,
     }
 
     impl Slow {
+        fn new() -> Self {
+            Self {
+                late: Arc::default(),
+                seen: Arc::new(Mutex::new(Helper::Connected)),
+                asked: Arc::default(),
+            }
+        }
         fn fail(&self, on: bool) {
             *self.late.lock().unwrap() = on;
+        }
+        /// What it says when asked how it is, from the next sync on.
+        fn is(&self, e: &mut Engine, state: Helper) {
+            *self.seen.lock().unwrap() = state.clone();
+            e.helper_seen = Some(state);
         }
         fn answer(&self) -> Result<(), String> {
             if *self.late.lock().unwrap() {
@@ -350,7 +373,7 @@ mod tests {
             self.answer()
         }
         fn helper(&mut self) -> Helper {
-            Helper::Connected
+            self.seen.lock().unwrap().clone()
         }
     }
 
@@ -397,7 +420,7 @@ mod tests {
 
     #[test]
     fn a_block_applied_too_late_to_hear_of_is_lifted_too() {
-        let helper = Slow::default();
+        let helper = Slow::new();
         helper.fail(true);
         let mut e = engine(&helper);
         e.sync(plan(&["a.com"]), 0);
@@ -424,7 +447,7 @@ mod tests {
 
     #[test]
     fn a_missed_renewal_blocks_until_its_lease_ends_and_is_tried_again() {
-        let helper = Slow::default();
+        let helper = Slow::new();
         let mut e = engine(&helper);
         e.sync(plan(&["a.com"]), 0);
         helper.fail(true);
@@ -433,20 +456,38 @@ mod tests {
         let status = e.status().unwrap();
         assert!(status.sites_blocked, "the lease still runs");
         assert!(status.error.is_some());
-        e.applied_until = Some(Instant::now());
-        e.sync(plan(&["a.com"]), 2);
+        // Another list: that one was never confirmed.
+        e.sync(plan(&["a.com", "b.com"]), 2);
         assert!(!e.status().unwrap().sites_blocked);
-        assert_eq!(*helper.asked.lock().unwrap(), ["apply", "apply", "apply"]);
+        helper.fail(false);
+        e.sync(plan(&["a.com"]), 3);
+        helper.fail(true);
+        e.next_site_sync = Some(Instant::now());
+        e.applied_until = Some(Instant::now());
+        e.sync(plan(&["a.com"]), 4);
+        assert!(!e.status().unwrap().sites_blocked);
+        assert_eq!(*helper.asked.lock().unwrap(), ["apply"; 5]);
     }
 
     #[test]
     fn a_helper_that_stopped_holds_no_block() {
-        let helper = Slow::default();
+        let helper = Slow::new();
         let mut e = engine(&helper);
         e.sync(plan(&["a.com"]), 0);
         helper.fail(true);
-        e.helper_seen = Some(Helper::Off);
-        e.next_helper_check = Some(Instant::now() + Duration::from_secs(60));
+        helper.is(&mut e, Helper::Off);
+        // Still in the session: the renewal fails, and the stopped helper cleared its block.
+        e.next_site_sync = Some(Instant::now());
+        e.sync(plan(&["a.com"]), 1);
+        assert!(!e.status().unwrap().sites_blocked);
+
+        // Stopped, and the session ended before a renewal noticed.
+        helper.fail(false);
+        helper.is(&mut e, Helper::Connected);
+        e.sync(plan(&["a.com"]), 1);
+        assert!(e.status().unwrap().sites_blocked);
+        helper.fail(true);
+        helper.is(&mut e, Helper::Off);
         e.sync(plan(&[]), 1);
         let status = e.status().unwrap();
         assert!(!status.sites_blocked);
@@ -455,7 +496,7 @@ mod tests {
 
     #[test]
     fn a_failed_clear_at_startup_is_tried_again_but_not_for_ever() {
-        let helper = Slow::default();
+        let helper = Slow::new();
         helper.fail(true);
         let mut e = engine(&helper);
         e.startup();
@@ -465,12 +506,17 @@ mod tests {
         e.sync(plan(&[]), 1);
         assert_eq!(e.status().unwrap().error, None);
 
+        // It answers but can't write: the block may outlive its lease, so go on asking.
         helper.fail(true);
         e.startup();
         e.may_hold = Some(Instant::now());
         e.sync(plan(&[]), 2);
+        assert!(e.status().unwrap().error.is_some());
+        // No answer at all: only until the lease ends.
+        helper.is(&mut e, Helper::Error);
         e.sync(plan(&[]), 3);
+        e.sync(plan(&[]), 4);
         assert_eq!(e.status().unwrap().error, None);
-        assert_eq!(helper.asked.lock().unwrap().len(), 5, "not after its lease");
+        assert_eq!(helper.asked.lock().unwrap().len(), 6, "not after its lease");
     }
 }
