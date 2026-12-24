@@ -14,14 +14,15 @@ blocking and no start at login yet: nothing here may promise them.
 
 > Needs Microsoft Edge WebView2, which is free and already on most Windows computers.
 >
-> Some work needs an hour or two without interruption: writing, studying, designing, solving something
-> hard. Bollingen helps you find that time, protect it, and see how much of it you really had.
+> Some work needs an hour or two without interruption: writing, studying, designing, solving something hard.
+> That is deep work. Bollingen helps you plan time for it, notice what pulls you away, and see how much of
+> it you really had.
 >
 > Plan your day in blocks. Put your deep work, meetings, email and breaks on one timeline. Import
 > your calendar from a file. When the day changes, plan the rest again from now.
 >
 > Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
-> press D, or Ctrl+Alt+D from another app: it is counted, and you carry on. A small window can show the minutes left.
+> press D, or Ctrl+Alt+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left.
 >
 > Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
 >
@@ -29,8 +30,8 @@ blocking and no start at login yet: nothing here may promise them.
 >
 > Look back once a week. See your hours, what pulled you away, and choose next week's target.
 >
-> Bollingen is not a Pomodoro timer. A session lasts as long as the work needs, and only three things ever
-> notify you: the end of a session, the end of your day and your weekly review.
+> Bollingen is not a Pomodoro timer. You choose how long each session lasts, from a few minutes
+> to a whole morning, and only three things ever notify you: the end of a session, the end of your day and your weekly review.
 >
 > Most screens have a small "Why?" that says what research found about the practice, and what it
 > doesn't show.
@@ -38,7 +39,7 @@ blocking and no start at login yet: nothing here may promise them.
 > Your notes stay on your computer: no account, no tracking, no network requests. Uninstalling the app deletes
 > them, so export them from Settings first if you want to keep them.
 >
-> On Windows, Bollingen does not block websites or apps yet.
+> On Windows, Bollingen does not block websites or apps yet. The Blocking page only keeps your lists for later.
 >
 > Bollingen is free software (GPL-3.0). It is inspired by the book Deep Work and is not affiliated with its
 > author or publisher.
@@ -47,7 +48,7 @@ blocking and no start at login yet: nothing here may promise them.
 
 - Plan the day in blocks on a timeline
 - Import a calendar from an .ics file
-- Sessions as long as the work needs
+- Sessions of any length you choose, up to 12 hours
 - Count an urge with a keypress instead of following it
 - A small window with the minutes left
 - A shutdown checklist for the end of the day
@@ -89,7 +90,8 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 1. The release is out and its version is not 0.1.0.
 2. Actions → Previews → Run workflow, on `main`. From the run, download `windows-store-package` and unzip it.
 3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
-4. Fill in the fields above, with the private audience, and submit. Microsoft reviews it.
+4. In Partner Center, create a known user group with the testers' addresses. Fill in the fields above, choose Private
+   audience with that group, and submit. Microsoft reviews it.
 5. Once approved, install it with the testers' link on the computer that refused the installer, signed in with one of
    those accounts. Follow the checklist in [cross-platform-plan.md](cross-platform-plan.md).
 6. When that went well: a new submission with the audience set to Public.
