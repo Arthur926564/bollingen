@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Copies the app out of the built .dmg as a user would, checks its signature and opens it.
+# For a throwaway machine (.github/workflows/previews.yml): it refuses to run anywhere else.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ "${GITHUB_ACTIONS:-}" == true ]] || { echo "This installs Bollingen: CI only." >&2; exit 1; }
+
+bundle=target/universal-apple-darwin/release/bundle
+app=/Applications/Bollingen.app
+mkdir -p artifacts/smoke
+
+mount=$(mktemp -d)
+hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$bundle"/dmg/*.dmg
+cp -R "$mount/Bollingen.app" "$app"
+hdiutil detach "$mount"
+
+[[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == io.github.arthur926564.bollingen ]]
+[[ $(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist") == 13.3 ]]
+lipo "$app/Contents/MacOS/bollingen" -verify_arch x86_64 arm64
+# Ad hoc: no known author, but whole. A broken seal is "damaged" on Apple chips.
+codesign --verify --deep --strict --verbose=2 "$app"
+
+export BOLLINGEN_DATA_DIR=$RUNNER_TEMP/smoke-data
+"$app/Contents/MacOS/bollingen" &
+pid=$!
+trap 'kill $pid 2>/dev/null || true' EXIT
+for _ in $(seq 60); do [[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]] && break; sleep 1; done
+[[ -s "$BOLLINGEN_DATA_DIR/deepwork.db" ]]
+sleep 10
+screencapture -x artifacts/smoke/macos-open.png || echo "::warning::no screenshot"
+kill -0 "$pid"
+
+# A second launch hands over to the first and ends.
+"$app/Contents/MacOS/bollingen" --show &
+second=$!
+for _ in $(seq 20); do kill -0 "$second" 2>/dev/null || break; sleep 1; done
+if kill -0 "$second" 2>/dev/null; then kill "$second"; echo "the second launch did not end" >&2; exit 1; fi
+kill -0 "$pid"
+
+if [[ -e "$BOLLINGEN_DATA_DIR/bollingen.log" ]]; then
+  cat "$BOLLINGEN_DATA_DIR/bollingen.log"
+  echo "the app logged an error" >&2
+  exit 1
+fi
+echo "macOS smoke test passed"

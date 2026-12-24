@@ -166,7 +166,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # An Intel Mac: the Apple-chip ones (macos-latest) often have no machine free, and then
+        # the job is cancelled after 15 minutes.
+        os: [macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
