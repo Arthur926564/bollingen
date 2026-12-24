@@ -230,6 +230,20 @@ async function startAttached(env, binary, args) {
     fetch(`http://127.0.0.1:${p}${path}`, { signal: AbortSignal.timeout(2_000) }).then((r) => r.ok);
   try {
     await waitFor(() => answers(debugPort, "/json/version"), "the app's debugging port", 30_000);
+    // Before the driver attaches: a page still blank here is the app's own doing, and attaching to
+    // one that hasn't left about:blank seems to keep it there.
+    await waitFor(
+      async () => {
+        const response = await fetch(`http://127.0.0.1:${debugPort}/json/list`, {
+          signal: AbortSignal.timeout(2_000),
+        });
+        const pages = (await response.json()).filter((t) => t.type === "page");
+        if (pages.length > 0 && pages.every((p) => p.url.includes("tauri.localhost"))) return true;
+        throw new Error(`pages: ${pages.map((p) => p.url).join(", ")}`);
+      },
+      "the app's pages, without a driver",
+      30_000,
+    );
     await waitFor(() => answers(port, "/status"), "msedgedriver");
   } catch (error) {
     driver.kill();
@@ -389,7 +403,14 @@ export async function launch({
       ),
     type: async (css, value) => {
       const id = await find(css);
-      await call("POST", `${s}/element/${id}/clear`, {});
+      // WebDriver's own clearing doesn't tell the page, which could then put the old text back.
+      await execute(
+        `const [e] = arguments;
+         e.focus();
+         Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), "value").set.call(e, "");
+         e.dispatchEvent(new Event("input", { bubbles: true }));`,
+        { [ELEMENT]: id },
+      );
       await call("POST", `${s}/element/${id}/value`, { text: value });
     },
     /** Choose a file in an <input type=file> (no clearing, it may be visually hidden). */
