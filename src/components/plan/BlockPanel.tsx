@@ -49,6 +49,12 @@ export function BlockPanel({
   const locked = !plan.editable || (info?.locked ?? false);
   const bounds = { start: plan.windowStart, end: plan.windowEnd };
   const [title, setTitle] = useState(block.title);
+  // The two halves of a block re-planned while it ran share this panel: follow their titles.
+  const [seen, setSeen] = useState(block.title);
+  if (seen !== block.title) {
+    setSeen(block.title);
+    setTitle(block.title);
+  }
 
   return (
     <div className="grid gap-4" aria-label="Selected block">

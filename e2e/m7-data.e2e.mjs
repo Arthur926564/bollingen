@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { freshDataDir, launch, waitFor } from "./harness.mjs";
+import { freshDataDir, launch, waitFor, xkey } from "./harness.mjs";
 
 const exports = process.env.BOLLINGEN_EXPORT_DIR;
 const statusPath = async (app) => {
@@ -88,6 +88,7 @@ test("export JSON and CSV, change things, import restores them exactly", async (
       value: "java",
       enabled: 1,
     });
+    older.tables.settings.find((s) => s.key === "hotkeyDistraction").value = '"Ctrl+Alt+J"';
     const olderPath = join(dirname(jsonPath), "older-export.json");
     writeFileSync(olderPath, JSON.stringify(older));
     await app.upload("input[name=importFile]", olderPath);
@@ -102,6 +103,13 @@ test("export JSON and CSV, change things, import restores them exactly", async (
     ).catch(async (e) => {
       throw new Error(`${e.message}; status: ${await app.text("[data-testid=data-status]")}`);
     });
+
+    // Its shortcut works at once, without a restart.
+    xkey("Control_L", "Alt_L", "j");
+    await waitFor(async () => {
+      const file = await app.invoke("data_export_json");
+      return JSON.parse(readFileSync(file, "utf8")).tables.distractions.length === 1;
+    }, "an urge logged with the imported shortcut");
 
     // A file that isn't an export is refused, and nothing changes.
     await app.upload("input[name=importFile]", join(csvDir, "sessions.csv"));

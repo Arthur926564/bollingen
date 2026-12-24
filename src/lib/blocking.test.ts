@@ -68,6 +68,12 @@ describe("blocking sentences", () => {
     expect(helperSentence({ ...e(active, 0, 1), sitesBlocked: false })).toContain("connected");
   });
 
+  it("says when sites stay blocked that should be free", () => {
+    const stuck = { ...e({}), sitesBlocked: true, error: "Could not lift the site block: refused" };
+    expect(statusSentence(stuck)).toBe("Your sites are still blocked.");
+    expect(helperSentence(stuck)).toContain("Could not lift the site block: refused");
+  });
+
   it("explains the helper", () => {
     expect(helperSentence({ ...e({}), helper: "notInstalled" })).toContain("needs sudo");
     expect(helperSentence({ ...e({}), helper: "unsupported" })).toContain("Linux only");

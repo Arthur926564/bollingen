@@ -91,6 +91,46 @@ describe("Plan mouse", () => {
   });
 });
 
+describe("Plan after a refused save", () => {
+  it("doesn't start or re-plan from something else than you typed, until asked again", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toContain("wasn't saved (disk full)");
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([["a"]]);
+  });
+
+  it("waits for a save still on its way", async () => {
+    await open();
+    await press("j");
+    saves = [];
+    await press("ArrowDown", { shiftKey: true });
+    await press("s");
+    expect(callsTo("startBlock")).toEqual([]);
+    saves.forEach((done) => done());
+    await settle();
+    expect(callsTo("startBlock")).toEqual([["a"]]);
+  });
+});
+
+it("shows each half's own title when a block was re-planned in two", async () => {
+  stored = [
+    block("a", "Write", 540, 600, { key: "k" }),
+    block("b", "Write 2", 600, 660, { key: "k" }),
+  ];
+  await open();
+  await press("j");
+  await press("j");
+  const title = () => document.querySelector<HTMLInputElement>("input[name=blockTitle]")?.value;
+  expect(title()).toBe("Write 2");
+  await press("k");
+  expect(title()).toBe("Write");
+});
+
 describe("Plan keys", () => {
   it("chooses, moves, resizes and re-kinds a block, and starts it", async () => {
     await open();

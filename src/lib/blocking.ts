@@ -28,6 +28,7 @@ export function statusSentence(e: Enforcement): string {
         : `until ${clockLabel(decision.changesAt ?? 0)}, your next internet window`;
     return `Blocking ${what} ${until}. ${open}`.trim();
   }
+  if (e.sitesBlocked) return "Your sites are still blocked.";
   if (decision.inWindow) {
     return `Internet window open until ${clockLabel(decision.changesAt ?? 0)}.`;
   }
@@ -37,12 +38,15 @@ export function statusSentence(e: Enforcement): string {
   return "Nothing is blocked. Blocking starts with your next deep session.";
 }
 
+const helperProblem = (e: Enforcement) =>
+  `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+
 export function helperSentence(e: Enforcement): string {
   switch (e.helper) {
     case "connected":
-      return sitesOpen(e)
-        ? `The site blocking helper couldn't block your sites${e.error ? `: ${e.error}` : "."}`
-        : "Site blocking helper connected.";
+      if (sitesOpen(e))
+        return `The site blocking helper couldn't block your sites${e.error ? `: ${e.error}` : "."}`;
+      return e.error ? helperProblem(e) : "Site blocking helper connected.";
     case "dryRun":
       return "Dry run: blocking actions are logged, nothing is changed.";
     case "notInstalled":
@@ -52,7 +56,7 @@ export function helperSentence(e: Enforcement): string {
     case "otherUser":
       return "Site blocking is in use by another account on this computer. Apps are blocked either way.";
     case "error":
-      return `The site blocking helper reported a problem${e.error ? `: ${e.error}` : "."}`;
+      return helperProblem(e);
     case "unsupported":
       return "Blocking works on Linux only for now. Your lists and schedule are kept for when it comes here.";
   }
