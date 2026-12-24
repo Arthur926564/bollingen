@@ -13,7 +13,7 @@ record of how you actually work: what you set out to produce, how long you reall
 how good that focus was, and what pulled you away. Site and app blocking and the shutdown
 ritual make the habit easier to keep.
 
-**It shows its evidence.** Every screen but Settings has a small _Why?_: what studies found about the practice, how
+**It shows its evidence.** Most screens have a small _Why?_: what studies found about the practice, how
 sure they let us be, and what they don't show. Some of it is strong, some thin, and nobody has
 tested Bollingen itself. [What the research says](docs/evidence.md).
 
