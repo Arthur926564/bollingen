@@ -10,12 +10,40 @@ original plan in [PLAN.md](../PLAN.md).
 make devroot   # once: WebKitGTK 4.1 + Xvfb into .devroot/ without root (DECISIONS.md D7)
 make check     # prettier, eslint, tsc, rustfmt, clippy, cargo test, vitest, bindings drift
 make build     # release binaries (the development identity, see below)
-make e2e       # drives the real app headless (Xvfb, private D-Bus, WebDriver)
+make e2e       # drives the real app headless (Xvfb, private D-Bus, WebDriver), about 1 min
+make coverage  # line coverage, with a floor
 make dev       # hot-reloading app on your desktop
 make screenshots
 ```
 
-`make devroot` is only needed when `webkit2gtk-4.1` is not installed system-wide.
+From a fresh clone: `npm ci && make devroot && make check`. Then `make e2e`.
+
+### What you need
+
+Node 24 and [rustup](https://rustup.rs), which installs the Rust version pinned in
+`rust-toolchain.toml` by itself, and from your distribution:
+
+- **Arch:** `base-devel git nodejs npm rustup bubblewrap gtk3 libsoup3`. `make devroot`
+  fetches WebKitGTK 4.1 and Xvfb into the project if you don't have them. For the e2e tests
+  also `webkitgtk-6.0` (for `WebKitWebDriver`), `python-dbus` and `python-gobject`.
+- **Ubuntu 22.04+, Debian 12+:** `build-essential libssl-dev libxdo-dev libwebkit2gtk-4.1-dev
+libayatana-appindicator3-dev librsvg2-dev`. For the e2e tests also `webkit2gtk-driver xvfb
+dbus-daemon python3-dbus python3-gi`.
+- **Fedora** (not tested by CI): `gcc openssl-devel libxdo-devel webkit2gtk4.1-devel
+libappindicator-gtk3-devel librsvg2-devel`. For the e2e tests also `webkit2gtk-driver
+xorg-x11-server-Xvfb dbus-daemon python3-dbus python3-gobject`.
+
+`make devroot` also installs `tauri-driver` into the project, unless one is on your `PATH`
+(`TAURI_DRIVER` names another).
+
+### Tests
+
+- `make e2e` runs four groups of tests at once (`E2E_JOBS` changes that), each with its own
+  screen, D-Bus and folders. Every test lives on the same Wednesday, 10:00 in Paris
+  (`e2e/clock.mjs`), and fills its database through the core (`e2e/seed.mjs`).
+- `make coverage` measures the core, the helper and `src/`, and fails below `coverage.json`.
+- CI runs `make check`'s parts on Linux, macOS and Windows, and the e2e tests, coverage and a
+  fresh clone on Linux, for every pull request.
 
 ## Build from source
 
