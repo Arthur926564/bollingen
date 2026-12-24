@@ -24,17 +24,17 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D17** Shutdown and weekly review
 - **D18** Distraction control: hosts helper with a lease, SIGTERM for apps → _turned on from the app since D28; hardened by D40_
 - **D19** Export/import and packaging → _imports checked since D40 and D46; package versions: D45_
-- **D20** Dev builds are a separate app; migrations back up first
+- **D20** Dev builds are a separate app; migrations back up first → _5 backups kept since D40_
 - **D21** Design pass: calmer, smoother
 - **D22** Mini window → _look replaced by D24_
-- **D23** Light, dark or system theme
+- **D23** Light, dark or system theme → _one dark palette since D43_
 - **D24** Mini window restyle
 - **D25** Weekly repeating blocks and commitments → _commitments may overlap since D29_
 - **D26** Renamed to Cloister; GPL-3.0-or-later → _the name replaced by D33; licence and kept identifier stand_
 - **D27** Release packages from GitHub Actions → _CI gate and provenance added by D45_
 - **D28** Turning the site-blocking helper on from the app
 - **D29** Importing a timetable from an .ics file
-- **D30** Wayland desktops: instructions, mini window, rendering, closing
+- **D30** Wayland desktops: instructions, mini window, rendering, closing → _settings defaults stored since D42_
 - **D31** Start at login
 - **D32** macOS and Windows: one codebase, Linux-only parts gated → _continued by D34 and D35_
 - **D33** Renamed to Bollingen
@@ -979,6 +979,6 @@ Each works as described until you say otherwise.
 - **Q19.** When should the data folder get the app's name? It is designed, not built (D47,
   `docs/identifier-migration.md`). I would do it in a release of its own, soon after the next one.
 
-Closed: Q1 (WebKitGTK comes with the package), Q3, Q6 and Q10 (defaults: session length, weekly
-target, reminder times; all in Settings), Q13 (the helper runs on your machine), Q14 (GPL-3.0-or-later,
+Closed: Q1 (WebKitGTK comes with the package), Q3, Q6 and Q10 (defaults: session length and
+reminder times are in Settings, the weekly target on the Scoreboard), Q13 (the helper runs on your machine), Q14 (GPL-3.0-or-later,
 D26), Q18 (timetable import, D29).
