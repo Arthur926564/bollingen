@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { isTyping, leaveField } from "./nav";
 
-/** Untouched for this long, nothing is held back: you left the page open. (A press can also end
- * unseen, under a native menu.) */
+/** Untouched for this long, nothing is held back: you left the page open. */
 const IDLE_MS = 5 * 60_000;
 
 /**
@@ -39,12 +38,17 @@ export function useWhenFree(): () => Promise<void> | undefined {
       pressed.current = false;
       soon();
     };
-    const on: [string, () => void][] = [
+    // A release can go unseen, under a native menu: the next move shows it.
+    const move = (e: Event) => {
+      touch();
+      if (pressed.current && (e as PointerEvent).buttons === 0) release();
+    };
+    const on: [string, (e: Event) => void][] = [
       ["focusin", touch],
       ["input", touch],
       ["keydown", touch],
       ["pointerdown", press],
-      ["pointermove", touch],
+      ["pointermove", move],
       ["pointerup", release],
       ["pointercancel", release],
       ["focusout", soon],

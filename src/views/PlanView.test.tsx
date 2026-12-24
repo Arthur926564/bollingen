@@ -253,6 +253,18 @@ describe("Plan left open", () => {
     midnight();
     await act(() => vi.advanceTimersByTimeAsync(7 * 60_000));
     expect(heading()).toContain("9 December");
+
+    cleanup();
+    reply("loadPlan", () => dayPlan(stored));
+    await open();
+    fireEvent.pointerDown(document.body);
+    midnight();
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(heading()).toContain("8 December");
+    // The release went unseen; the mouse moves with no button down.
+    fireEvent.pointerMove(document.body, { buttons: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(5));
+    expect(heading()).toContain("9 December");
   });
 
   it("forgets yesterday's selected block on the new day", async () => {
