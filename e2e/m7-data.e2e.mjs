@@ -138,7 +138,7 @@ test("keyboard help: a modal over the session, closed with Escape", async () => 
 
     // Nothing behind it hears a key, not even after a click on the list's own text.
     const heading = await app.execute(
-      `const r = document.getElementById("help-heading").getBoundingClientRect();
+      `const r = document.querySelector("dialog[open] h2").getBoundingClientRect();
        return { x: r.left + 5, y: r.top + 5 };`,
     );
     await app.drag(heading, heading);
