@@ -1,5 +1,58 @@
 # Architecture decision log
 
+Oldest first. An entry is not rewritten when a later one changes it: the index says what replaced
+or extended it. Names and variables in old entries are those of their day (D26, D33).
+
+## Index
+
+- **D1** Domain logic lives in Rust (`crates/core`), React is a view
+- **D2** SQLite via `rusqlite` (bundled) + `rusqlite_migration`
+- **D3** Sync-ready schema
+- **D4** Time model
+- **D5** TypeScript 6.0, not 7.0
+- **D6** IPC types generated from Rust with `ts-rs`
+- **D7** WebKitGTK 4.1 from a project-local dev root → _moot where webkit2gtk-4.1 is installed_
+- **D8** GUI verification under Xvfb + WebDriver → _the variable is now `BOLLINGEN_DATA_DIR`_
+- **D9** Cargo MSRV-aware resolver; Tauri held at 2.12 → _the Rust version is now pinned, D44_
+- **D10** Global shortcuts: X11 grabs plus a CLI for Wayland → _Wayland instructions in Settings: D30_
+- **D11** Session timing: pauses as rows, heartbeat, honest recovery
+- **D12** Closing the window hides it to the tray → _without a tray: D30_
+- **D13** Real tray and shortcut checks in e2e
+- **D14** Scoreboard rules → _the streak replaced by D36_
+- **D15** Planner: revisions, in-place edits, locking
+- **D16** Optimistic edits with a serialised save queue → _undo added by D43_
+- **D17** Shutdown and weekly review
+- **D18** Distraction control: hosts helper with a lease, SIGTERM for apps → _turned on from the app since D28; hardened by D40_
+- **D19** Export/import and packaging → _imports checked since D40 and D46; package versions: D45_
+- **D20** Dev builds are a separate app; migrations back up first
+- **D21** Design pass: calmer, smoother
+- **D22** Mini window → _look replaced by D24_
+- **D23** Light, dark or system theme
+- **D24** Mini window restyle
+- **D25** Weekly repeating blocks and commitments → _commitments may overlap since D29_
+- **D26** Renamed to Cloister; GPL-3.0-or-later → _the name replaced by D33; licence and kept identifier stand_
+- **D27** Release packages from GitHub Actions → _CI gate and provenance added by D45_
+- **D28** Turning the site-blocking helper on from the app
+- **D29** Importing a timetable from an .ics file
+- **D30** Wayland desktops: instructions, mini window, rendering, closing
+- **D31** Start at login
+- **D32** macOS and Windows: one codebase, Linux-only parts gated → _continued by D34 and D35_
+- **D33** Renamed to Bollingen
+- **D34** macOS and Windows, stage 2a: the shell
+- **D35** macOS and Windows, stage 2b: what the screens say
+- **D36** Scoreboard: weeks on target in the last 12, and welcome back
+- **D37** Timer and counted minutes; planned and actual
+- **D38** The weekly review's if-then plan
+- **D39** Where you stopped
+- **D40** Safety pass: the helper, protected programs, imports, private data
+- **D41** Runtime pass: a window that never waits, fewer reads, no silent failures
+- **D42** Architecture pass: one contract, writes that announce themselves, rules in one place
+- **D43** Frontend pass: drafts, undo, one table of keys, text you can read → _the schedule editor joined by D46_
+- **D44** Tests and tooling: every pull request runs the app
+- **D45** CI, releases and supply chain
+- **D46** What a review of phases 1 to 6 found
+- **D47** Docs that say what is true now
+
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
 The tray, CLI actions, schedulers and blocking must work with the window hidden, so the
@@ -886,35 +939,36 @@ An agent judged the result as a whole instead of one phase's changes, and ran th
   deleted before that day changes; the message says which. The helper gives a hosts file with
   Windows line endings Unix ones while it blocks.
 
+## D47 — Docs that say what is true now (2026-12-24)
+
+- **`PROGRESS.md` holds the current state only:** what to do, what is next, known limits. What was
+  done is in the changelog and in this log. No test counts in prose: they were wrong within days.
+- **This log opens with an index** instead of being split into one file per decision (Q6 of the A+
+  plan). `make check` fails if a decision is missing from it.
+- **`docs/README.md`** separates what is kept true from what was true when written.
+- **The data folder's old name** has a design (`docs/identifier-migration.md`): copy, never move;
+  old and new versions exclude each other. Nothing is built.
+
 ## Open questions for me
 
-- **Q1 (settled: installed with the package).** Please run
-  `sudo pacman -S --needed webkit2gtk-4.1` when convenient (see D7).
+Each works as described until you say otherwise.
+
 - **Q2.** When a session is interrupted (crash/sleep), I pause it and let you resume or end it.
   Alternative: end it automatically at the last heartbeat. Tell me if you prefer that.
-- **Q3.** Default session length is 90 min, and presets are 25/50/90/120. Change it in Settings.
 - **Q4.** Distraction log: the hotkey only tallies (no note), to stay one keystroke. Notes go
   in the end-of-session log. A note prompt would cost a context switch.
 - **Q5.** Should abandoned sessions count towards the score at all? I count their logged
   minutes, which you can set to 0. Excluding them outright is a one-line change.
-- **Q6.** Default weekly target is 10 h until you set one.
 - **Q7.** `S` on a deep block starts the session straight away, without location or rules.
   Alternative: open the start form pre-filled. One keystroke seemed closer to the method.
 - **Q8.** Editing today's first revision after the day has begun is not counted as a re-plan.
   Only "Re-plan from now" is. Locking all past time from the first revision is possible.
 - **Q9.** The calm state lifts when the day starts (04:00 by default), not at a separate
   "morning" hour. Say if you want a distinct wake-up time.
-- **Q10.** Defaults: shutdown reminder 17:30, weekly review Friday 15:00. Change them in
-  Settings; leave a time empty to turn a reminder off.
 - **Q11.** Blocking stays on while a session is paused (a pause is not a break from the
   rules). Say if a pause should lift it.
 - **Q12.** Blocked apps are closed (SIGTERM), not hidden. Hiding via `hyprctl` is possible
   but Hyprland-only, and hidden apps still notify.
-- **Q13 (settled: the helper runs on your machine).** Install the helper when you're ready
-  (needs sudo, see packaging/README-blockd.md). I didn't install it: it needs root and
-  modifies /etc/hosts.
-- **Q14 (settled: GPL-3.0-or-later, D26).** The package licence is set to "unspecified":
-  pick one (MIT, GPL…) if you publish it.
 - **Q15.** Should the mini window (and sessions) follow the light theme instead of always
   going deep water? I kept deep water as the session signature (D23); it is a CSS change.
 - **Q16.** Repeats are weekly on chosen weekdays, for N weeks or with no end (D25). Every
@@ -922,5 +976,9 @@ An agent judged the result as a whole instead of one phase's changes, and ran th
   deleting one copy covers a single skipped week today.
 - **Q17.** One "Commitment" kind for lectures and TA work alike; the title tells them apart.
   Say if you want them separated (for example in the weekly review).
-- **Q18.** Importing a timetable from an `.ics` file (your course schedule) is not built.
-  It would create rules like the ones above.
+- **Q19.** When should the data folder get the app's name? It is designed, not built (D47,
+  `docs/identifier-migration.md`). I would do it in a release of its own, soon after the next one.
+
+Closed: Q1 (WebKitGTK comes with the package), Q3, Q6 and Q10 (defaults: session length, weekly
+target, reminder times; all in Settings), Q13 (the helper runs on your machine), Q14 (GPL-3.0-or-later,
+D26), Q18 (timetable import, D29).

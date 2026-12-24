@@ -1,7 +1,7 @@
 # Bollingen — working notes
 
 Bollingen: a planner and focus app inspired by the book _Deep Work_. Tauri 2 + React + TypeScript + Tailwind,
-SQLite. Plan in `PLAN.md`, decisions in `DECISIONS.md`, status in `PROGRESS.md`.
+SQLite. Decisions in `DECISIONS.md` (index first), status in `PROGRESS.md`, all docs in `docs/README.md`.
 
 ## Commands
 
@@ -45,6 +45,7 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 - No business logic in React; views call `src/lib/api.ts` (eslint blocks direct Tauri imports).
 - Core functions take `now` (epoch ms) and a time zone as arguments; never read the clock.
 - Timestamps: UTC epoch ms. Calendar days: local `YYYY-MM-DD` (D4).
+- A new decision goes at the end of `DECISIONS.md` and into its index (`make check` insists).
 - Scripted edits must assert that the text they replace exists (Prettier reflows lines).
 
 ## Releases
@@ -70,7 +71,7 @@ would move the user's data folder.
 
 The app was renamed from "Deep Work" to Cloister (D26), then to Bollingen (D33). Two names
 deliberately kept the first spelling because the user's data depends on them: the identifier `local.deepwork.app` and
-the database file `deepwork.db`. Changing them needs a data migration (planned, not done).
+the database file `deepwork.db`. Changing them needs a data migration (`docs/identifier-migration.md`: designed, not built).
 
 ## Safety rules
 
