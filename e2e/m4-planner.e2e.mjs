@@ -173,3 +173,36 @@ test("plan a day, re-plan from now, start a session from a deep block", async ()
     await app.quit();
   }
 });
+
+test("the move that makes room for a long block is only made when asked (D52)", async () => {
+  const app = await launch({ dataDir: freshDataDir(), env: startingAt(at(0, 9)) });
+  const starts = async () =>
+    (await app.invoke("plan_load", { date: null, revision: null })).blocks.map(
+      (b) => `${b.title} ${b.startMin}`,
+    );
+  try {
+    const { date } = await app.invoke("plan_load", { date: null, revision: null });
+    const row = (title, kind, startMin, endMin) => ({ title, kind, startMin, endMin });
+    const blocks = [
+      row("Write", "deep", 540, 570),
+      row("Stand-up", "commitment", 600, 630),
+      row("Report", "deep", 705, 795),
+    ];
+    await app.invoke("plan_save", { date, blocks });
+    await app.goTo("plan");
+    await app.waitForText("Move “Stand-up” from 10:00 to 09:45");
+    await app.screenshot("m4-move");
+    assert.deepEqual(await starts(), ["Write 540", "Stand-up 600", "Report 705"]);
+    await app.clickButton("Move it");
+    await waitFor(async () => (await starts())[1] === "Stand-up 585", "moved and saved");
+    await app.clickButton("Undo");
+    await waitFor(async () => (await starts())[1] === "Stand-up 600", "back again");
+    await app.clickButton("Leave it there");
+    await waitFor(
+      () => app.execute("return !document.querySelector('[data-testid=move]')"),
+      "not suggested again",
+    );
+  } finally {
+    await app.quit();
+  }
+});
