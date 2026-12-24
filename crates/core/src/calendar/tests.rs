@@ -463,3 +463,60 @@ fn diff_pairs_one_to_one_and_never_guesses() {
         }
     );
 }
+
+/// Before D48, an exception written without the zone was stored under another key.
+#[test]
+fn an_update_keeps_what_was_stored_under_the_older_keys() {
+    let w = Window::for_day_start(4);
+    let e = |occ: &str, start: &str| Ev {
+        id: None,
+        uid: "lab".into(),
+        occurrence: occ.into(),
+        start: events::parse(start).unwrap(),
+        end: events::parse(start).unwrap() + chrono::Duration::hours(1),
+        title: "Lab".into(),
+    };
+    let stored = |id: &str, mut x: Ev| {
+        x.id = Some(id.into());
+        x
+    };
+    let kept = |pairs: &[Pair]| -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .filter_map(|p| match p {
+                (Some(o), Some(n)) => Some((o.id.clone()?, n.occurrence.clone())),
+                _ => None,
+            })
+            .collect()
+    };
+
+    // Two extra dates on one day: nothing you see changes, only the keys.
+    let pairs = diff(
+        vec![
+            stored("o1", e("20261208T101500", "2026-12-08T10:15")),
+            stored("o2", e("20261208T141500", "2026-12-08T14:15")),
+        ],
+        vec![
+            e("20261208T091500Z", "2026-12-08T10:15"),
+            e("20261208T131500Z", "2026-12-08T14:15"),
+        ],
+        w,
+    );
+    assert_eq!(count(&pairs), Change::default());
+    assert_eq!(pairs.len(), 2, "each keeps its row, with the new key");
+
+    // A moved lecture stored twice: the stale original goes, the moved one keeps its row.
+    let pairs = diff(
+        vec![
+            stored("stale", e("20261207T081500Z", "2026-12-07T09:15")),
+            stored("moved", e("20261207T091500", "2026-12-08T14:00")),
+        ],
+        vec![e("20261207T081500Z", "2026-12-08T14:00")],
+        w,
+    );
+    assert_eq!(
+        kept(&pairs),
+        [("moved".to_owned(), "20261207T081500Z".to_owned())]
+    );
+    assert_eq!(count(&pairs).removed, 1);
+}

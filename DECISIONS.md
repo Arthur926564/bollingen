@@ -967,7 +967,7 @@ A fresh agent graded the whole app after phase 7; another reviewed the plan for 
   as everywhere else in the app a day runs until its next start.
 - **Calendar exceptions are read the way their series writes its times**, since some exporters leave
   the zone out. Stored keys stay the same, except for extra dates (RDATE) without a zone, which an
-  update matches by day.
+  update matches by what they look like.
 - **The CI failure of the typed-title test was the test's:** it measured the page while it slid in.
 - **Left as they are:** the planner's save queue (subtle, but tested); chrono (D45).
 

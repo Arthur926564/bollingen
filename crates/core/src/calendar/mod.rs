@@ -171,8 +171,9 @@ impl Ev {
 
 type Pair = (Option<Ev>, Option<Ev>);
 
-/// Match stored occurrences (from today on) to the file's, one to one, in three passes:
-/// the same (UID, occurrence); then the same UID on the same plan day (a series moved to
+/// Match stored occurrences (from today on) to the file's, one to one, in four passes:
+/// what looks the same (an update of Bollingen may key it otherwise); then the same
+/// (UID, occurrence); then the same UID on the same plan day (a series moved to
 /// another hour gets new occurrence keys); then the same title on the same plan day (some
 /// exporters make new UIDs each time). A pass pairs only when the match is unambiguous.
 /// Leftovers are removals and additions. Pairs that changed nothing are left out.
@@ -181,10 +182,11 @@ fn diff(stored: Vec<Ev>, parsed: Vec<Ev>, window: Window) -> Vec<Pair> {
     let mut new: Vec<Option<Ev>> = parsed.into_iter().map(Some).collect();
     let mut pairs: Vec<(Ev, Ev)> = Vec::new();
 
+    let key_look = |e: &Ev| format!("{}\u{1}{}\u{1}{}\u{1}{}", e.uid, e.start, e.end, e.title);
     let key_exact = |e: &Ev| format!("{}\u{1}{}", e.uid, e.occurrence);
     let key_uid_day = |e: &Ev| format!("{}\u{1}{}", e.uid, plan_day(e.start, window));
     let key_title_day = |e: &Ev| format!("{}\u{1}{}", e.title, plan_day(e.start, window));
-    let passes: [&dyn Fn(&Ev) -> String; 3] = [&key_exact, &key_uid_day, &key_title_day];
+    let passes: [&dyn Fn(&Ev) -> String; 4] = [&key_look, &key_exact, &key_uid_day, &key_title_day];
     for key in passes {
         let mut by_key: HashMap<String, (Vec<usize>, Vec<usize>)> = HashMap::new();
         for (i, e) in old.iter().enumerate() {
