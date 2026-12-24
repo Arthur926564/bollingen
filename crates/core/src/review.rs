@@ -491,7 +491,7 @@ pub fn save<Tz: TimeZone>(
             (String::new(), part(plan_if)?, part(plan_then)?)
         }
     };
-    let review = db.transaction(|conn| {
+    db.transaction(|conn| {
         let daily = scoreboard::daily_minutes(conn)?;
         let target = score::target_for(start, &scoreboard::targets(conn)?);
         let existing: Option<WeeklyReview> =
@@ -527,14 +527,11 @@ pub fn save<Tz: TimeZone>(
         } else {
             repo::insert(conn, &r)?;
         }
-        Ok(r)
-    })?;
-    if complete {
-        if let Some(m) = input.next_target_minutes {
-            scoreboard::set_target(db, m, Some(start + Days::new(7)), now, tz)?;
+        if let (true, Some(m)) = (complete, input.next_target_minutes) {
+            scoreboard::put_target(conn, m, Some(start + Days::new(7)), now, tz)?;
         }
-    }
-    Ok(review)
+        Ok(r)
+    })
 }
 
 /// # Errors
@@ -807,6 +804,28 @@ mod tests {
         let r = load(&db, T0, &Utc).unwrap();
         assert_eq!(r.history.len(), 1);
         assert_eq!(r.review.unwrap().to_change, "Phone out of the room");
+    }
+
+    #[test]
+    fn a_target_that_cant_be_stored_leaves_no_completed_review() {
+        let mut db = Db::open_in_memory().unwrap();
+        db.conn()
+            .execute_batch(
+                "CREATE TRIGGER full BEFORE INSERT ON week_targets
+                 BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+            )
+            .unwrap();
+        let input = ReviewInput {
+            week_start: "2026-11-30".into(),
+            went_well: "Mornings".into(),
+            change: ReviewChange::FreeText {
+                text: String::new(),
+            },
+            next_target_minutes: Some(720),
+            previous_plan_outcome: None,
+        };
+        save(&mut db, input, true, T0, &Utc).unwrap_err();
+        assert!(review_for(&db, "2026-11-30").unwrap().is_none());
     }
 
     fn reviewed(week: &str, plan: (&str, &str), completed: bool) -> WeeklyReview {
