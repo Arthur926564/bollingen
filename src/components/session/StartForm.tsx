@@ -43,6 +43,14 @@ export function StartForm({
 
   useEffect(() => intention.current?.focus(), [focusSignal]);
 
+  const startNow = (fill: { intention: string }) => {
+    // Not a submit, so ask for what a submit checks: a length out of range.
+    if (!form.current?.reportValidity()) return;
+    const used = draft.intention === fill.intention;
+    // Something else you had typed stays for later.
+    void run(onStart({ ...draft, ...fill }).then(() => used && typed.saved(typed.value)));
+  };
+
   return (
     <form
       ref={form}
@@ -64,7 +72,7 @@ export function StartForm({
                     tone="deep"
                     className="ml-2"
                     title={`Start ${draft.plannedMinutes} min on this at once`}
-                    onClick={() => void run(onStart({ ...draft, ...line.fill }))}
+                    onClick={() => line.fill && startNow(line.fill)}
                   >
                     Start now
                   </LinkButton>

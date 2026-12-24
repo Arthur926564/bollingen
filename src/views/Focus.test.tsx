@@ -132,6 +132,10 @@ describe("Focus", () => {
     await settle();
     type("intention", "Something else");
     type("location", "Library");
+    type("plannedMinutes", "900");
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    expect(callsTo("startSession")).toEqual([]);
+    type("plannedMinutes", "90");
     fireEvent.click(screen.getByRole("button", { name: "Start now" }));
     await settle();
     expect(callsTo("startSession")).toEqual([
@@ -142,6 +146,13 @@ describe("Focus", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue this" }));
     expect(field("intention").value).toBe("Lemma 4");
     expect(callsTo("startSession")).toHaveLength(1);
+    // Filled in, then started: the form is empty next time.
+    fireEvent.click(screen.getByRole("button", { name: "Start now" }));
+    await settle();
+    cleanup();
+    render(<Page />);
+    await settle();
+    expect(field("intention").value).toBe("");
   });
 
   it("keeps the log per session", async () => {
