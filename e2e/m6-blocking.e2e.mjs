@@ -162,6 +162,34 @@ test("a helper that never answers never freezes the window (plan 2.1)", async (t
   }
 });
 
+test("a helper that can't write the block is not shown as blocking", async (t) => {
+  const socket = join(tmp, "refusing.sock");
+  const server = createServer((c) => {
+    c.on("error", () => {});
+    c.on("data", (d) => {
+      const refused = String(d).includes('"apply"');
+      const error = refused ? "Read-only file system" : null;
+      c.end(
+        JSON.stringify({ ok: !refused, error, active: false, domains: 0, expiresInSecs: 0 }) + "\n",
+      );
+    });
+  });
+  await new Promise((ok) => server.listen(socket, ok));
+  t.after(() => server.close());
+  const app = await launch({ env: { BOLLINGEN_BLOCKD_SOCKET: socket } });
+  try {
+    await app.invoke("blocklist_add", { kind: "site", value: "reddit.com" });
+    await app.type("textarea[name=intention]", "Work");
+    await app.press("Control", "Enter");
+    await app.waitForText("Work", "[data-testid=intention]");
+    await app.goTo("blocking");
+    await app.waitForText("Your sites are not blocked.", "[data-testid=blocking-status]");
+    await app.waitForText("couldn't block your sites: Read-only", "[data-testid=helper]");
+  } finally {
+    await app.quit();
+  }
+});
+
 test("installed but off: the button is offered, and a test build is refused", async () => {
   const units = join(tmp, "units");
   mkdirSync(units, { recursive: true });

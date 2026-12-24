@@ -21,7 +21,7 @@ const e = (
     appEntries: apps,
   },
   helper: "connected",
-  sitesBlocked: false,
+  sitesBlocked: decision.active ?? false,
   stopped: [],
   error: null,
 });
@@ -50,6 +50,22 @@ describe("blocking sentences", () => {
     const off = { ...e({ active: true, reason: "deepSession" }), helper: "unsupported" as const };
     expect(statusSentence(off)).toBe("Nothing is blocked on this computer.");
     expect(helperSentence(off)).toContain("Linux only for now");
+  });
+
+  it("says when sites that should be blocked aren't", () => {
+    const active = { active: true, reason: "deepSession" } as const;
+    const refused = { ...e(active, 2, 1), sitesBlocked: false, error: "Read-only file system" };
+    expect(statusSentence(refused)).toBe(
+      "Blocking 1 app during your deep session. Your sites are not blocked.",
+    );
+    expect(helperSentence(refused)).toBe(
+      "The site blocking helper couldn't block your sites: Read-only file system",
+    );
+    expect(statusSentence({ ...e(active, 2, 0), sitesBlocked: false })).toBe(
+      "Your sites are not blocked.",
+    );
+    // No sites on the list: nothing is missing.
+    expect(helperSentence({ ...e(active, 0, 1), sitesBlocked: false })).toContain("connected");
   });
 
   it("explains the helper", () => {

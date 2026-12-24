@@ -4,10 +4,15 @@ import type { ErrorKind } from "../bindings/ErrorKind";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** One plain sentence saying what is blocked now and until when. */
+/** Sites should be blocked now, and the helper says they aren't. */
+const sitesOpen = (e: Enforcement) =>
+  e.plan.decision.active && e.plan.siteEntries > 0 && !e.sitesBlocked;
+
+/** What is blocked now and until when: what is enforced, not only what is planned. */
 export function statusSentence(e: Enforcement): string {
   if (e.helper === "unsupported") return "Nothing is blocked on this computer.";
-  const { decision, siteEntries, appEntries } = e.plan;
+  const { decision, appEntries } = e.plan;
+  const siteEntries = sitesOpen(e) ? 0 : e.plan.siteEntries;
   const what = [
     siteEntries > 0 ? plural(siteEntries, "site") : "",
     appEntries > 0 ? plural(appEntries, "app") : "",
@@ -15,9 +20,13 @@ export function statusSentence(e: Enforcement): string {
     .filter(Boolean)
     .join(" and ");
   if (decision.active) {
-    if (!what) return "Blocking is on, but your blocklist is empty.";
-    if (decision.reason === "deepSession") return `Blocking ${what} during your deep session.`;
-    return `Blocking ${what} until ${clockLabel(decision.changesAt ?? 0)}, your next internet window.`;
+    const open = sitesOpen(e) ? "Your sites are not blocked." : "";
+    if (!what) return open || "Blocking is on, but your blocklist is empty.";
+    const until =
+      decision.reason === "deepSession"
+        ? "during your deep session"
+        : `until ${clockLabel(decision.changesAt ?? 0)}, your next internet window`;
+    return `Blocking ${what} ${until}. ${open}`.trim();
   }
   if (decision.inWindow) {
     return `Internet window open until ${clockLabel(decision.changesAt ?? 0)}.`;
@@ -31,7 +40,9 @@ export function statusSentence(e: Enforcement): string {
 export function helperSentence(e: Enforcement): string {
   switch (e.helper) {
     case "connected":
-      return "Site blocking helper connected.";
+      return sitesOpen(e)
+        ? `The site blocking helper couldn't block your sites${e.error ? `: ${e.error}` : "."}`
+        : "Site blocking helper connected.";
     case "dryRun":
       return "Dry run: blocking actions are logged, nothing is changed.";
     case "notInstalled":
