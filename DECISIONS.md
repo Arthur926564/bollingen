@@ -1047,13 +1047,16 @@ We own neither a Windows computer nor a Mac. Stage 3 of `docs/cross-platform-pla
 
 - **The Previews workflow** builds the Windows installer and a macOS disk image for both kinds of chip, then does what a user
   would: installs, opens, opens a second time, and on Windows uninstalls. Files stay with the run for 14 days.
-- **On Windows the end-to-end tests run too,** those that need nothing from Linux. The harness starts the app itself and attaches Edge's
-  driver to its webview: through tauri-driver no session starts on those machines.
+- **On Windows the end-to-end tests run too,** the ten that need nothing from Linux. The harness starts the app itself and attaches Edge's
+  driver to its webview, through a debugging port that only that build has. Through tauri-driver no session is known to start on
+  those machines. All ten passed on the first run that got as far as the app.
+- **What the pictures showed that no test had:** two scrollbars on Settings. The window could scroll behind the page, on Linux too, where
+  scrollbars hide. A test now checks every screen for it.
 - **Nobody is offered these files yet.** Windows waits until a person has tried it on a real computer: tray, notifications,
   sleep and keyboard layouts can't be judged from here. macOS also waits for notarization (Apple's paid membership).
 - **macOS is signed ad hoc:** no known author, but a whole seal. Without it Apple chips call a downloaded app damaged.
-- **CI's Mac is an Intel one.** The Apple-chip ones often had no machine free and the job was cancelled. The
-  Apple-chip half is therefore built, and never run.
+- **CI's Mac is an Intel one.** The Apple-chip ones often had no machine free and the job was cancelled. So the
+  Apple-chip half is built and never run, and the tests no longer run on an Apple chip.
 - **The smoke tests set `BOLLINGEN_DATA_DIR`** like all others. That uninstalling keeps your data is checked with a stand-in file
   where the real folder would be.
 

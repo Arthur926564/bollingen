@@ -2,7 +2,8 @@
 
 Written by a planning agent, attacked twice by a reviewing agent against the code and current
 sources; the reviewer approved v2. Round-2 notes are folded in below ("Final adjustments").
-Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Identifier chosen:
+Progress is in PROGRESS.md and DECISIONS.md (D32 onward). Since 2026-12-24 the Previews workflow builds, installs
+and opens both packages, and runs ten end-to-end tests on Windows (D53): stage 3 without the release, and the build half of stage 6. Identifier chosen:
 `io.github.arthur926564.bollingen`.
 
 ## Final adjustments (review round 2)
@@ -107,7 +108,7 @@ Compile status by reading (no cross-compile): Windows fails today in `crates/blo
 
 ## Testing
 
-CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5).
+CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwork.db` exists, macOS `screencapture`) + `plutil` identity check. WebDriver: tauri-driver Windows and Linux, not macOS; later (M) port `e2e/harness.mjs` (hard-coded `/usr/bin/WebKitWebDriver`) and run m1–m5, m7 on Windows. By hand: Windows 11 VM on Arch; macOS friend's Mac or Scaleway (M1 ~€0.11/h, ≈€3/day approximate). Checklist: install from draft (SmartScreen/Gatekeeper), tray clicks with menu open >2 s, mini clicks (activation? mini hides?), Spaces/full screen, three notifications, Cmd+Q/Cmd+W/Dock reopen, copy/paste, .ics import, export + fallback, shortcuts on Swiss and Polish layouts, tray overflow, start at login (stage 5), and on a Mac the icon in the Dock (missing from the picture GitHub's machine took, though macOS counts the app as an ordinary one).
 
 ## Stages (each a PR of small commits, each passing `make check`)
 

@@ -14,10 +14,10 @@
 
 **Plans not finished**
 
-| File                                               | What it is                                            |
-| -------------------------------------------------- | ----------------------------------------------------- |
-| [cross-platform-plan.md](cross-platform-plan.md)   | macOS and Windows; stages 1 and 2 are done            |
-| [identifier-migration.md](identifier-migration.md) | Moving the data folder to the app's name; design only |
+| File                                               | What it is                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| [cross-platform-plan.md](cross-platform-plan.md)   | macOS and Windows; both packages build and open, no release yet |
+| [identifier-migration.md](identifier-migration.md) | Moving the data folder to the app's name; design only           |
 
 **Reference: true when written, not updated**
 

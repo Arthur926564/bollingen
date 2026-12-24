@@ -43,6 +43,8 @@ xorg-x11-server-Xvfb dbus-daemon python3-dbus python3-gobject`.
   screen, D-Bus and folders. Every test lives on the same Wednesday, 10:00 in Paris
   (`e2e/clock.mjs`), and fills its database through the core (`e2e/seed.mjs`).
 - `make coverage` measures the core, the helper and `src/`, and fails below `coverage.json`.
+- The Previews workflow (Actions → Previews → Run workflow) builds the Windows installer and the macOS
+  disk image, tries them on GitHub's machines and keeps them with the run for 14 days (D53).
 - CI runs `make check`'s parts on Linux, macOS and Windows, and the e2e tests, coverage and a
   fresh clone on Linux, for every pull request.
 
