@@ -304,8 +304,13 @@ a {
 }
 .yours .sea {
   margin-top: 26px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .yours .note {
+  /* Over the water, which goes on below the drawing. */
+  z-index: 1;
+  margin-bottom: 0;
   position: relative;
   padding-block: 30px 0;
   color: var(--mist);
