@@ -4,6 +4,7 @@ use super::{io_err, CommandResult};
 use crate::events::Topic;
 use crate::state::{now_ms, AppState};
 use crate::{hotkeys, releases};
+use bollingen_core::keep::Recovered;
 use bollingen_core::settings::{self, Settings};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -20,6 +21,8 @@ pub struct AppInfo {
     /// From the Microsoft Store: it updates the app, and uninstalling deletes the data.
     store: bool,
     desktop: crate::desktop::Desktop,
+    /// This start found the database damaged and opened a copy.
+    recovered: Option<Recovered>,
 }
 
 #[tauri::command]
@@ -31,6 +34,7 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         store: crate::store::app_id().is_some()
             || crate::env::fake_platform().as_deref() == Some("windows-store"),
         desktop: state.desktop,
+        recovered: state.recovered.clone(),
     }
 }
 

@@ -60,7 +60,8 @@ export function SettingsView({
             "Uninstalling Bollingen also deletes your data: export it as JSON first if you want to keep it."
           ) : (
             <>
-              Your data is in <code>{info.data.dataDir}</code>
+              Your data is in <code>{info.data.dataDir}</code>, with a copy of each of the last few
+              days you used the app in its <code>backups</code> folder.
             </>
           )}
         </p>

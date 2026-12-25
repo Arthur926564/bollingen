@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use bollingen_core::blocking::{Enforcement, Plan};
 use bollingen_core::db::Db;
+use bollingen_core::keep::{self, Recovered};
 use bollingen_core::reminders::Sent;
 use bollingen_core::settings::{self, Settings};
 
@@ -16,6 +17,8 @@ use tauri::{AppHandle, Manager};
 pub struct AppState {
     db: Mutex<Db>,
     pub data_dir: PathBuf,
+    /// This start found the database damaged and opened a copy (D57).
+    pub recovered: Option<Recovered>,
     /// Built from the repo (`tauri.dev.conf.json`), not installed from the package.
     pub dev: bool,
     pub desktop: Desktop,
@@ -47,7 +50,13 @@ impl AppState {
         crate::log::init(&data_dir);
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
-        let mut db = Db::open(&path, now_ms())?;
+        let (mut db, recovered) = keep::open(&path, now_ms())?;
+        if let Some(r) = &recovered {
+            crate::log::error(&format!(
+                "database damaged: opened the copy of {}, kept the file as {}",
+                r.day, r.damaged
+            ));
+        }
         // Every setting gets a row with the value it starts at (plan 3.9): a default changed in
         // a later version then reaches new installs only. A new database starts with the mini
         // window as this desktop wants it (D30); an existing one keeps what it showed.
@@ -71,6 +80,7 @@ impl AppState {
         Ok(Self {
             db: Mutex::new(db),
             data_dir,
+            recovered,
             dev,
             desktop,
             blocker: Mutex::new(blocker),

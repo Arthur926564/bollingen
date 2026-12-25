@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+import type { AppInfo } from "./bindings/AppInfo";
 import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
 import { block, dayPlan, settings, shutdownState } from "./test/fixtures";
@@ -99,4 +100,22 @@ it("still says so when the change was refused just before the click that leaves"
   expect(screen.getByRole("alert").textContent).toBe(
     "Your last change to Tuesday 8 December wasn't saved. This block has started.",
   );
+});
+
+it("tells of a damaged database, until dismissed", async () => {
+  reply("shutdownState", shutdownState());
+  reply("appInfo", {
+    ...({ version: "1", dataDir: "/data", dev: false, store: false } as AppInfo),
+    recovered: { day: "2026-12-07", damaged: "/data/damaged-1.db" },
+  });
+  render(<App />);
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "The file with your data was damaged, so Bollingen opened its copy of Monday 7 December. " +
+      "Anything you added after that copy was made is missing. The damaged file is kept: /data/damaged-1.db",
+  );
+  fireEvent.keyDown(document.body, { key: "7" });
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(screen.queryByText(/was damaged/)).toBeNull();
 });

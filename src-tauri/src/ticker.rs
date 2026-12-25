@@ -3,10 +3,12 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::Duration;
 
+use bollingen_core::keep;
 use bollingen_core::reminders::{self, Reminder};
 use bollingen_core::sessions::{self, OpenSession, Tick};
 use bollingen_core::settings::{self, Settings};
 use bollingen_core::shutdown;
+use chrono::{NaiveDate, TimeZone};
 use tauri::{AppHandle, Manager};
 
 use crate::events::{self, Topic};
@@ -14,10 +16,38 @@ use crate::state::{now_ms, tz, AppState};
 use crate::tray;
 
 pub fn spawn(app: AppHandle) {
-    std::thread::spawn(move || loop {
-        step(&app);
-        std::thread::sleep(Duration::from_secs(1));
+    std::thread::spawn(move || {
+        let mut copied = None;
+        for second in 0_u64.. {
+            step(&app);
+            // Not at once: the window is reading its first page.
+            if second % 60 == 5 {
+                guarded(|| keep_copy(&app, &mut copied));
+            }
+            std::thread::sleep(Duration::from_secs(1));
+        }
     });
+}
+
+/// Today's copy of the database (D57). `copied` is the last day it was made, or failed: then
+/// tomorrow tries again.
+fn keep_copy(app: &AppHandle, copied: &mut Option<NaiveDate>) {
+    let Some(today) = tz().timestamp_millis_opt(now_ms()).single() else {
+        return;
+    };
+    let today = today.date_naive();
+    if *copied == Some(today) {
+        return;
+    }
+    let state = app.state::<AppState>();
+    let made = keep::daily_copy(&state.db(), &state.data_dir.join("backups"), today);
+    if let Err(e) = &made {
+        crate::log::error(&format!("no copy of the database today: {e}"));
+    }
+    // `false` is also a notebook with nothing in it yet: look again in a minute.
+    if !matches!(made, Ok(false)) {
+        *copied = Some(today);
+    }
 }
 
 /// Run one stage of a tick so that a panic in it (a bug, or odd data) stops neither the other

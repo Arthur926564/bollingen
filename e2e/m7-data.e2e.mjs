@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { DAY, appToday } from "./clock.mjs";
 import { freshDataDir, launch, waitFor, xkey } from "./harness.mjs";
+import { seedSessions } from "./seed.mjs";
 
 const exports = process.env.BOLLINGEN_EXPORT_DIR;
 const statusPath = async (app) => {
@@ -154,6 +156,37 @@ test("keyboard help: a modal over the session, closed with Escape", async () => 
     // The shortcuts are back.
     await app.press(" ");
     await app.waitForText("Paused");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("a damaged database: the day's copy is opened, and the damaged file kept", async () => {
+  const dataDir = freshDataDir();
+  seedSessions(dataDir, [{ day: appToday() - DAY, minutes: 45, intention: "Lemma 4" }]);
+  const copies = () => {
+    const dir = join(dataDir, "backups");
+    return existsSync(dir) ? readdirSync(dir).filter((f) => f.startsWith("daily-")) : [];
+  };
+  const first = await launch({ dataDir });
+  try {
+    await waitFor(() => copies().length === 1, "the day's copy", 20_000);
+  } finally {
+    await first.quit();
+  }
+
+  const db = join(dataDir, "deepwork.db");
+  writeFileSync(db, "not a database any more ".repeat(1000));
+  const app = await launch({ dataDir });
+  try {
+    await app.waitForText("The file with your data was damaged");
+    await app.waitForText("Lemma 4");
+    await app.screenshot("m7-recovered");
+    assert.deepEqual(await app.axe(), []);
+    const kept = readdirSync(dataDir).filter((f) => f.startsWith("damaged-"));
+    assert.equal(kept.length, 1);
+    assert.match(readFileSync(join(dataDir, kept[0]), "utf8"), /^not a database any more/);
+    await app.clickButton("Dismiss");
   } finally {
     await app.quit();
   }
