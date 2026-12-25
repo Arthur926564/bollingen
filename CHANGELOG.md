@@ -22,8 +22,8 @@ Your notebook gives back what you put in it, and looks after it.
 - **The mini window has an ×**, which hides it until the session ends. `M` or the tray icon brings it back. On a touch screen, a
   tap shows its buttons.
 - **Your notebook survives a damaged file.** Bollingen now keeps a copy of your data for each of the last five days it ran. If the
-  file is damaged, by a power cut for example, it opens the newest good copy and tells you. Before, the app didn't
-  open at all.
+  file is damaged, by a power cut for example, it opens the newest good copy and tells you which day it is from; what you
+  added after that copy is missing. Before, the app might not open at all.
 - **Short blocks can be read.** A 15-minute block in Plan showed only the top half of its title and times. It is also
   easier to move: pulling its lower half used to resize it.
 

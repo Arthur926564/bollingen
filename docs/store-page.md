@@ -65,7 +65,7 @@ blocking and no start at login yet: nothing here may promise them.
 >
 > Correct a saved log when you made a typo or entered a wrong number.
 >
-> Bollingen keeps a copy of your notes for each of the last five days it ran, and opens it if the file is ever damaged.
+> Bollingen keeps a copy of your notes for each of the last five days it ran, and opens the newest good one if the file is ever damaged.
 >
 > Short blocks in the plan can be read and moved.
 
