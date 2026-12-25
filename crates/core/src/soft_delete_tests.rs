@@ -20,6 +20,11 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "*",
         "export and import take every row, deleted ones too",
     ),
+    (
+        "keep.rs",
+        "is_blank",
+        "a notebook with only deleted rows still has something to keep",
+    ),
     ("repo/mod.rs", "*", "the filter itself"),
     (
         "shutdown.rs",

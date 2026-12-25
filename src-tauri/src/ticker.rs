@@ -8,11 +8,11 @@ use bollingen_core::reminders::{self, Reminder};
 use bollingen_core::sessions::{self, OpenSession, Tick};
 use bollingen_core::settings::{self, Settings};
 use bollingen_core::shutdown;
-use chrono::{NaiveDate, TimeZone};
+use chrono::NaiveDate;
 use tauri::{AppHandle, Manager};
 
 use crate::events::{self, Topic};
-use crate::state::{now_ms, tz, AppState};
+use crate::state::{now_ms, today, tz, AppState};
 use crate::tray;
 
 pub fn spawn(app: AppHandle) {
@@ -32,10 +32,7 @@ pub fn spawn(app: AppHandle) {
 /// Today's copy of the database (D57). `copied` is the last day it was made, or failed: then
 /// tomorrow tries again.
 fn keep_copy(app: &AppHandle, copied: &mut Option<NaiveDate>) {
-    let Some(today) = tz().timestamp_millis_opt(now_ms()).single() else {
-        return;
-    };
-    let today = today.date_naive();
+    let today = today();
     if *copied == Some(today) {
         return;
     }

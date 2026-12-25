@@ -16,6 +16,8 @@ const DAILY: &str = "daily-";
 /// Says that a copy was opened, until the user has seen it: the app may be started at login and
 /// quit without its window ever being looked at.
 const NOTE: &str = "recovered.json";
+/// A copy on its way to being the database.
+const RESTORING: &str = "restoring.db";
 
 /// The database was damaged, and a copy was opened in its place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -37,8 +39,21 @@ pub struct Recovered {
 /// `Storage` if the database can't be read, as when it is damaged; `Io` if the copy can't be
 /// written. The older copies are then left alone.
 pub fn daily_copy(db: &Db, backups: &Path, day: NaiveDate) -> Result<bool> {
+    if backups.join(format!("{DAILY}{day}.db")).exists() {
+        return Ok(false);
+    }
+    copy_again(db, backups, day)
+}
+
+/// `daily_copy`, replacing the day's copy if there is one: after an import, which replaces
+/// everything that copy holds.
+///
+/// # Errors
+///
+/// Those of `daily_copy`.
+pub fn copy_again(db: &Db, backups: &Path, day: NaiveDate) -> Result<bool> {
     let target = backups.join(format!("{DAILY}{day}.db"));
-    if target.exists() || is_blank(db.conn())? {
+    if is_blank(db.conn())? {
         return Ok(false);
     }
     // Under another name until it is whole: a copy cut short must not pass for today's.
@@ -70,14 +85,25 @@ fn is_blank(conn: &Connection) -> Result<bool> {
 ///
 /// # Errors
 ///
-/// Those of `Db::open`; `Io` if the copy can't be put in place, and the file is then untouched.
+/// Those of `Db::open`; `Io` if the copy can't be put in place, as when the disk is full: the
+/// file is then still there, to try again.
 pub fn open(path: &Path, now: i64) -> Result<(Db, Option<Recovered>)> {
-    let recovered = if path.exists() && is_damaged(path) {
-        recover(path, now)?
+    let dir = path.parent().unwrap_or(Path::new("."));
+    let restoring = dir.join(RESTORING);
+    let recovered = if !path.exists() && restoring.exists() && !is_damaged(&restoring) {
+        // The power went between the two renames of `recover`. Its note is written.
+        fs::rename(&restoring, path).map_err(in_place)?;
+        unseen(dir)
+    } else if path.exists() && is_damaged(path) {
+        recover(path, dir, now)?
     } else {
         None
     };
     Ok((Db::open(path, now)?, recovered))
+}
+
+fn in_place(e: std::io::Error) -> Error {
+    Error::io(format!("Could not put a copy in place: {e}"))
 }
 
 /// The copy opened in place of a damaged database, now or earlier, if the user hasn't said they
@@ -99,57 +125,79 @@ pub fn seen(dir: &Path) -> Result<()> {
     }
 }
 
-fn recover(path: &Path, now: i64) -> Result<Option<Recovered>> {
-    let io = |e: std::io::Error| Error::io(format!("Could not put a copy in place: {e}"));
-    let dir = path.parent().unwrap_or(Path::new("."));
-    let restoring = dir.join("restoring.db");
+fn recover(path: &Path, dir: &Path, now: i64) -> Result<Option<Recovered>> {
+    let restoring = dir.join(RESTORING);
     // A day ahead of UTC, as some time zones are.
     let today = DateTime::from_timestamp_millis(now)
         .unwrap_or_default()
         .date_naive()
         + Days::new(1);
     for (day, copy) in daily_copies(&dir.join("backups"), today) {
-        // Checked where it will be used. A copy can be damaged too, or unreadable: try the next.
-        if fs::copy(&copy, &restoring).is_err() || is_damaged(&restoring) {
+        // A copy can be unreadable or damaged too: try the next. Failing to write one is another
+        // matter: an older copy, or none, must not be opened because the disk is full.
+        let Ok(bytes) = fs::read(&copy) else {
+            continue;
+        };
+        if let Err(e) = write_whole(&restoring, &bytes) {
             let _ = fs::remove_file(&restoring);
+            return Err(in_place(e));
+        }
+        if is_damaged(&restoring) {
+            fs::remove_file(&restoring).map_err(in_place)?;
             continue;
         }
-        make_private(&restoring).map_err(io)?;
-        fs::OpenOptions::new()
-            .write(true)
-            .open(&restoring)
-            .and_then(|f| f.sync_all())
-            .map_err(io)?;
-
-        let aside = dir.join(format!("damaged-{}.db", now.max(0) / 1000));
-        // SQLite's own files go first: left behind, they would be applied to the copy.
-        for end in ["-wal", "-shm"] {
-            let from = with_end(path, end);
-            if from.exists() {
-                fs::rename(from, with_end(&aside, end)).map_err(io)?;
-            }
-        }
-        // A copy, so that there is a database at `path` at every moment. A disk that can't read
-        // the file to the end can still rename it.
-        fs::copy(path, &aside)
-            .and_then(|_| make_private(&aside))
-            .or_else(|_| fs::rename(path, &aside))
-            .map_err(io)?;
-        if let Err(e) = fs::rename(&restoring, path) {
-            if !path.exists() {
-                let _ = fs::rename(&aside, path);
-            }
-            return Err(io(e));
-        }
+        let aside = unused(dir, now);
         let recovered = Recovered {
             day,
             damaged: aside.display().to_string(),
         };
-        // The data is back: failing to write this must not keep the app from opening.
-        let _ = fs::write(dir.join(NOTE), serde_json::to_vec(&recovered)?);
+        // First, so that no copy is ever opened without a word.
+        write_whole(&dir.join(NOTE), &serde_json::to_vec(&recovered)?).map_err(in_place)?;
+        if let Err(e) = swap(path, &aside, &restoring) {
+            let _ = seen(dir);
+            return Err(in_place(e));
+        }
         return Ok(Some(recovered));
     }
     Ok(None)
+}
+
+/// Put `path` aside and `restoring` in its place.
+fn swap(path: &Path, aside: &Path, restoring: &Path) -> std::io::Result<()> {
+    // SQLite's own files go first: left behind, they would be applied to the copy.
+    for end in ["-wal", "-shm"] {
+        let from = with_end(path, end);
+        if from.exists() {
+            fs::rename(from, with_end(aside, end))?;
+        }
+    }
+    // A second name for the file, so that there is a database at `path` at every moment. Some
+    // disks (FAT) have no second names: `open` then finishes what a power cut interrupts here.
+    fs::hard_link(path, aside).or_else(|_| fs::rename(path, aside))?;
+    fs::rename(restoring, path).inspect_err(|_| {
+        if !path.exists() {
+            let _ = fs::rename(aside, path);
+        }
+    })
+}
+
+/// Written, private and on the disk itself before anything relies on it.
+fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    fs::write(path, bytes)?;
+    make_private(path)?;
+    fs::OpenOptions::new().write(true).open(path)?.sync_all()
+}
+
+/// A name no damaged file has yet.
+fn unused(dir: &Path, now: i64) -> PathBuf {
+    let mut stamp = now.max(0) / 1000;
+    loop {
+        let name = dir.join(format!("damaged-{stamp}.db"));
+        if !name.exists() {
+            return name;
+        }
+        stamp += 1;
+    }
 }
 
 fn with_end(path: &Path, end: &str) -> PathBuf {
@@ -352,7 +400,7 @@ mod tests {
             assert_eq!(recovered.day, "2026-12-24", "{way}");
             assert_eq!(intentions(&db), ["Lemma 4", "Lemma 5"], "{way}");
             assert_eq!(fs::read(&recovered.damaged).unwrap(), broken, "{way}");
-            assert!(!home.files().contains(&"restoring.db".to_owned()));
+            assert!(!home.files().contains(&RESTORING.to_owned()));
             // It is an ordinary database again, and the copy it came from is still there.
             work(&mut db, "Lemma 6", NOW + 1_800_000);
             drop(db);
@@ -424,6 +472,66 @@ mod tests {
         let (db, recovered) = open(&home.db(), NOW).unwrap();
         assert_eq!(recovered.unwrap().day, "2026-12-24");
         assert_eq!(intentions(&db), ["Old", "New"]);
+    }
+
+    /// A folder where a file should be written stands in for a full disk.
+    #[test]
+    fn a_disk_that_cannot_be_written_opens_nothing_older_or_empty() {
+        for blocked in [RESTORING, NOTE] {
+            let home = Home::new();
+            two_days(&home);
+            fs::write(home.db(), "").unwrap();
+            let block = home.dir.path().join(blocked);
+            fs::create_dir(&block).unwrap();
+            assert!(open(&home.db(), NOW).is_err(), "{blocked}");
+            assert_eq!(fs::read(home.db()).unwrap().len(), 0, "{blocked}");
+            // Once it can be written again, all is as it should have been.
+            fs::remove_dir(&block).unwrap();
+            let (db, recovered) = open(&home.db(), NOW).unwrap();
+            assert_eq!(recovered.unwrap().day, "2026-12-24", "{blocked}");
+            assert_eq!(intentions(&db).len(), 2, "{blocked}");
+        }
+    }
+
+    #[test]
+    fn a_power_cut_between_the_two_renames_is_finished() {
+        let home = Home::new();
+        two_days(&home);
+        let note = Recovered {
+            day: "2026-12-24".into(),
+            damaged: "damaged-1.db".into(),
+        };
+        let dir = home.dir.path();
+        fs::write(dir.join(NOTE), serde_json::to_vec(&note).unwrap()).unwrap();
+        fs::copy(home.copy("2026-12-24"), dir.join(RESTORING)).unwrap();
+        fs::rename(home.db(), dir.join("damaged-1.db")).unwrap();
+        let (db, recovered) = open(&home.db(), NOW).unwrap();
+        assert_eq!(recovered, Some(note));
+        assert_eq!(intentions(&db), ["Lemma 4", "Lemma 5"]);
+    }
+
+    #[test]
+    fn a_second_damaged_file_does_not_replace_the_first() {
+        let home = Home::new();
+        two_days(&home);
+        let mut kept = Vec::new();
+        for bad in ["first ", "second "] {
+            fs::write(home.db(), bad.repeat(2000)).unwrap();
+            kept.push(open(&home.db(), NOW).unwrap().1.unwrap().damaged);
+        }
+        assert!(fs::read_to_string(&kept[0]).unwrap().starts_with("first"));
+        assert!(fs::read_to_string(&kept[1]).unwrap().starts_with("second"));
+    }
+
+    #[test]
+    fn an_import_replaces_the_copy_of_the_day() {
+        let home = Home::new();
+        two_days(&home);
+        let mut db = Db::open(&home.db(), NOW).unwrap();
+        work(&mut db, "Imported", NOW + 1_800_000);
+        assert!(copy_again(&db, &home.backups(), day("2026-12-24")).unwrap());
+        let copy = Db::open(&home.copy("2026-12-24"), NOW).unwrap();
+        assert_eq!(intentions(&copy).last().unwrap(), "Imported");
     }
 
     #[test]

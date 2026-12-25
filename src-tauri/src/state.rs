@@ -186,6 +186,14 @@ pub fn now_ms() -> i64 {
     real + OFFSET.get_or_init(|| crate::env::fake_now().map_or(0, |fake| fake - real))
 }
 
+/// The day it is for the user.
+pub fn today() -> chrono::NaiveDate {
+    use chrono::TimeZone;
+    // `single`: a moment in time is never ambiguous, only out of chrono's range.
+    let now = tz().timestamp_millis_opt(now_ms()).single();
+    now.unwrap_or_default().date_naive()
+}
+
 /// The user's time zone. Core functions take it explicitly so they stay testable.
 pub fn tz() -> chrono::Local {
     chrono::Local
