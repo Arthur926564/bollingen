@@ -63,6 +63,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D56** A saved log can be corrected
 - **D57** A copy each day, opened if the database is damaged
 - **D58** The mini window on Windows: moved by the app, remembered
+- **D59** The landing page opens with the author's own day
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1156,6 +1157,15 @@ It opened wherever Windows cascades new windows, and couldn't be moved. Other sy
 - **Whether Bollingen is in front is asked of Windows**, not learned from focus events: opened behind another app, its page
   claims the focus and the mini window never came.
 - **Tested with a real mouse and a second app** (`e2e/m17-mini-windows.e2e.mjs`): WebDriver's mouse can't take the keyboard from anyone.
+
+## D59 — The landing page opens with the author's own day (2026-12-25)
+
+People took the app for a Pomodoro timer and didn't see what they would gain. The page now begins with a day they may recognise.
+
+- **A true story, signed:** they thought they worked 8 or 9 hours a day; Bollingen showed 5 or 6, sometimes 7. In the author's words, and theirs to change. Never
+  rounded up or presented as what others will get (D49).
+- **The film stays** (D51): its four interruptions are other people and the phone, so it shows where those hours went.
+- **The weekly review replaces the shutdown picture:** the page promises to say where the week went, so it shows it.
 
 ## Open questions for me
 
