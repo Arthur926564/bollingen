@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { callsTo, changed, reply, request, resetApi, settle } from "./test/api";
+import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
 import { block, dayPlan, settings, shutdownState } from "./test/fixtures";
 
@@ -50,4 +50,28 @@ it("saves a half-typed title when a global shortcut switches to Focus", async ()
   await request("focusStart");
   expect(document.querySelector("[name=blockTitle]")).toBeNull();
   expect(callsTo("savePlan").at(-1)).toMatchObject(["2026-12-08", [{ title: "Write chapter 3" }]]);
+});
+
+it("says so when a change to the plan is refused after you left it", async () => {
+  Element.prototype.scrollTo ??= () => {};
+  reply("shutdownState", shutdownState());
+  reply("loadPlan", dayPlan([block("a", "Write", 540, 660)]));
+  reply("recurringList", []);
+  refuse("savePlan", "This block has started.");
+  render(<App />);
+  await settle();
+  for (const key of ["2", "j"]) {
+    fireEvent.keyDown(document.body, { key, code: key === "2" ? "Digit2" : "KeyJ" });
+    await settle();
+  }
+  const title = document.querySelector<HTMLInputElement>("[name=blockTitle]") as HTMLInputElement;
+  title.focus();
+  fireEvent.change(title, { target: { value: "Write chapter 3" } });
+  await request("focusStart");
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Your last change to Tuesday 8 December wasn't saved. This block has started.",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

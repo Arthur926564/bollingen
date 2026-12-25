@@ -6,6 +6,7 @@ import { useQuery } from "./lib/useQuery";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { LinkButton } from "./components/LinkButton";
 import { ErrorNote } from "./components/Page";
 import { Mark } from "./components/Mark";
 import { SessionChip } from "./components/session/SessionChip";
@@ -24,6 +25,8 @@ import { keyLabel } from "./lib/platform";
 export function App() {
   const [view, setView] = useState<ViewId>("focus");
   const [leftAlone, setLeftAlone] = useState<string[]>([]);
+  // A change to the plan that was refused once you had left it: said on the page you went to.
+  const [lost, setLost] = useState<string>();
   const sessions = useSessionState();
   const shutdown = useShutdown();
   // Only labels a dev build: if it fails, Settings says so (it reads it too).
@@ -105,6 +108,12 @@ export function App() {
                 <ErrorNote message={`Couldn't read today's shutdown: ${shutdown.error}`} />
               </div>
             )}
+            {lost && (
+              <div className="flex max-w-3xl items-baseline gap-4 px-10 pt-4">
+                <ErrorNote message={lost} />
+                <LinkButton onClick={() => setLost(undefined)}>Dismiss</LinkButton>
+              </div>
+            )}
             {view === "focus" && (
               <Focus
                 sessions={sessions}
@@ -121,6 +130,7 @@ export function App() {
                 initialDate={planDate}
                 leftAlone={leftAlone}
                 onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
+                onLost={setLost}
                 hasOpenSession={deep}
                 onSessionStarted={() => setView("focus")}
                 onOpenTimetable={() => {

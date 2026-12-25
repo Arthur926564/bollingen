@@ -26,9 +26,14 @@ export const toDraft = (b: PlanBlock): Draft => ({
  * A day's plan with optimistic edits: the screen updates first, the backend confirms.
  * Saves are serialised and always send the latest state; reloads that arrive while a
  * save is pending are ignored so they cannot undo newer edits. A save sends the whole day, so
- * undoing a delete goes through the same queue.
+ * undoing a delete goes through the same queue. A save refused once you have left the page is
+ * told to `onLost`: there is no longer a page to say it.
  */
-export function usePlan(date: string | undefined, revision: number | undefined) {
+export function usePlan(
+  date: string | undefined,
+  revision: number | undefined,
+  onLost: (message: string) => void,
+) {
   const [plan, setPlan] = useState<DayPlan>();
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState<string>();
@@ -84,25 +89,47 @@ export function usePlan(date: string | undefined, revision: number | undefined) 
   useChanged(["plan", "sessions", "settings"], reload);
   useEveryMinute(reload);
 
+  /** Where you are when a save ends: this day's page, another day's, or no longer in Plan. */
+  const now = useRef({ page: false, date, onLost });
+  useEffect(() => {
+    now.current = { page: true, date, onLost };
+    return () => {
+      now.current.page = false;
+    };
+  }, [date, onLost]);
+
   const flush = useCallback(async () => {
     if (saving.current) return flushing.current;
     saving.current = true;
+    let day = "";
     try {
       while (restoring.current.length > 0 || pending.current) {
         const restore = restoring.current.shift();
         if (restore) {
+          day = restore.date;
           await api.restoreBlock(restore.date, restore.id);
           continue;
         }
         const next = pending.current;
         pending.current = undefined;
-        if (next) await api.savePlan(next.date, next.blocks);
+        if (!next) continue;
+        day = next.date;
+        await api.savePlan(next.date, next.blocks);
       }
     } catch (e: unknown) {
       pending.current = undefined;
       restoring.current = [];
-      unsaved.current = errorMessage(e);
-      setError(unsaved.current);
+      const why = errorMessage(e);
+      const { page, date: asked } = now.current;
+      if (page && asked === shown.current?.asked) {
+        unsaved.current = why;
+        setError(why);
+      } else {
+        // You have left that day, or the page: say which day it was about.
+        const message = `Your last change to ${longDate(day)} wasn't saved. ${why}`;
+        if (page) setError(message);
+        else now.current.onLost(message);
+      }
     } finally {
       saving.current = false;
     }
