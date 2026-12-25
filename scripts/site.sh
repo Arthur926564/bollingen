@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 out=target/site
 rm -rf "$out"
 mkdir -p "$out"/{fonts,screenshots}
-cp site/index.html site/style.css site/*.js assets/icon.svg "$out/"
+cp site/index.html site/style.css site/*.js site/share.png assets/icon.svg "$out/"
 # Every picture and font the page names; one that is missing stops the build.
 grep -oE 'screenshots/[a-z-]+\.png' site/index.html | sort -u | while read -r f; do
   cp "docs/$f" "$out/$f"
