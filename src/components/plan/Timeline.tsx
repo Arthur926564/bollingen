@@ -246,7 +246,11 @@ export function Timeline({
                 </span>
               </div>
               {plan.editable && !isLocked && (
-                <div data-handle className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
+                // At most a third: the rest of a short block is for moving it.
+                <div
+                  data-handle
+                  className="absolute inset-x-0 bottom-0 h-2 max-h-1/3 cursor-ns-resize"
+                />
               )}
             </div>
           );
