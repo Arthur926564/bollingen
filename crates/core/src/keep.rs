@@ -444,9 +444,11 @@ mod tests {
         drop(conn);
         let root = usize::try_from(root).unwrap();
         let mut bytes = fs::read(home.db()).unwrap();
-        // Where the page says its first row is: past its end.
-        let first = (root - 1) * 4096 + 8;
-        bytes[first..first + 2].copy_from_slice(&[0xff, 0xff]);
+        // The page's first two rows swapped: out of order, yet each can be read. Garbage would
+        // make SQLite list the fault or give up, depending on the rows' random ids.
+        let rows = (root - 1) * 4096 + 8;
+        let (first, second) = bytes[rows..rows + 4].split_at_mut(2);
+        first.swap_with_slice(second);
         fs::write(home.db(), bytes).unwrap();
         let said = check(&home.db()).unwrap().join(" ");
         assert!(said.contains("Tree "), "{said}");
