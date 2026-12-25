@@ -4,6 +4,7 @@
 
 pub mod clock;
 pub mod history;
+mod look_back;
 
 use chrono::TimeZone;
 use rusqlite::Connection;
@@ -13,6 +14,8 @@ use ts_rs::TS;
 use crate::db::Db;
 use crate::repo::{self, entity, sql_enum, Meta};
 use crate::{settings, time, Error, Result};
+
+pub use look_back::{look_back, LookBack};
 
 sql_enum! {
     #[ts(export)]

@@ -65,6 +65,7 @@ fn every_load_works_on_a_database_that_refuses_writes() {
     let open = sessions::current(&db, NOW).unwrap();
     sessions::awaiting_log(&db).unwrap();
     sessions::recent(&db, 20).unwrap();
+    sessions::look_back(&db, "thesis").unwrap();
     blocking::list(&db).unwrap();
     blocking::evaluate(&db, &s, open.as_ref(), done, NOW, &Utc).unwrap();
     calendar::list(&db, NOW, &Utc).unwrap();
