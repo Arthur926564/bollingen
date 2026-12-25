@@ -1,0 +1,51 @@
+import { useRef } from "react";
+import { api } from "./api";
+
+/** Pressing with a shaky hand is still a click. */
+const THRESHOLD = 4;
+
+/**
+ * Moving the mini window by pressing anywhere on it but a button. Where the system does the
+ * dragging, it takes the mouse from the page as soon as the drag starts; on Windows the page
+ * tells the app of each move instead, at most one a frame.
+ */
+export function useWindowDrag() {
+  const from = useRef<{ x: number; y: number }>(undefined);
+  const dragging = useRef(false);
+  const frame = useRef(0);
+
+  const end = () => {
+    from.current = undefined;
+    if (!dragging.current) return;
+    dragging.current = false;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    void api.miniDragEnd().catch(() => {});
+  };
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+      from.current = { x: e.screenX, y: e.screenY };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!from.current) return;
+      // Released where the page couldn't hear it.
+      if (!(e.buttons & 1)) return end();
+      if (!dragging.current) {
+        const { x, y } = from.current;
+        if (Math.hypot(e.screenX - x, e.screenY - y) < THRESHOLD) return;
+        dragging.current = true;
+        void api.miniDragStart().catch(end);
+        return;
+      }
+      frame.current ||= requestAnimationFrame(() => {
+        frame.current = 0;
+        void api.miniDragMove().catch(end);
+      });
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onLostPointerCapture: end,
+  };
+}

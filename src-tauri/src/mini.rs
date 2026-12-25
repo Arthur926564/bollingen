@@ -8,9 +8,14 @@
 //! (works on X11, macOS, Windows), Wayland compositors need rules (README, Hyprland).
 
 use bollingen_core::{sessions, settings};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 
 use crate::state::{now_ms, AppState};
+
+#[cfg(windows)]
+mod win;
 
 pub const LABEL: &str = "mini";
 /// Stable title so compositor rules can match it.
@@ -22,6 +27,9 @@ pub struct Mini {
     /// Set by a manual toggle; cleared when the session ends.
     manual: Option<bool>,
     main_focused: bool,
+    /// While you drag it: where you hold it, as a share of its width and height. Its size in
+    /// pixels changes on the way to a screen with another zoom.
+    held: Option<(f64, f64)>,
 }
 
 impl Default for Mini {
@@ -29,6 +37,7 @@ impl Default for Mini {
         Self {
             manual: None,
             main_focused: true,
+            held: None,
         }
     }
 }
@@ -70,6 +79,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let main = app.config().app.windows.first();
     if let Some(args) = main.and_then(|w| w.additional_browser_args.as_ref()) {
         window = window.additional_browser_args(args);
+    }
+    // Its edges can't be pulled. GTK is left out for the reason above.
+    #[cfg(not(target_os = "linux"))]
+    {
+        window = window.resizable(false);
     }
     window.build()?;
     Ok(())
@@ -117,8 +131,69 @@ pub fn sync_with(app: &AppHandle, open: bool, enabled: bool) {
     .flatten();
     let show = should_show(open, main_in_front(app), enabled, manual);
     if show != window.is_visible().unwrap_or(false) {
-        let _ = if show { window.show() } else { window.hide() };
+        if !show {
+            drag_end(app);
+        }
+        set_visible(&window, show);
     }
+}
+
+#[cfg(windows)]
+fn set_visible(window: &WebviewWindow, show: bool) {
+    win::show(window, show);
+}
+
+#[cfg(not(windows))]
+fn set_visible(window: &WebviewWindow, show: bool) {
+    let _ = if show { window.show() } else { window.hide() };
+}
+
+/// You pressed on the mini window and moved. Elsewhere the system takes over from here; on
+/// Windows its own dragging is unreliable for a window that never takes the keyboard, so the
+/// app moves it (`drag_move`).
+pub fn drag_start(app: &AppHandle) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return Ok(());
+    };
+    if !cfg!(windows) {
+        return window.start_dragging();
+    }
+    let (at, size) = (window.inner_position()?, window.inner_size()?);
+    let cursor = app.cursor_position()?;
+    let share = |cursor: f64, at: i32, size: u32| {
+        ((cursor - f64::from(at)) / f64::from(size.max(1))).clamp(0.0, 1.0)
+    };
+    let held = (
+        share(cursor.x, at.x, size.width),
+        share(cursor.y, at.y, size.height),
+    );
+    with(app, |m| m.held = Some(held));
+    Ok(())
+}
+
+/// Bring it under the cursor again. Nothing once the drag has ended.
+pub fn drag_move(app: &AppHandle) -> tauri::Result<()> {
+    let (Some(window), Some((x, y))) = (
+        app.get_webview_window(LABEL),
+        with(app, |m| m.held).flatten(),
+    ) else {
+        return Ok(());
+    };
+    let (outer, inner) = (window.outer_position()?, window.inner_position()?);
+    let size = window.inner_size()?;
+    let cursor = app.cursor_position()?;
+    // A position is the outer frame's, with borders nobody sees.
+    let to = |cursor: f64, held: f64, size: u32, border: i32| {
+        (cursor - held * f64::from(size)).round() as i32 - border
+    };
+    window.set_position(PhysicalPosition::new(
+        to(cursor.x, x, size.width, inner.x - outer.x),
+        to(cursor.y, y, size.height, inner.y - outer.y),
+    ))
+}
+
+pub fn drag_end(app: &AppHandle) {
+    with(app, |m| m.held = None);
 }
 
 pub fn set_main_focused(app: &AppHandle, focused: bool) {

@@ -4,6 +4,7 @@ import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
 import { useNow } from "./lib/useNow";
 import { useRun } from "./lib/useRun";
 import { useSessionState } from "./lib/useSessionState";
+import { useWindowDrag } from "./lib/useWindowDrag";
 
 const UNIT = { left: "min", up: "min left", over: "min over" } as const;
 
@@ -23,6 +24,7 @@ export function Mini() {
     const id = setTimeout(() => setFailed(undefined), 6000);
     return () => clearTimeout(id);
   }, [failed, setFailed]);
+  const drag = useWindowDrag();
   const problem = failed ?? loadError;
   if (!open) {
     return (
@@ -40,6 +42,7 @@ export function Mini() {
     <div
       data-depth="deep"
       data-paused={paused || undefined}
+      {...drag}
       className="bg-paper text-ink group relative isolate h-full overflow-hidden select-none"
     >
       {/* Risen water: how much of the planned time you have spent under. A tint without a
