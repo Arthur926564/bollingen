@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LinkButton } from "../LinkButton";
 import type { EndedSession } from "../../bindings/EndedSession";
 import type { SessionLog } from "../../bindings/SessionLog";
@@ -12,36 +12,47 @@ import { NumberField } from "../NumberField";
 
 const QUALITY = ["Scattered", "Shallow", "Steady", "Focused", "Absorbed"] as const;
 
+/** The log of a session that just ended, or the correction of one logged before. */
 export function LogForm({
   ended,
   onLog,
+  onCancel,
 }: {
   ended: EndedSession;
   onLog: (entry: SessionLog) => Promise<unknown>;
+  onCancel?: () => void;
 }) {
   const { session } = ended;
+  const correcting = session.loggedAt !== null;
   const measured = Math.floor((session.focusedMs ?? 0) / 60_000);
   // Untouched, the next step follows the pause note, which can arrive a moment after the end.
   const typed = useDraft<Partial<SessionLog>>(`log:${session.id}`, {});
   const entry: SessionLog & { nextStep: string } = {
-    minutes: Math.min(measured, ended.maxMinutes),
-    quality: 3,
-    accomplished: "",
-    distractionNotes: "",
-    nextStep: ended.pauseNote ?? "",
+    minutes: session.loggedMinutes ?? Math.min(measured, ended.maxMinutes),
+    quality: session.quality ?? 3,
+    accomplished: session.accomplished,
+    distractionNotes: session.distractionNotes,
+    nextStep: correcting ? session.nextStep : (ended.pauseNote ?? ""),
     ...typed.value,
   };
   const [opened, setOpened] = useState(false);
-  const askNextStep = opened || ended.asksNextStep || typed.value.nextStep !== undefined;
+  const askNextStep =
+    opened ||
+    typed.value.nextStep !== undefined ||
+    (correcting ? session.nextStep !== "" : ended.asksNextStep);
   const { error, run } = useRun();
   const form = useRef<HTMLFormElement>(null);
   useSubmitKey(() => form.current?.requestSubmit());
+  const done = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (correcting) done.current?.focus();
+  }, [correcting]);
   const set = (patch: Partial<SessionLog>) => typed.set((e) => ({ ...e, ...patch }));
 
   return (
     <form
       ref={form}
-      aria-label="Log the session"
+      aria-label={correcting ? "Correct the log" : "Log the session"}
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
@@ -49,8 +60,14 @@ export function LogForm({
       }}
     >
       <div>
-        <h2>{session.status === "abandoned" ? "Session ended early" : "Session ended"}</h2>
-        <p className="words mt-1 text-xl">{session.intention}</p>
+        <h2>
+          {correcting
+            ? "Correct this log"
+            : session.status === "abandoned"
+              ? "Session ended early"
+              : "Session ended"}
+        </h2>
+        {!correcting && <p className="words mt-1 text-xl">{session.intention}</p>}
         <p className="text-muted mt-1">
           The timer measured {formatMinutes(measured)} of focus
           {ended.distractionCount > 0 &&
@@ -92,6 +109,7 @@ export function LogForm({
       <label className="grid gap-1.5">
         What got done
         <textarea
+          ref={done}
           name="accomplished"
           rows={3}
           className="field"
@@ -129,10 +147,22 @@ export function LogForm({
         </LinkButton>
       )}
       <ErrorNote message={error} />
-      <div>
+      <div className="flex gap-2">
         <button type="submit" className="btn btn-primary">
           Save log <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
         </button>
+        {onCancel && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              typed.saved(typed.value);
+              onCancel();
+            }}
+          >
+            Cancel
+          </button>
+        )}
       </div>
     </form>
   );

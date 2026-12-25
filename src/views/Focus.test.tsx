@@ -261,4 +261,75 @@ describe("Past sessions", () => {
     await changed("sessions");
     expect(callsTo("lookBack")).toHaveLength(3);
   });
+
+  it("corrects a log where it stands, and Ctrl Enter means that form", async () => {
+    const logged = { ...thesis, loggedAt: 5, focusedMs: 50 * 60_000 };
+    reply("recentSessions", [logged]);
+    reply("lookBack", { ...found, sessions: [logged, session({ id: "s2" })] });
+    reply("endedSession", endedSession({ session: logged }));
+    render(<Page />);
+    await settle();
+    type("intention", "A session I haven't started");
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    // Only what was logged can be corrected.
+    const correct = screen.getAllByRole("button", { name: /^Correct the log of/ });
+    expect(correct).toHaveLength(1);
+
+    fireEvent.click(correct[0] as HTMLElement);
+    await settle();
+    expect(document.activeElement).toBe(field("accomplished"));
+    expect(
+      [field("accomplished"), field("minutes"), field("nextStep")].map((f) => f.value),
+    ).toEqual(["Two pages", "50", "the base case"]);
+    type("accomplished", "Three pages");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(field("accomplished")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    expect(field("accomplished").value).toBe("Two pages");
+
+    type("accomplished", "Three pages");
+    fireEvent.click(screen.getByRole("button", { name: /Absorbed/ }));
+    // As after a mouse click: the focus is on nothing.
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    await settle();
+    expect(callsTo("startSession")).toEqual([]);
+    expect(callsTo("logSession")).toEqual([
+      [
+        "s1",
+        {
+          minutes: 50,
+          quality: 5,
+          accomplished: "Three pages",
+          distractionNotes: "",
+          nextStep: "the base case",
+        },
+      ],
+    ]);
+    expect(field("accomplished")).toBeNull();
+
+    // Closed again, the key belongs to the start form.
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    expect(callsTo("startSession")).toHaveLength(1);
+  });
+
+  it("keeps the form and says why when a correction is refused", async () => {
+    const logged = { ...thesis, loggedAt: 5 };
+    reply("recentSessions", [logged]);
+    reply("lookBack", { ...found, sessions: [logged] });
+    reply("endedSession", endedSession({ session: logged }));
+    refuse("logSession", "Minutes must be between 0 and 60, the length of the session.");
+    render(<Page />);
+    await settle();
+    type("findWork", "thesis");
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    type("accomplished", "Three pages");
+    fireEvent.submit(screen.getByRole("form", { name: "Correct the log" }));
+    await settle();
+    expect(screen.getByRole("alert").textContent).toMatch(/^Minutes must be/);
+    expect(field("accomplished").value).toBe("Three pages");
+  });
 });

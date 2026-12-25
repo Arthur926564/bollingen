@@ -7,6 +7,7 @@ import { useChanged } from "../../lib/useChanged";
 import { useQuery } from "../../lib/useQuery";
 import { LinkButton } from "../LinkButton";
 import { ErrorNote } from "../Page";
+import { LogForm } from "./LogForm";
 import { RecentSessions } from "./RecentSessions";
 
 const look = (looking: boolean, words: string) =>
@@ -78,21 +79,66 @@ export function PastSessions({ recent }: { recent: Session[] }) {
 }
 
 function Entries({ sessions }: { sessions: Session[] }) {
+  // One at a time. What you typed in it is kept if you leave the page.
+  const [correcting, setCorrecting] = useState<string>();
+  const list = useRef<HTMLUListElement>(null);
+  const close = (id: string) => {
+    setCorrecting(undefined);
+    // Back to the button that opened it, once it is there again.
+    requestAnimationFrame(() =>
+      list.current?.querySelector<HTMLElement>(`[data-correct="${id}"]`)?.focus(),
+    );
+  };
   return (
     // Yours to copy, into a report or a message.
-    <ul className="mt-2 select-text" aria-label="Sessions found">
+    <ul ref={list} className="mt-2 select-text" aria-label="Sessions found">
       {sessions.map((s) => (
         <li key={s.id} className="border-rule border-t py-3 wrap-anywhere">
-          <p className="text-muted text-sm">
-            {shortDateYear(s.localDate)} · {countedLine(s)}
-            {s.quality !== null && ` · ${feltLabel(s.quality)}`}
-            {s.status === "abandoned" && " · ended early"}
-          </p>
+          <div className="text-muted flex items-baseline justify-between gap-4 text-sm">
+            <p>
+              {shortDateYear(s.localDate)} · {countedLine(s)}
+              {s.quality !== null && ` · ${feltLabel(s.quality)}`}
+              {s.status === "abandoned" && " · ended early"}
+            </p>
+            {s.loggedAt !== null && correcting !== s.id && (
+              <LinkButton
+                data-correct={s.id}
+                aria-label={`Correct the log of ${shortDateYear(s.localDate)}: ${s.intention}`}
+                onClick={() => setCorrecting(s.id)}
+              >
+                Correct
+              </LinkButton>
+            )}
+          </div>
           <p className="words text-lg">{s.intention}</p>
-          {s.accomplished && <p className="mt-1 whitespace-pre-line">{s.accomplished}</p>}
-          {s.nextStep && <p className="text-muted mt-1 whitespace-pre-line">Next: {s.nextStep}</p>}
+          {correcting === s.id ? (
+            <Correction id={s.id} onClose={() => close(s.id)} />
+          ) : (
+            <>
+              {s.accomplished && <p className="mt-1 whitespace-pre-line">{s.accomplished}</p>}
+              {s.nextStep && (
+                <p className="text-muted mt-1 whitespace-pre-line">Next: {s.nextStep}</p>
+              )}
+            </>
+          )}
         </li>
       ))}
     </ul>
+  );
+}
+
+function Correction({ id, onClose }: { id: string; onClose: () => void }) {
+  const ended = useQuery(api.endedSession, id);
+  return (
+    <div className="mt-3">
+      <ErrorNote message={ended.error} />
+      {ended.data && (
+        <LogForm
+          ended={ended.data}
+          onLog={(entry) => api.logSession(id, entry).then(onClose)}
+          onCancel={onClose}
+        />
+      )}
+    </div>
   );
 }

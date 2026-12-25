@@ -150,14 +150,25 @@ export function shortcutFor<S extends Scope>(scope: S, e: KeyPress): ShortcutId<
   return hit?.[0] as ShortcutId<S> | undefined;
 }
 
+/** The forms on the page that Ctrl Enter can mean, the one opened last at the end. */
+const submittable: object[] = [];
+
 /** Ctrl Enter anywhere on the page, fields included. In a form it submits that form, which checks
- * its fields first; elsewhere it runs `otherwise`. Held down, it counts once. */
+ * its fields first; elsewhere it runs `otherwise`, of the form opened last: with a log open under the
+ * start form, it must not start a session. Held down, it counts once. */
 export function useSubmitKey(otherwise: () => unknown) {
+  const me = useRef({});
+  useEffect(() => {
+    const mine = me.current;
+    submittable.push(mine);
+    return () => void submittable.splice(submittable.indexOf(mine), 1);
+  }, []);
   useKeyDown((e) => {
     if (!shortcutFor("form", e)) return;
+    const form = e.target instanceof Element ? e.target.closest("form") : null;
+    if (!form && submittable.at(-1) !== me.current) return;
     e.preventDefault();
     if (e.repeat) return;
-    const form = e.target instanceof Element ? e.target.closest("form") : null;
     if (form) form.requestSubmit();
     else otherwise();
   });
