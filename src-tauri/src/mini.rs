@@ -8,29 +8,28 @@
 //! (works on X11, macOS, Windows), Wayland compositors need rules (README, Hyprland).
 
 use bollingen_core::{sessions, settings};
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::state::{now_ms, AppState};
+
+#[cfg(any(windows, test))]
+mod place;
+#[cfg(windows)]
+mod win;
 
 pub const LABEL: &str = "mini";
 /// Stable title so compositor rules can match it.
 pub const TITLE: &str = "Bollingen mini";
 
 /// Kept in `AppState`.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Mini {
     /// Set by a manual toggle; cleared when the session ends.
     manual: Option<bool>,
-    main_focused: bool,
-}
-
-impl Default for Mini {
-    fn default() -> Self {
-        Self {
-            manual: None,
-            main_focused: true,
-        }
-    }
+    #[cfg(not(windows))]
+    main_unfocused: bool,
+    #[cfg(windows)]
+    desk: win::Desk,
 }
 
 /// Runs `f` on the mini window's state. `None` before setup has registered `AppState`: the
@@ -71,6 +70,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     if let Some(args) = main.and_then(|w| w.additional_browser_args.as_ref()) {
         window = window.additional_browser_args(args);
     }
+    // Its edges can't be pulled. GTK is left out for the reason above.
+    #[cfg(not(target_os = "linux"))]
+    {
+        window = window.resizable(false);
+    }
     window.build()?;
     Ok(())
 }
@@ -81,7 +85,19 @@ fn main_in_front(app: &AppHandle) -> bool {
     };
     main.is_visible().unwrap_or(false)
         && !main.is_minimized().unwrap_or(false)
-        && with(app, |m| m.main_focused).unwrap_or(true)
+        && focused(app, &main)
+}
+
+/// Asked of Windows, which may open Bollingen behind the app in front: its page then says it
+/// has the focus all the same.
+#[cfg(windows)]
+fn focused(_: &AppHandle, main: &WebviewWindow) -> bool {
+    win::in_front(main)
+}
+
+#[cfg(not(windows))]
+fn focused(app: &AppHandle, _: &WebviewWindow) -> bool {
+    !with(app, |m| m.main_unfocused).unwrap_or(false)
 }
 
 /// Bring the mini window in line with the session and the main window. Cheap; called on
@@ -116,13 +132,55 @@ pub fn sync_with(app: &AppHandle, open: bool, enabled: bool) {
     })
     .flatten();
     let show = should_show(open, main_in_front(app), enabled, manual);
-    if show != window.is_visible().unwrap_or(false) {
-        let _ = if show { window.show() } else { window.hide() };
+    let shown = window.is_visible().unwrap_or(false);
+    // Before it appears, and while it shows: screens come and go.
+    #[cfg(windows)]
+    if show {
+        win::settle(app, &window);
+    }
+    if show != shown {
+        if !show {
+            drag_end(app);
+        }
+        set_visible(&window, show);
     }
 }
 
+#[cfg(windows)]
+fn set_visible(window: &WebviewWindow, show: bool) {
+    win::show(window, show);
+}
+
+#[cfg(not(windows))]
+fn set_visible(window: &WebviewWindow, show: bool) {
+    let _ = if show { window.show() } else { window.hide() };
+}
+
+/// You pressed on the mini window and moved. Elsewhere the system takes over from here; on
+/// Windows its own dragging is unreliable for a window that never takes the keyboard, so the
+/// app moves it, until `drag_end`.
+#[cfg(windows)]
+pub use win::{drag_end, drag_move, drag_start};
+
+#[cfg(not(windows))]
+pub fn drag_start(app: &AppHandle, _: (f64, f64)) -> tauri::Result<()> {
+    let window = app.get_webview_window(LABEL);
+    window.map_or(Ok(()), |w| w.start_dragging())
+}
+
+#[cfg(not(windows))]
+pub fn drag_move(_: &AppHandle) -> tauri::Result<()> {
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn drag_end(_: &AppHandle) {}
+
 pub fn set_main_focused(app: &AppHandle, focused: bool) {
-    with(app, |m| m.main_focused = focused);
+    #[cfg(not(windows))]
+    with(app, |m| m.main_unfocused = !focused);
+    #[cfg(windows)]
+    let _ = focused;
     sync(app);
 }
 

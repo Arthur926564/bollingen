@@ -113,6 +113,30 @@ pub fn mini_visible(app: AppHandle) -> bool {
     crate::mini::is_visible(&app)
 }
 
+/// The mini window's own ×: away until the session ends, or you ask for it again.
+#[tauri::command]
+pub fn mini_hide(app: AppHandle) {
+    crate::mini::hide_for_session(&app);
+    // Its row reads Show or Hide mini window.
+    crate::tray::refresh(&app);
+}
+
+/// The mini window is being dragged: start, each move, end (`mini::drag_start`).
+#[tauri::command]
+pub fn mini_drag_start(app: AppHandle, x: f64, y: f64) -> CommandResult<()> {
+    crate::mini::drag_start(&app, (x, y)).map_err(io_err)
+}
+
+#[tauri::command]
+pub fn mini_drag_move(app: AppHandle) -> CommandResult<()> {
+    crate::mini::drag_move(&app).map_err(io_err)
+}
+
+#[tauri::command]
+pub fn mini_drag_end(app: AppHandle) {
+    crate::mini::drag_end(&app);
+}
+
 /// From the mini window: bring the main window to the front.
 #[tauri::command]
 pub fn show_main(app: AppHandle) {
