@@ -210,6 +210,9 @@ it and `R` re-plans from now.
 Everything lives in one SQLite file (its path is shown in Settings). **Settings → Your data**
 exports all of it to JSON (every table and row, lossless, re-importable) or to one CSV file
 per table. Importing replaces everything after saving a backup of the current database.
+Bollingen also keeps a copy of the file for each of the last five days it ran, in the `backups` folder beside
+it. If the file is ever damaged, it opens the newest good copy, says so, and keeps the damaged file. The copies are
+on the same disk: for a disk that fails or a lost computer, back up that folder or export now and then.
 Nothing ever leaves your computer.
 
 ## How this was built

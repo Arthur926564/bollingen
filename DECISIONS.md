@@ -61,6 +61,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D54** Windows through the Microsoft Store
 - **D55** Read the notebook back: your own words find past work
 - **D56** A saved log can be corrected
+- **D57** A copy each day, opened if the database is damaged
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1121,6 +1122,20 @@ mistakes show.
   otherwise have started a session.
 - **Not built:** changing what you set out to do (a session is tied to its block's title), and deleting a session: counting 0
   minutes takes it out of the sums.
+
+## D57 — A copy each day, opened if the database is damaged (2026-12-25)
+
+The database was copied only before a migration or an import, so the newest copy could be months old. And a damaged
+file stopped the app at startup: no window, no word.
+
+- **One copy a day** (`backups/daily-YYYY-MM-DD.db`), made within a minute of the day's first run by the ticker, the newest five kept.
+  None while there is no session or plan: an empty notebook must not push out the copies of a full one.
+- **At startup** SQLite's `quick_check` reads the file. If its pages are broken, it isn't a database or it was cut to nothing, the
+  newest daily copy that passes the same check takes its place, and a notice says which day it is from. The damaged file is kept as
+  `damaged-<time>.db`, never deleted.
+- **Not damage:** a file that can't be read for another reason (permission, a newer version), or values a constraint wouldn't
+  allow. The app must not go back a day for those.
+- **No setting, and no question at startup.** The copies are on the same disk, which the README says.
 
 ## Open questions for me
 
