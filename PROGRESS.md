@@ -26,8 +26,8 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
 - **Windows through the Microsoft Store (D54):** Microsoft is reviewing 0.2.0. Once it is approved, install it on the
-  computer whose Smart App Control refused the installer (`docs/store-page.md`, step 5). After that: public, and the landing
-  page and README, which say there is no Windows version, change.
+  computer whose Smart App Control refused the installer (`docs/store-page.md`, step 5). After that: public. Then the landing
+  page, which says there is no Windows version, and the README, which only knows Linux, change.
 - **The AUR package** (`packaging/aur/`) builds from the 0.2.0 release; publishing it takes an AUR account.
 - **macOS:** waits for Apple's paid membership (D53, [docs/cross-platform-plan.md](docs/cross-platform-plan.md)).
 - Ideas, not planned: a browser extension for a friendlier "blocked" page
