@@ -3,9 +3,8 @@
 `bollingen-bin/` repackages the `.deb` from a GitHub release: the app, the site-blocking helper
 and its systemd unit. Nothing is compiled. Only the maintainer publishes it.
 
-It waits for the first release under the name Bollingen (D33): 0.1.0 shipped as
-`Cloister_0.1.0_amd64.deb`. Set `pkgver` and `sha256sums` from the new release before
-publishing. Until then the checksum is zeros and it doesn't build.
+Ready for 0.2.0, the first release under the name Bollingen (D33): it builds from that
+release's `.deb`. Not published on the AUR yet.
 
 ## Publish the first time
 
@@ -17,7 +16,7 @@ cp packaging/aur/bollingen-bin/{PKGBUILD,.SRCINFO,bollingen-bin.install} ~/aur/b
 cd ~/aur/bollingen-bin
 makepkg -f && namcap PKGBUILD *.pkg.tar.zst   # builds from the release, installs nothing
 git add PKGBUILD .SRCINFO bollingen-bin.install
-git commit -m "bollingen-bin 0.1.0-1"
+git commit -m "bollingen-bin 0.2.0-1"
 git push
 ```
 
