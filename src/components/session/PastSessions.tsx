@@ -62,7 +62,7 @@ export function PastSessions({ recent }: { recent: Session[] }) {
       {looking ? (
         <>
           <ErrorNote message={result.error} />
-          {found && <Entries sessions={found.sessions} />}
+          {found && <Entries sessions={found.sessions} onGone={() => field.current?.focus()} />}
         </>
       ) : (
         <RecentSessions
@@ -78,16 +78,28 @@ export function PastSessions({ recent }: { recent: Session[] }) {
   );
 }
 
-function Entries({ sessions }: { sessions: Session[] }) {
+function Entries({
+  sessions,
+  onGone,
+}: {
+  sessions: Session[];
+  /** A corrected session no longer has the words searched for: it left the list. */
+  onGone: () => void;
+}) {
   // One at a time. What you typed in it is kept if you leave the page.
   const [correcting, setCorrecting] = useState<string>();
   const list = useRef<HTMLUListElement>(null);
+  // Searched away: it must not open again, and take the focus, when the search finds it again.
+  if (correcting !== undefined && !sessions.some((s) => s.id === correcting))
+    setCorrecting(undefined);
   const close = (id: string) => {
     setCorrecting(undefined);
     // Back to the button that opened it, once it is there again.
-    requestAnimationFrame(() =>
-      list.current?.querySelector<HTMLElement>(`[data-correct="${id}"]`)?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const button = list.current?.querySelector<HTMLElement>(`[data-correct="${id}"]`);
+      if (button) button.focus();
+      else onGone();
+    });
   };
   return (
     // Yours to copy, into a report or a message.

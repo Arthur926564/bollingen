@@ -42,7 +42,7 @@ export function LogForm({
     (correcting ? session.nextStep !== "" : ended.asksNextStep);
   const { error, run } = useRun();
   const form = useRef<HTMLFormElement>(null);
-  useSubmitKey(() => form.current?.requestSubmit());
+  useSubmitKey(() => form.current?.requestSubmit(), correcting);
   const done = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (correcting) done.current?.focus();

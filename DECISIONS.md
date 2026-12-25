@@ -1115,8 +1115,9 @@ mistakes show.
 - **Correct opens the log form in the list,** where the session is, with what you wrote. Same form, same rules: no more
   minutes than the session lasted.
 - **It stays an honest record.** What the timer measured can't be edited, and shows beside your minutes when they differ. The
-  day of the first log is kept. Scores and reviews follow the corrected minutes, as they are computed from the logs.
-- **Ctrl Enter belongs to the form opened last.** With a correction open under the start form, it would
+  day of the first log is kept. The scoreboard follows the correction; a weekly
+  review already saved keeps the total it was written with.
+- **While a correction is open, Ctrl Enter saves it.** With the start form above it, the key could
   otherwise have started a session.
 - **Not built:** changing what you set out to do (a session is tied to its block's title), and deleting a session: counting 0
   minutes takes it out of the sums.

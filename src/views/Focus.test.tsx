@@ -314,6 +314,54 @@ describe("Past sessions", () => {
     expect(callsTo("startSession")).toHaveLength(1);
   });
 
+  it("closes a correction whose session is searched away, and leaves the focus in the search", async () => {
+    const logged = { ...thesis, loggedAt: 5 };
+    reply("recentSessions", [logged]);
+    reply("lookBack", (words) =>
+      words === "thesisx" ? { ...found, sessions: [] } : { ...found, sessions: [logged] },
+    );
+    reply("endedSession", endedSession({ session: logged }));
+    render(<Page />);
+    await settle();
+    type("findWork", "thesis");
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    type("accomplished", "Half a correction");
+    field("findWork").focus();
+    type("findWork", "thesisx");
+    await settle();
+    type("findWork", "thesis");
+    await settle();
+    expect(field("accomplished")).toBeNull();
+    expect(document.activeElement).toBe(field("findWork"));
+    // What was typed is still there when it is opened again.
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    expect(field("accomplished").value).toBe("Half a correction");
+  });
+
+  it("gives Ctrl Enter to the correction, also when the start form comes after it", async () => {
+    const logged = { ...thesis, loggedAt: 5 };
+    reply("recentSessions", [logged]);
+    reply("lookBack", { ...found, sessions: [logged] });
+    reply("endedSession", endedSession({ session: logged }));
+    reply("awaitingLog", [endedSession({ session: session({ id: "s2" }) })]);
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    reply("awaitingLog", []);
+    await changed("sessions");
+    type("intention", "Not yet");
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    await settle();
+    expect(callsTo("startSession")).toEqual([]);
+    expect(callsTo("logSession")).toHaveLength(1);
+  });
+
   it("keeps the form and says why when a correction is refused", async () => {
     const logged = { ...thesis, loggedAt: 5 };
     reply("recentSessions", [logged]);
