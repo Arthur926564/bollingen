@@ -184,8 +184,13 @@ test("a damaged database: the day's copy is opened, and the damaged file kept", 
     await app.screenshot("m7-recovered");
     assert.deepEqual(await app.axe(), []);
     const kept = readdirSync(dataDir).filter((f) => f.startsWith("damaged-"));
-    assert.equal(kept.length, 1);
-    assert.match(readFileSync(join(dataDir, kept[0]), "utf8"), /^not a database any more/);
+    // SQLite's own files (-wal, -shm), if any were left, go with it.
+    assert.deepEqual(
+      kept.map((f) => f.replace(/\d+/, "N")).filter((f) => !/-(wal|shm)$/.test(f)),
+      ["damaged-N.db"],
+      kept.join(),
+    );
+    assert.match(readFileSync(join(dataDir, kept.sort()[0]), "utf8"), /^not a database any more/);
     await app.clickButton("Dismiss");
   } finally {
     await app.quit();
