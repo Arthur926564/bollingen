@@ -60,6 +60,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D53** Windows and macOS packages, tried on GitHub's machines before anyone else's
 - **D54** Windows through the Microsoft Store
 - **D55** Read the notebook back: your own words find past work
+- **D56** A saved log can be corrected
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1105,6 +1106,20 @@ October?" needed the CSV export.
   At most 200 are listed; the sums cover all.
 - **The field isn't there until there is a session to find** (D50).
 - **Not built:** a Copy or share button (the text can be selected), charts per project, dates in the search.
+
+## D56 — A saved log can be corrected (2026-12-25)
+
+A saved log was final: the core could correct one, but no screen did. Now that past sessions can be read (D55), their
+mistakes show.
+
+- **Correct opens the log form in the list,** where the session is, with what you wrote. Same form, same rules: no more
+  minutes than the session lasted.
+- **It stays an honest record.** What the timer measured can't be edited, and shows beside your minutes when they differ. The
+  day of the first log is kept. Scores and reviews follow the corrected minutes, as they are computed from the logs.
+- **Ctrl Enter belongs to the form opened last.** With a correction open under the start form, it would
+  otherwise have started a session.
+- **Not built:** changing what you set out to do (a session is tied to its block's title), and deleting a session: counting 0
+  minutes takes it out of the sums.
 
 ## Open questions for me
 
