@@ -192,6 +192,9 @@ export function Timeline({
           const isLocked = info?.locked ?? false;
           const isSelected = ref === selected;
           const h = duration(d) * PX_PER_MIN;
+          // One line, in the middle; 15 minutes (18px) hold only the smaller size.
+          const oneLine = h < 50;
+          const size = h < 24 ? "text-xs leading-4" : "text-sm leading-5";
           const sessions = info?.sessions ?? [];
           const { col, cols } = columns.get(ref) ?? { col: 0, cols: 1 };
           const logged = sessions.reduce((sum, s) => sum + (s.loggedMinutes ?? 0), 0);
@@ -214,7 +217,7 @@ export function Timeline({
               }}
             >
               <div
-                className={`flex gap-x-2 ${h < 50 ? "items-center py-1 text-sm" : "flex-col py-1.5"}`}
+                className={`flex gap-x-2 ${oneLine ? `h-full items-center ${size}` : "flex-col py-1.5"}`}
               >
                 <span className="min-w-0 truncate font-medium">
                   {d.recurringId && (
@@ -233,7 +236,7 @@ export function Timeline({
                   )}
                   {d.title || "Untitled"}
                 </span>
-                <span className="shrink-0 text-sm">
+                <span className={`shrink-0 ${oneLine ? "" : "text-sm"}`}>
                   {clockLabel(d.startMin)}–{clockLabel(d.endMin)}
                   {sessions.some((s) => s.status === "running" || s.status === "paused")
                     ? " · in session"
@@ -243,7 +246,11 @@ export function Timeline({
                 </span>
               </div>
               {plan.editable && !isLocked && (
-                <div data-handle className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize" />
+                // At most a third: the rest of a short block is for moving it.
+                <div
+                  data-handle
+                  className="absolute inset-x-0 bottom-0 h-2 max-h-1/3 cursor-ns-resize"
+                />
               )}
             </div>
           );

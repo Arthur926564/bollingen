@@ -15,6 +15,8 @@ before 1.0, a minor version may change things in ways you notice.
 - **Your notebook survives a damaged file.** Bollingen now keeps a copy of your data for each of the last five days it ran. If the
   file is damaged, by a power cut for example, it opens the newest good copy and tells you. Before, the app didn't
   open at all.
+- **Short blocks can be read.** A 15-minute block in Plan showed only the top half of its title and times. It is also
+  easier to move: pulling its lower half used to resize it.
 
 ## 0.2.0
 
