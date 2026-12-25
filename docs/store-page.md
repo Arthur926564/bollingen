@@ -22,7 +22,7 @@ blocking and no start at login yet: nothing here may promise them.
 > your calendar from a file. When the day changes, plan the rest again from now.
 >
 > Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
-> press D, or Ctrl+Alt+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left.
+> press D, or Ctrl+Alt+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left, wherever you put it.
 >
 > Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
 >
@@ -51,12 +51,23 @@ blocking and no start at login yet: nothing here may promise them.
 - Sessions of any length you choose, up to 12 hours
 - Count an urge with a keypress instead of following it
 - A small window with the minutes left
+- Find past sessions by their words, with the hours they add up to
 - A shutdown checklist for the end of the day
 - A weekly review and a target of deep hours
 - Light and dark
 - Export everything as JSON or CSV
 
-**What's new:** leave empty the first time.
+**What's new** (0.3.0)
+
+> The mini window goes where you put it: drag it by its text, and it is there again next time. It has a button to hide it.
+>
+> Find past work: type a few words and see every session that mentions them, and the hours they add up to.
+>
+> Correct a saved log when you made a typo or entered a wrong number.
+>
+> Bollingen keeps a copy of your notes for each of the last five days it ran, and opens it if the file is ever damaged.
+>
+> Short blocks in the plan can be read and moved.
 
 ## Pictures
 
@@ -94,4 +105,6 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
    audience with that group, and submit. Microsoft reviews it.
 5. Once approved, install it with the testers' link on the computer that refused the installer, signed in with one of
    those accounts. Follow the checklist in [cross-platform-plan.md](cross-platform-plan.md).
-6. When that went well: a new submission with the audience set to Public.
+6. **An update:** the same package from steps 1 to 3, in a new submission. Replace the old package, and paste the "What's new"
+   text and whatever changed above.
+7. When that went well: a new submission with the audience set to Public.
