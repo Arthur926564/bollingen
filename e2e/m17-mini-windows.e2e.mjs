@@ -62,6 +62,9 @@ test(
         "bottom right first",
       );
       await desk.shot("m17-first-place");
+    // WS_EX_TOOLWINDOW without WS_EX_APPWINDOW: neither in Alt+Tab nor in the taskbar.
+    const { exStyle } = await desk.window(MINI);
+    assert.equal(exStyle & 0x40080, 0x80);
 
       await desk.click(first.x + 30, first.y + 24);
       await stillTyping("b", "after a click on it");
