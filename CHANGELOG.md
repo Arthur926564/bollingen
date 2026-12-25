@@ -7,7 +7,7 @@ before 1.0, a minor version may change things in ways you notice.
 
 - **Find past work.** Above your recent sessions, type a few words, such as "thesis": every session that mentions
   them, what got done, where you stopped, and the hours they add up to. Press a recent session to see the others with
-  the same words, or **Show all** to read the whole notebook. No projects or tags: your own words are enough.
+  the same words, or **Show all** to read back your latest 200 sessions. No projects or tags: your own words are enough.
 
 ## 0.2.0
 

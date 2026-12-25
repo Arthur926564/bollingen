@@ -45,8 +45,8 @@ fn mentioning(mut ended: Vec<Session>, words: &str) -> LookBack {
     let words = plain(words);
     let words: Vec<&str> = words
         .split_whitespace()
-        .map(|w| w.trim_matches(AROUND_WORDS))
-        .filter(|w| !w.is_empty())
+        .map(|w| w.trim_matches(around_words))
+        .filter(|w| w.contains(char::is_alphanumeric))
         .collect();
     if !words.is_empty() {
         ended.retain(|s| {
@@ -68,11 +68,10 @@ fn mentioning(mut ended: Vec<Session>, words: &str) -> LookBack {
     }
 }
 
-/// Punctuation that isn't part of a word: "Thesis:" is "Thesis", but "C++" and "C#" stay.
-const AROUND_WORDS: &[char] = &[
-    '.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}', '"', '\'', '…', '–', '—', '-', '«',
-    '»', '“', '”', '„', '‘', '’',
-];
+/// Signs around a word aren't part of it: "Thesis:" is "Thesis". But "C++" and "C#" stay.
+fn around_words(c: char) -> bool {
+    !c.is_alphanumeric() && c != '+' && c != '#'
+}
 
 /// Whether a word of `text` begins with `word`. Inside a word doesn't count: the hours of
 /// "start" aren't hours of "art".
@@ -101,6 +100,7 @@ fn plain(text: &str) -> String {
             'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => 'u',
             'ý' | 'ÿ' => 'y',
             'ź' | 'ż' | 'ž' => 'z',
+            '‘' | '’' => '\'',
             'œ' | 'æ' | 'ß' => {
                 out.push_str(match c {
                     'œ' => "oe",
@@ -214,6 +214,9 @@ mod tests {
         );
         assert_eq!(found(&db, "figures – thesis?").0, 1);
         assert_eq!(found(&db, "c++").2, ["Parser in C++"]);
+        assert_eq!(found(&db, "🎓 _Thesis_ / # figures").0, 1);
+        worked(&mut db, 6, "Réviser l’examen", None);
+        assert_eq!(found(&db, "l'examen").0, 1);
     }
 
     #[test]
@@ -228,7 +231,13 @@ mod tests {
 
     #[test]
     fn a_session_is_found_by_its_own_intention() {
-        for intention in ["Read «Être et temps», §3!", "- [ ] lemma 4 …", "¿Qué? 100%"] {
+        for intention in [
+            "Read «Être et temps», §3!",
+            "- [ ] lemma 4 …",
+            "¿Qué? 100%",
+            "🎓",
+            "#3 + #4",
+        ] {
             let mut db = Db::open_in_memory().unwrap();
             worked(&mut db, 0, intention, None);
             assert_eq!(found(&db, intention).0, 1, "{intention}");

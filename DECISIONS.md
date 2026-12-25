@@ -1101,7 +1101,7 @@ October?" needed the CSV export.
   middle: "start" isn't work on "art".
 - **The sum says what it is:** counted minutes of the sessions that mention the words. A session about two
   things counts whole for both.
-- **Every ended session is read for each search,** in Rust, without an index: about 60 ms for ten years of three a day.
+- **Every ended session is read for each search,** in Rust, without an index: under a tenth of a second for ten years of three a day.
   At most 200 are listed; the sums cover all.
 - **The field isn't there until there is a session to find** (D50).
 - **Not built:** a Copy or share button (the text can be selected), charts per project, dates in the search.

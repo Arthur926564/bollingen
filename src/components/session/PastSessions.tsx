@@ -20,7 +20,7 @@ export function PastSessions({ recent }: { recent: Session[] }) {
   const looking = all || words.trim() !== "";
   const result = useQuery(look, looking, words.trim());
   useChanged(["sessions"], result.reload);
-  const found = looking ? result.data : null;
+  const found = looking && !result.error ? result.data : null;
 
   return (
     <section aria-labelledby="past-heading" className="mt-12">
