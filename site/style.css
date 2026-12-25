@@ -492,6 +492,11 @@ blockquote {
 blockquote p {
   color: inherit;
 }
+.who {
+  margin-top: 6px;
+  padding-left: 17px;
+  font-size: 15px;
+}
 .facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
