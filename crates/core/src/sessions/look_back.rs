@@ -24,8 +24,9 @@ pub struct LookBack {
     pub sessions: Vec<Session>,
 }
 
-/// Ended sessions whose intention, "What got done" or next step mention every word of `words`,
-/// in any order, ignoring case and accents. No words: all of them.
+/// Ended sessions whose intention, "What got done" or next step mention every word of `words`, or
+/// a longer word that begins with it, in any order. Case, accents and the punctuation around a
+/// word don't matter. No words: all of them.
 ///
 /// # Errors
 ///
@@ -42,14 +43,18 @@ pub fn look_back(db: &Db, words: &str) -> Result<LookBack> {
 /// `ended`: newest first.
 fn mentioning(mut ended: Vec<Session>, words: &str) -> LookBack {
     let words = plain(words);
-    let words: Vec<&str> = words.split_whitespace().collect();
+    let words: Vec<&str> = words
+        .split_whitespace()
+        .map(|w| w.trim_matches(AROUND_WORDS))
+        .filter(|w| !w.is_empty())
+        .collect();
     if !words.is_empty() {
         ended.retain(|s| {
             let text = plain(&format!(
                 "{}\n{}\n{}",
                 s.intention, s.accomplished, s.next_step
             ));
-            words.iter().all(|w| text.contains(w))
+            words.iter().all(|w| mentions(&text, w))
         });
     }
     LookBack {
@@ -61,6 +66,19 @@ fn mentioning(mut ended: Vec<Session>, words: &str) -> LookBack {
             ended
         },
     }
+}
+
+/// Punctuation that isn't part of a word: "Thesis:" is "Thesis", but "C++" and "C#" stay.
+const AROUND_WORDS: &[char] = &[
+    '.', ',', ':', ';', '!', '?', '(', ')', '[', ']', '{', '}', '"', '\'', '…', '–', '—', '-', '«',
+    '»', '“', '”', '„', '‘', '’',
+];
+
+/// Whether a word of `text` begins with `word`. Inside a word doesn't count: the hours of
+/// "start" aren't hours of "art".
+fn mentions(text: &str, word: &str) -> bool {
+    text.match_indices(word)
+        .any(|(at, _)| !text[..at].ends_with(char::is_alphanumeric))
 }
 
 /// Lower case, without the accents of Latin letters: "these" finds "Thèse".
@@ -83,6 +101,14 @@ fn plain(text: &str) -> String {
             'ù' | 'ú' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' => 'u',
             'ý' | 'ÿ' => 'y',
             'ź' | 'ż' | 'ž' => 'z',
+            'œ' | 'æ' | 'ß' => {
+                out.push_str(match c {
+                    'œ' => "oe",
+                    'æ' => "ae",
+                    _ => "ss",
+                });
+                continue;
+            }
             // An accent written as a character of its own, as some keyboards and files do.
             '\u{300}'..='\u{36f}' => continue,
             c => c,
@@ -175,6 +201,38 @@ mod tests {
         assert_eq!(found(&db, "muller").2, ["Reading"]);
         assert_eq!(found(&db, "mu\u{308}ller").2, ["Reading"]);
         assert_eq!(found(&db, "news").0, 0, "what pulled you away isn't work");
+    }
+
+    #[test]
+    fn punctuation_around_a_word_is_not_part_of_it() {
+        let mut db = notebook();
+        worked(&mut db, 4, "Thesis chapter 2 (figures)", None);
+        worked(&mut db, 5, "Parser in C++", None);
+        assert_eq!(
+            found(&db, "Thesis: chapter 2").2,
+            ["Thesis chapter 2 (figures)", "Thesis: chapter 2"]
+        );
+        assert_eq!(found(&db, "figures – thesis?").0, 1);
+        assert_eq!(found(&db, "c++").2, ["Parser in C++"]);
+    }
+
+    #[test]
+    fn a_word_is_found_by_its_beginning_not_its_middle() {
+        let mut db = Db::open_in_memory().unwrap();
+        worked(&mut db, 0, "Start the let-polymorphism proof", None);
+        worked(&mut db, 1, "Art history: Œuvre of Klee", None);
+        assert_eq!(found(&db, "art").2, ["Art history: Œuvre of Klee"]);
+        assert_eq!(found(&db, "poly").0, 1);
+        assert_eq!(found(&db, "oeuvre").0, 1);
+    }
+
+    #[test]
+    fn a_session_is_found_by_its_own_intention() {
+        for intention in ["Read «Être et temps», §3!", "- [ ] lemma 4 …", "¿Qué? 100%"] {
+            let mut db = Db::open_in_memory().unwrap();
+            worked(&mut db, 0, intention, None);
+            assert_eq!(found(&db, intention).0, 1, "{intention}");
+        }
     }
 
     #[test]

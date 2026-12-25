@@ -96,10 +96,10 @@ is in [What the research says](evidence.md).
 
 ## Your record
 
-**Find past work**, on Focus above your recent sessions, looks through everything you logged. Type "thesis" to see each
+**Find past work**, on Focus above your recent sessions, looks through what you set out to do, what got done and your next steps. Type "thesis" to see each
 session that mentions it, what got done, where you stopped and the hours counted: useful before you meet a
-supervisor, write a report, or come back to something after a month. Press a recent session to see all of the
-same work; **Show all** lists the whole notebook.
+supervisor, write a report, or come back to something after a month. A word's beginning is enough ("poly" finds "polymorphism"). Press a recent session to see the others with the
+same words, and take some out to see more; **Show all** lists the whole notebook.
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.

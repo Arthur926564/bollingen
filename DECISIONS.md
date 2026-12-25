@@ -1095,9 +1095,10 @@ October?" needed the CSV export.
 - **One field above Recent sessions,** not a new screen. It lists each session that mentions every word, with what
   got done and the next step, and adds up the sessions and their counted minutes.
 - **No projects or tags.** They ask for tidying before the work and go stale. The words you already
-  write do the same: pressing a session searches for its intention.
+  write do the same: pressing a session searches for the words of its intention.
 - **It looks in the intention, what got done and the next step.** Not in the urges: "checked the news" isn't work on the
-  news, and would add its hours to it. Case and accents don't matter.
+  news, and would add its hours to it. Case, accents and the punctuation around a word don't matter. A word is found by its beginning, not its
+  middle: "start" isn't work on "art".
 - **The sum says what it is:** counted minutes of the sessions that mention the words. A session about two
   things counts whole for both.
 - **Every ended session is read for each search,** in Rust, without an index: about 60 ms for ten years of three a day.

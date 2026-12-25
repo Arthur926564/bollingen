@@ -68,7 +68,7 @@ export function countedLine(s: Pick<Session, "focusedMs" | "loggedMinutes">): st
 /** "3 sessions · 4 h 20 min counted · since Tue 3 Nov 2026", and how many of them are listed. */
 export function foundLine(found: LookBack): string {
   const { count, minutes, since, sessions } = found;
-  if (since === null) return "Nothing found. Fewer or shorter words find more.";
+  if (since === null) return "Nothing found.";
   const listed = sessions.length < count ? ` · the latest ${sessions.length} are below` : "";
   return `${count} session${count === 1 ? "" : "s"} · ${formatMinutes(minutes)} counted · since ${shortDateYear(since)}${listed}`;
 }

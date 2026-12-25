@@ -196,7 +196,7 @@ describe("Past sessions", () => {
     nextStep: "the base case",
   });
   const found = { count: 1, minutes: 50, since: "2026-12-08", sessions: [thesis] };
-  const list = () => screen.getByRole("list", { name: "Past sessions" });
+  const list = () => screen.getByRole("list", { name: "Sessions found" });
 
   it("shows no search before there is anything to find", async () => {
     render(<Page />);
@@ -223,11 +223,20 @@ describe("Past sessions", () => {
 
     type("findWork", "exam");
     await settle();
-    expect(screen.getByTestId("found").textContent).toMatch(/^Nothing found/);
+    expect(screen.getByTestId("found").textContent).toBe("Nothing found.");
 
     fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
     expect(field("findWork").value).toBe("");
     screen.getByRole("heading", { name: "Recent sessions" });
+  });
+
+  it("searches a two-line intention as one line", async () => {
+    reply("recentSessions", [session({ intention: "Thesis\nchapter 2" })]);
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Thesis/ }));
+    await settle();
+    expect(callsTo("lookBack")).toEqual([["Thesis chapter 2"]]);
   });
 
   it("opens a session's work from the list, or the whole notebook", async () => {
@@ -238,11 +247,16 @@ describe("Past sessions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thesis: chapter 2" }));
     await settle();
     expect(field("findWork").value).toBe("Thesis: chapter 2");
+    expect(document.activeElement).toBe(field("findWork"));
     fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     await settle();
     expect(callsTo("lookBack")).toEqual([["Thesis: chapter 2"], [""]]);
     expect(screen.getByTestId("found").textContent).toContain("the latest 1 are below");
+    // Ctrl Enter in the search starts nothing.
+    type("intention", "Half a thought");
+    fireEvent.keyDown(field("findWork"), { key: "Enter", ctrlKey: true });
+    expect(callsTo("startSession")).toEqual([]);
     // A session logged elsewhere, such as from the tray, joins the list.
     await changed("sessions");
     expect(callsTo("lookBack")).toHaveLength(3);

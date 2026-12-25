@@ -4,7 +4,7 @@ import { DAY, appToday } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedSessions } from "./seed.mjs";
 
-const PAST = "[aria-label='Past sessions']";
+const PAST = "[aria-label='Sessions found']";
 const FIND = "input[name=findWork]";
 
 /** A semester: a thesis most days, and what came between. */
@@ -16,10 +16,11 @@ function semester() {
   ];
   const other = [
     ["Exam sheet: databases", "Questions 1 to 6.", ""],
+    ["Read https://example.org/" + "a-very-long-address-".repeat(9), "", ""],
     ["Reading group", "Notes for the thesis: compare with row types.", ""],
   ];
   return Array.from({ length: 60 }, (_, i) => {
-    const [intention, accomplished, nextStep] = [...thesis, ...other][i % 5];
+    const [intention, accomplished, nextStep] = [...thesis, ...other][i % 6];
     return { day: appToday() - (i + 1) * DAY, minutes: 45, intention, accomplished, nextStep };
   });
 }
@@ -43,10 +44,12 @@ test("past work is found by its words, and the whole notebook can be read", asyn
 
     await app.type(FIND, "thesis let");
     await app.waitForText("Next: The let case, by induction", PAST);
-    await waitFor(async () => (await entries()) === 12, "only the sessions with both words");
-    assert.match(await summary(), /^12 sessions · 9 h counted · since /);
+    await waitFor(async () => (await entries()) === 10, "only the sessions with both words");
+    assert.match(await summary(), /^10 sessions · 7 h 30 min counted · since /);
     await app.screenshot("m16-found");
     assert.deepEqual(await app.axe(), []);
+    const wide = `const m = document.querySelector("main"); return m.scrollWidth - m.clientWidth`;
+    assert.equal(await app.execute(wide), 0, "a long address stays on the page");
 
     await app.type(FIND, "holiday");
     await app.waitForText("Nothing found.");
@@ -59,6 +62,7 @@ test("past work is found by its words, and the whole notebook can be read", asyn
     await app.clickButton("Back to recent");
     await app.clickButton("Show all");
     await waitFor(async () => (await entries()) === 60, "every session");
+    assert.equal(await app.execute(wide), 0, "a long address stays on the page");
     await app.screenshot("m16-all");
   } finally {
     await app.quit();

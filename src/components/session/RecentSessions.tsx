@@ -20,8 +20,8 @@ export function RecentSessions({
           <span className="truncate">
             <button
               type="button"
-              className="cursor-pointer underline-offset-2 hover:underline"
-              title="Every session on this"
+              className="max-w-full cursor-pointer truncate align-bottom underline-offset-2 hover:underline"
+              title={`Sessions with the same words: ${s.intention}`}
               onClick={() => onOpen(s)}
             >
               {s.intention}
