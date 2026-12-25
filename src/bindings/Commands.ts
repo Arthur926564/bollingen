@@ -71,7 +71,11 @@ session_look_back: { args: { words: string, }, result: LookBack, }, session_dele
 /**
  * `week_of` is any date (YYYY-MM-DD) in the week to change; omitted means this week.
  */
-target_set: { args: { minutes: number, weekOf?: string | null, }, result: WeekTarget, }, app_info: { args: Record<symbol, never>, result: AppInfo, }, get_settings: { args: Record<symbol, never>, result: Settings, }, 
+target_set: { args: { minutes: number, weekOf?: string | null, }, result: WeekTarget, }, app_info: { args: Record<symbol, never>, result: AppInfo, }, 
+/**
+ * The user dismissed the notice that a copy was opened.
+ */
+recovery_seen: { args: Record<symbol, never>, result: null, }, get_settings: { args: Record<symbol, never>, result: Settings, }, 
 /**
  * Change only the fields in `patch` (plan 2.10): screens never write back a copy of the
  * whole settings, so none undoes another's change.

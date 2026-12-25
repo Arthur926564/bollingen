@@ -4,8 +4,8 @@ use super::{io_err, CommandResult};
 use crate::events::Topic;
 use crate::export::{export_dirs, first_permitted, private, stamp};
 use crate::hotkeys;
-use crate::state::{now_ms, AppState};
-use bollingen_core::{settings, transfer};
+use crate::state::{now_ms, today, AppState};
+use bollingen_core::{keep, settings, transfer};
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, State};
@@ -84,7 +84,10 @@ pub fn data_import_json(
         transfer::import_json(db, &doc, now_ms())
     })?;
     if let Some(dir) = backup.parent() {
-        // Housekeeping: never fail an import that worked.
+        // Today's copy is of what was replaced. Never fail an import that worked.
+        if let Err(e) = keep::copy_again(&state.db(), dir, today()) {
+            crate::log::error(&format!("no copy of the imported data: {e}"));
+        }
         let _ = bollingen_core::db::prune_backups(dir, "before-import-", &backup);
     }
     let mut notes = done.notes;

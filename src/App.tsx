@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { VIEWS, leaveField, type ViewId } from "./lib/nav";
 import { useAppShortcuts } from "./lib/shortcuts";
 import { api } from "./lib/api";
+import { longDate } from "./lib/dates";
 import { useQuery } from "./lib/useQuery";
 import { useSessionState } from "./lib/useSessionState";
 import { Calm } from "./components/Calm";
@@ -27,10 +28,12 @@ export function App() {
   const [leftAlone, setLeftAlone] = useState<string[]>([]);
   // A change to the plan that was refused once you had left it: said on the page you went to.
   const [lost, setLost] = useState<string>();
+  const [recoverySeen, setRecoverySeen] = useState(false);
   const sessions = useSessionState();
   const shutdown = useShutdown();
-  // Only labels a dev build: if it fails, Settings says so (it reads it too).
+  // Labels a dev build and tells of a damaged database: if it fails, Settings says so.
   const info = useQuery(api.appInfo);
+  const recovered = info.data?.recovered;
   useTheme();
   const [planDate, setPlanDate] = useState<string>();
   // A section of Settings to bring into view when a link elsewhere opens it.
@@ -102,12 +105,20 @@ export function App() {
       {/* `relative`: what is hidden from sight only is placed in here, or the window scrolls too. */}
       <main className="relative overflow-y-auto">
         {/* Outside the page: going to another one must not have it read out again. */}
-        {lost && (
-          <div className="flex max-w-3xl items-baseline gap-4 px-10 pt-4">
-            <ErrorNote message={lost} />
-            <LinkButton onClick={() => setLost(undefined)}>Dismiss</LinkButton>
-          </div>
+        {recovered && !recoverySeen && (
+          <Notice
+            onDismiss={() => {
+              setRecoverySeen(true);
+              // If that fails, the next start says it again.
+              api.recoverySeen().catch(() => {});
+            }}
+          >
+            The file with your data was damaged, so Bollingen opened its copy of{" "}
+            {longDate(recovered.day)}. Anything you added after that copy was made is missing. The
+            damaged file is kept: {recovered.damaged}
+          </Notice>
         )}
+        {lost && <Notice onDismiss={() => setLost(undefined)}>{lost}</Notice>}
         <div key={view} className="view-in h-full">
           <ErrorBoundary page>
             {shutdown.error && view !== "shutdown" && (
@@ -165,6 +176,18 @@ export function App() {
         </div>
       </main>
       {help && <KeyboardHelp onClose={() => setHelp(false)} />}
+    </div>
+  );
+}
+
+/** Something to know that belongs to no page: above whichever you are on, until dismissed. */
+function Notice({ children, onDismiss }: { children: ReactNode; onDismiss: () => void }) {
+  return (
+    <div className="flex max-w-3xl items-baseline gap-4 px-10 pt-4">
+      <p role="alert" className="text-alert my-3 wrap-anywhere">
+        {children}
+      </p>
+      <LinkButton onClick={onDismiss}>Dismiss</LinkButton>
     </div>
   );
 }

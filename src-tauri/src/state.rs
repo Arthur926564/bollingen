@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use bollingen_core::blocking::{Enforcement, Plan};
 use bollingen_core::db::Db;
+use bollingen_core::keep;
 use bollingen_core::reminders::Sent;
 use bollingen_core::settings::{self, Settings};
 
@@ -47,7 +48,13 @@ impl AppState {
         crate::log::init(&data_dir);
         let path = data_dir.join("deepwork.db");
         let fresh = !path.exists();
-        let mut db = Db::open(&path, now_ms())?;
+        let (mut db, recovered) = keep::open(&path, now_ms())?;
+        if let Some(r) = &recovered {
+            crate::log::error(&format!(
+                "database damaged: opened the copy of {}, kept the file as {}",
+                r.day, r.damaged
+            ));
+        }
         // Every setting gets a row with the value it starts at (plan 3.9): a default changed in
         // a later version then reaches new installs only. A new database starts with the mini
         // window as this desktop wants it (D30); an existing one keeps what it showed.
@@ -177,6 +184,14 @@ pub fn now_ms() -> i64 {
     // and the offset is fixed for the whole run (read once from the environment).
     static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
     real + OFFSET.get_or_init(|| crate::env::fake_now().map_or(0, |fake| fake - real))
+}
+
+/// The day it is for the user.
+pub fn today() -> chrono::NaiveDate {
+    use chrono::TimeZone;
+    // `single`: a moment in time is never ambiguous, only out of chrono's range.
+    let now = tz().timestamp_millis_opt(now_ms()).single();
+    now.unwrap_or_default().date_naive()
 }
 
 /// The user's time zone. Core functions take it explicitly so they stay testable.

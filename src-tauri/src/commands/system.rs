@@ -4,6 +4,7 @@ use super::{io_err, CommandResult};
 use crate::events::Topic;
 use crate::state::{now_ms, AppState};
 use crate::{hotkeys, releases};
+use bollingen_core::keep::{self, Recovered};
 use bollingen_core::settings::{self, Settings};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -20,6 +21,8 @@ pub struct AppInfo {
     /// From the Microsoft Store: it updates the app, and uninstalling deletes the data.
     store: bool,
     desktop: crate::desktop::Desktop,
+    /// The database was found damaged and a copy opened, which the user hasn't seen yet.
+    recovered: Option<Recovered>,
 }
 
 #[tauri::command]
@@ -31,7 +34,14 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         store: crate::store::app_id().is_some()
             || crate::env::fake_platform().as_deref() == Some("windows-store"),
         desktop: state.desktop,
+        recovered: keep::unseen(&state.data_dir),
     }
+}
+
+/// The user dismissed the notice that a copy was opened.
+#[tauri::command]
+pub fn recovery_seen(state: State<'_, AppState>) -> CommandResult<()> {
+    Ok(keep::seen(&state.data_dir)?)
 }
 
 #[tauri::command]

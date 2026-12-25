@@ -12,6 +12,9 @@ before 1.0, a minor version may change things in ways you notice.
   timer's own minutes never change and stay beside yours when they differ.
 - **A refused change to your plan is always reported.** When a change is refused just as you leave Plan, or go to another day, the
   app now says which day it was about and why.
+- **Your notebook survives a damaged file.** Bollingen now keeps a copy of your data for each of the last five days it ran. If the
+  file is damaged, by a power cut for example, it opens the newest good copy and tells you. Before, the app didn't
+  open at all.
 
 ## 0.2.0
 
