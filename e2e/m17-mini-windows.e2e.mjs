@@ -131,7 +131,7 @@ test(
       assert.equal((await desk.window(MINI)).visible, false, "it stays away");
       await stillTyping("f", "after hiding it");
     } catch (error) {
-      await desk.shot("m17-failed");
+      await desk.shot("m17-failed").catch(() => {});
       throw error;
     } finally {
       desk.stop();
