@@ -3,8 +3,7 @@
 `bollingen-bin/` repackages the `.deb` from a GitHub release: the app, the site-blocking helper
 and its systemd unit. Nothing is compiled. Only the maintainer publishes it.
 
-Ready for 0.2.0, the first release under the name Bollingen (D33): it builds from that
-release's `.deb`. Not published on the AUR yet.
+Ready for 0.3.0: it builds from that release's `.deb`. Not published on the AUR yet.
 
 ## Publish the first time
 
@@ -16,7 +15,7 @@ cp packaging/aur/bollingen-bin/{PKGBUILD,.SRCINFO,bollingen-bin.install} ~/aur/b
 cd ~/aur/bollingen-bin
 makepkg -f && namcap PKGBUILD *.pkg.tar.zst   # builds from the release, installs nothing
 git add PKGBUILD .SRCINFO bollingen-bin.install
-git commit -m "bollingen-bin 0.2.0-1"
+git commit -m "bollingen-bin 0.3.0-1"
 git push
 ```
 

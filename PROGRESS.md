@@ -5,14 +5,14 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Where things stand (2026-12-25)
 
-| Part               | State                                                                                                                                                                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux app          | v0.2.0 is public, the first release called Bollingen                                                                                                                                                                              |
-| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Windows: 0.2.0 is in the Microsoft Store for testers only (D54), and installs on a real computer; 0.3.0 follows. macOS: no download yet |
-| Landing page       | Online since 2026-12-25: https://arthurherbette.ch/bollingen/ (D51). It changes only when someone runs the Site workflow                                                                                                          |
-| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                                                   |
-| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                                                                                       |
-| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                                                                                                |
+| Part               | State                                                                                                                                                                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux app          | v0.3.0 is public                                                                                                                                                                                                                             |
+| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Windows: 0.2.0 is in the Microsoft Store for testers only (D54), and installs on a real computer; 0.3.0 sent on 2026-12-25. macOS: no download yet |
+| Landing page       | Online since 2026-12-25: https://arthurherbette.ch/bollingen/ (D51). It changes only when someone runs the Site workflow                                                                                                                     |
+| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                                                              |
+| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                                                                                                  |
+| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                                                                                                           |
 
 ## You need to do
 
@@ -25,10 +25,10 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
-- **Windows through the Microsoft Store (D54):** 0.2.0 installs from the Store. Send 0.3.0, whose mini window can be moved
-  (`docs/store-page.md`, step 6), and use it for a few days. After that: public. Then the landing
+- **Windows through the Microsoft Store (D54):** 0.2.0 installs from the Store. Microsoft is reviewing 0.3.0, whose mini window can be moved
+  (`docs/store-page.md`, step 6). Then use it for a few days. After that: public. Then the landing
   page, which says there is no Windows version, and the README, which only knows Linux, change.
-- **The AUR package** (`packaging/aur/`) builds from the 0.2.0 release; publishing it takes an AUR account.
+- **The AUR package** (`packaging/aur/`) builds from the 0.3.0 release; publishing it takes an AUR account.
 - **macOS:** waits for Apple's paid membership (D53, [docs/cross-platform-plan.md](docs/cross-platform-plan.md)).
 - Ideas, not planned: a browser extension for a friendlier "blocked" page
   (`docs/blocking-research.md`, option 4); an import that merges, the first step towards sync.
