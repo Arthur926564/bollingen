@@ -22,7 +22,7 @@ export function seedRows(dataDir, tables) {
 
 /**
  * Logged, completed sessions. `days` maps a UTC-midnight day to logged minutes, or is a list
- * of `{ day, minutes, quality, intention, notes, planned, timer, blockKey, status, nextStep }`:
+ * of `{ day, minutes, quality, intention, accomplished, notes, planned, timer, blockKey, status, nextStep }`:
  * `planned` and `timer` (minutes) default to `minutes`.
  */
 export function seedSessions(dataDir, days) {
@@ -46,6 +46,7 @@ export function seedSessions(dataDir, days) {
       loggedMinutes: minutes,
       quality: row.quality ?? 4,
       distractionNotes: row.notes ?? "",
+      accomplished: row.accomplished ?? "",
       planBlockKey: row.blockKey ?? null,
       nextStep: row.nextStep ?? "",
     };
