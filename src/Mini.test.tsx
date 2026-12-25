@@ -28,6 +28,8 @@ const at = (x: number, buttons = 1) => ({
   buttons,
   screenX: x,
   screenY: 10,
+  clientX: innerWidth / 4,
+  clientY: innerHeight / 2,
 });
 const drags = () => calls.map(([name]) => name).filter((name) => name.startsWith("miniDrag"));
 const aFrame = () => new Promise((done) => requestAnimationFrame(done));
@@ -42,10 +44,12 @@ it("moves when dragged by its text, and stops when let go", async () => {
   fireEvent.pointerMove(line, at(130));
   await aFrame();
   expect(drags()).toEqual(["miniDragStart", "miniDragMove"]);
-  fireEvent.pointerUp(line, at(130, 0));
+  fireEvent.pointerMove(line, at(135));
+  fireEvent.pointerUp(line, at(135, 0));
   fireEvent.pointerMove(line, at(140, 0));
   await aFrame();
-  expect(drags()).toEqual(["miniDragStart", "miniDragMove", "miniDragEnd"]);
+  expect(drags()).toEqual(["miniDragStart", "miniDragMove", "miniDragMove", "miniDragEnd"]);
+  expect(callsTo("miniDragStart")).toEqual([[0.25, 0.5]]);
 });
 
 it("ends a drag whose release it never heard", async () => {

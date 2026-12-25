@@ -10,7 +10,7 @@ const THRESHOLD = 4;
  * tells the app of each move instead, at most one a frame.
  */
 export function useWindowDrag() {
-  const from = useRef<{ x: number; y: number }>(undefined);
+  const from = useRef<{ x: number; y: number; held: [number, number] }>(undefined);
   const dragging = useRef(false);
   const frame = useRef(0);
 
@@ -29,7 +29,8 @@ export function useWindowDrag() {
       // The app follows the mouse pointer, which stays behind when a finger moves.
       if (e.pointerType === "touch") return;
       if (e.button !== 0 || (e.target as Element).closest("button")) return;
-      from.current = { x: e.screenX, y: e.screenY };
+      const held: [number, number] = [e.clientX / innerWidth, e.clientY / innerHeight];
+      from.current = { x: e.screenX, y: e.screenY, held };
       e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
@@ -37,10 +38,10 @@ export function useWindowDrag() {
       // Released where the page couldn't hear it.
       if (!(e.buttons & 1)) return end();
       if (!dragging.current) {
-        const { x, y } = from.current;
+        const { x, y, held } = from.current;
         if (Math.hypot(e.screenX - x, e.screenY - y) < THRESHOLD) return;
         dragging.current = true;
-        void api.miniDragStart().catch(end);
+        void api.miniDragStart(...held).catch(end);
         return;
       }
       frame.current ||= requestAnimationFrame(() => {
@@ -48,7 +49,11 @@ export function useWindowDrag() {
         void api.miniDragMove().catch(end);
       });
     },
-    onPointerUp: end,
+    onPointerUp: () => {
+      // The last bit of a quick move, still waiting for its frame.
+      if (frame.current) void api.miniDragMove().catch(() => {});
+      end();
+    },
     onPointerCancel: end,
     onLostPointerCapture: end,
   };

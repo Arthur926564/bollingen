@@ -88,7 +88,7 @@ mini_hide: { args: Record<symbol, never>, result: null, },
 /**
  * The mini window is being dragged: start, each move, end (`mini::drag_start`).
  */
-mini_drag_start: { args: Record<symbol, never>, result: null, }, mini_drag_move: { args: Record<symbol, never>, result: null, }, mini_drag_end: { args: Record<symbol, never>, result: null, }, 
+mini_drag_start: { args: { x: number, y: number, }, result: null, }, mini_drag_move: { args: Record<symbol, never>, result: null, }, mini_drag_end: { args: Record<symbol, never>, result: null, }, 
 /**
  * From the mini window: bring the main window to the front.
  */

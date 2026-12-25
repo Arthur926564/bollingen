@@ -123,8 +123,8 @@ pub fn mini_hide(app: AppHandle) {
 
 /// The mini window is being dragged: start, each move, end (`mini::drag_start`).
 #[tauri::command]
-pub fn mini_drag_start(app: AppHandle) -> CommandResult<()> {
-    crate::mini::drag_start(&app).map_err(io_err)
+pub fn mini_drag_start(app: AppHandle, x: f64, y: f64) -> CommandResult<()> {
+    crate::mini::drag_start(&app, (x, y)).map_err(io_err)
 }
 
 #[tauri::command]

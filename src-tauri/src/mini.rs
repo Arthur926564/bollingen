@@ -163,7 +163,7 @@ fn set_visible(window: &WebviewWindow, show: bool) {
 pub use win::{drag_end, drag_move, drag_start};
 
 #[cfg(not(windows))]
-pub fn drag_start(app: &AppHandle) -> tauri::Result<()> {
+pub fn drag_start(app: &AppHandle, _: (f64, f64)) -> tauri::Result<()> {
     let window = app.get_webview_window(LABEL);
     window.map_or(Ok(()), |w| w.start_dragging())
 }

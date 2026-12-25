@@ -124,17 +124,10 @@ fn try_settle(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn drag_start(app: &AppHandle) -> tauri::Result<()> {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return Ok(());
-    };
-    let (at, cursor) = (area(&window)?, app.cursor_position()?);
-    let share = |cursor: f64, at: i32, size: i32| {
-        ((cursor - f64::from(at)) / f64::from(size.max(1))).clamp(0.0, 1.0)
-    };
-    let held = (share(cursor.x, at.x, at.w), share(cursor.y, at.y, at.h));
+/// `held`: where you pressed, as a share of its width and height.
+pub fn drag_start(app: &AppHandle, held: (f64, f64)) -> tauri::Result<()> {
     with(app, |m| m.desk.held = Some(held));
-    Ok(())
+    drag_move(app)
 }
 
 /// Bring it under the cursor again. Nothing once the drag has ended.
