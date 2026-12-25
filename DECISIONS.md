@@ -1153,6 +1153,8 @@ It opened wherever Windows cascades new windows, and couldn't be moved. Other sy
   only your own dragging changes what is remembered.
 - **`mini-window.json`, not Settings:** it means nothing on another computer, so exports leave it out. No setting either.
 - **It is shown through Win32** (`SW_SHOWNOACTIVATE`), as the window library's own way takes the keyboard, and kept out of Alt+Tab.
+- **Whether Bollingen is in front is asked of Windows**, not learned from focus events: opened behind another app, its page
+  claims the focus and the mini window never came.
 - **Tested with a real mouse and a second app** (`e2e/m17-mini-windows.e2e.mjs`): WebDriver's mouse can't take the keyboard from anyone.
 
 ## Open questions for me

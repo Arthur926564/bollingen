@@ -34,7 +34,7 @@ public static class Desk {
   }
   public static void Editor(string path) {
     var t = new Thread(() => {
-      var f = new Form { Text = "Another app", TopMost = true, StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(40, 40, 420, 260) };
+      var f = new Form { Text = "Another app", StartPosition = FormStartPosition.Manual, Bounds = new Rectangle(40, 40, 420, 260) };
       var box = new TextBox { Multiline = true, Dock = DockStyle.Fill };
       box.TextChanged += (s, e) => File.WriteAllText(path, box.Text);
       f.Controls.Add(box); Application.Run(f);

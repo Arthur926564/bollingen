@@ -4,8 +4,8 @@
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE, SW_SHOWNOACTIVATE,
-    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GetForegroundWindow, GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE,
+    SW_SHOWNOACTIVATE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 use super::place::{place_of, spot, Area, Place, Screen};
@@ -41,6 +41,12 @@ pub fn show(window: &WebviewWindow, show: bool) {
         }
         ShowWindow(hwnd, if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
     }
+}
+
+pub fn in_front(window: &WebviewWindow) -> bool {
+    // SAFETY: no arguments; the handle is only compared.
+    let front = unsafe { GetForegroundWindow() };
+    window.hwnd().is_ok_and(|h| std::ptr::eq(h.0, front))
 }
 
 /// The part of it you see. Its frame has borders you don't.

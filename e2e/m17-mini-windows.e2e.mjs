@@ -42,7 +42,6 @@ test(
       written += letter;
       await waitFor(() => desk.typed() === written, `"${written}" typed ${when}`, 3000).catch(
         async (e) => {
-          await desk.shot("m17-failed");
           throw new Error(`${e.message}: got "${desk.typed()}", in front: ${await desk.front()}`);
         },
       );
@@ -131,6 +130,9 @@ test(
       await sleep(1500);
       assert.equal((await desk.window(MINI)).visible, false, "it stays away");
       await stillTyping("f", "after hiding it");
+    } catch (error) {
+      await desk.shot("m17-failed");
+      throw error;
     } finally {
       desk.stop();
       await app?.quit();

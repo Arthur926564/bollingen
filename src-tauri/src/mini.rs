@@ -22,26 +22,14 @@ pub const LABEL: &str = "mini";
 pub const TITLE: &str = "Bollingen mini";
 
 /// Kept in `AppState`.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Mini {
     /// Set by a manual toggle; cleared when the session ends.
     manual: Option<bool>,
-    main_focused: bool,
+    #[cfg(not(windows))]
+    main_unfocused: bool,
     #[cfg(windows)]
     desk: win::Desk,
-}
-
-#[cfg_attr(windows, allow(clippy::derivable_impls))]
-impl Default for Mini {
-    fn default() -> Self {
-        Self {
-            manual: None,
-            // Windows may open Bollingen behind the app in front, and then no event ever says so.
-            main_focused: cfg!(not(windows)),
-            #[cfg(windows)]
-            desk: win::Desk::default(),
-        }
-    }
 }
 
 /// Runs `f` on the mini window's state. `None` before setup has registered `AppState`: the
@@ -97,7 +85,19 @@ fn main_in_front(app: &AppHandle) -> bool {
     };
     main.is_visible().unwrap_or(false)
         && !main.is_minimized().unwrap_or(false)
-        && with(app, |m| m.main_focused).unwrap_or(true)
+        && focused(app, &main)
+}
+
+/// Asked of Windows, which may open Bollingen behind the app in front: its page then says it
+/// has the focus all the same.
+#[cfg(windows)]
+fn focused(_: &AppHandle, main: &WebviewWindow) -> bool {
+    win::in_front(main)
+}
+
+#[cfg(not(windows))]
+fn focused(app: &AppHandle, _: &WebviewWindow) -> bool {
+    !with(app, |m| m.main_unfocused).unwrap_or(false)
 }
 
 /// Bring the mini window in line with the session and the main window. Cheap; called on
@@ -177,7 +177,10 @@ pub fn drag_move(_: &AppHandle) -> tauri::Result<()> {
 pub fn drag_end(_: &AppHandle) {}
 
 pub fn set_main_focused(app: &AppHandle, focused: bool) {
-    with(app, |m| m.main_focused = focused);
+    #[cfg(not(windows))]
+    with(app, |m| m.main_unfocused = !focused);
+    #[cfg(windows)]
+    let _ = focused;
     sync(app);
 }
 
