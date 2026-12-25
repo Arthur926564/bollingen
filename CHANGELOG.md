@@ -10,7 +10,7 @@ before 1.0, a minor version may change things in ways you notice.
   the same words, or **Show all** to read back your latest 200 sessions. No projects or tags: your own words are enough.
 - **Correct a log.** A typo or a wrong number in a saved log can be fixed: find the session, then press **Correct**. The
   timer's own minutes never change and stay beside yours when they differ.
-- **No change to your plan is lost without a word.** When a change is refused just as you leave Plan, or go to another day, the
+- **A refused change to your plan is always reported.** When a change is refused just as you leave Plan, or go to another day, the
   app now says which day it was about and why.
 
 ## 0.2.0

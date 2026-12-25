@@ -101,17 +101,18 @@ export function App() {
       </nav>
       {/* `relative`: what is hidden from sight only is placed in here, or the window scrolls too. */}
       <main className="relative overflow-y-auto">
+        {/* Outside the page: going to another one must not have it read out again. */}
+        {lost && (
+          <div className="flex max-w-3xl items-baseline gap-4 px-10 pt-4">
+            <ErrorNote message={lost} />
+            <LinkButton onClick={() => setLost(undefined)}>Dismiss</LinkButton>
+          </div>
+        )}
         <div key={view} className="view-in h-full">
           <ErrorBoundary page>
             {shutdown.error && view !== "shutdown" && (
               <div className="px-12 pt-4">
                 <ErrorNote message={`Couldn't read today's shutdown: ${shutdown.error}`} />
-              </div>
-            )}
-            {lost && (
-              <div className="flex max-w-3xl items-baseline gap-4 px-10 pt-4">
-                <ErrorNote message={lost} />
-                <LinkButton onClick={() => setLost(undefined)}>Dismiss</LinkButton>
               </div>
             )}
             {view === "focus" && (

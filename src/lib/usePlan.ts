@@ -22,6 +22,10 @@ export const toDraft = (b: PlanBlock): Draft => ({
   eventId: b.eventId ?? undefined,
 });
 
+const bare = (why: string) => why.replace(/\.$/, "");
+const notSaved = (day: string, why: string) =>
+  `Your last change to ${longDate(day)} wasn't saved. ${why}`;
+
 /**
  * A day's plan with optimistic edits: the screen updates first, the backend confirms.
  * Saves are serialised and always send the latest state; reloads that arrive while a
@@ -43,7 +47,9 @@ export function usePlan(
   /** Deleted blocks to bring back, before the next save: that save lists them again. */
   const restoring = useRef<{ date: string; id: string }[]>([]);
   const saving = useRef(false);
-  const flushing = useRef<Promise<void>>(undefined);
+  /** The save under way or last done. Tells whoever waits for it what was refused, if you had
+   * left that day by then. */
+  const flushing = useRef<Promise<string | undefined>>(undefined);
   /** Why the last save failed, until you edit again or have been told by `saved`. */
   const unsaved = useRef<string>(undefined);
 
@@ -83,9 +89,13 @@ export function usePlan(
   // A save that ends after you changed day reloads the day on screen, not its own.
   useEffect(() => {
     reloadShown.current = reload;
+    // Its message is still on screen: on another day it has to say which one it was about.
+    const before = shown.current;
+    if (unsaved.current && before && before.asked !== date)
+      setError(notSaved(before.date, unsaved.current));
     unsaved.current = undefined;
     reload();
-  }, [reload]);
+  }, [reload, date]);
   useChanged(["plan", "sessions", "settings"], reload);
   useEveryMinute(reload);
 
@@ -98,10 +108,11 @@ export function usePlan(
     };
   }, [date, onLost]);
 
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (): Promise<string | undefined> => {
     if (saving.current) return flushing.current;
     saving.current = true;
     let day = "";
+    let elsewhere: string | undefined;
     try {
       while (restoring.current.length > 0 || pending.current) {
         const restore = restoring.current.shift();
@@ -126,7 +137,10 @@ export function usePlan(
         setError(why);
       } else {
         // You have left that day, or the page: say which day it was about.
-        const message = `Your last change to ${longDate(day)} wasn't saved. ${why}`;
+        const message = notSaved(day, why);
+        elsewhere = `Your last change to ${longDate(day)} wasn't saved (${bare(why)}), so nothing was done.`;
+        // Only for what waits already: the day you are on now has nothing unsaved.
+        flushing.current = undefined;
         if (page) setError(message);
         else now.current.onLost(message);
       }
@@ -134,6 +148,7 @@ export function usePlan(
       saving.current = false;
     }
     reloadShown.current();
+    return elsewhere;
   }, []);
 
   const commit = useCallback(
@@ -170,8 +185,9 @@ export function usePlan(
   /** Resolves once every edit made so far has reached the backend. Rejects, once, if the last
    * was refused: what follows would work from something else than you just typed. */
   const saved = useCallback(async () => {
-    await flushing.current;
-    const why = unsaved.current?.replace(/\.$/, "");
+    const elsewhere = await flushing.current;
+    if (elsewhere) throw new Error(elsewhere);
+    const why = unsaved.current && bare(unsaved.current);
     unsaved.current = undefined;
     if (why)
       throw new Error(
