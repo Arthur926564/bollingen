@@ -445,7 +445,8 @@ fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
     })
 }
 
-/// Write (or correct) the log of an ended session.
+/// Write, or later correct, the log of an ended session. What the timer measured never changes, nor
+/// the day it was first logged.
 ///
 /// # Errors
 ///
@@ -471,10 +472,24 @@ pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session
         session.accomplished = entry.accomplished.trim().to_owned();
         session.distraction_notes = entry.distraction_notes.trim().to_owned();
         session.next_step = next_step_text(entry.next_step.as_deref().unwrap_or_default())?;
-        session.logged_at = Some(now);
+        session.logged_at = session.logged_at.or(Some(now));
         repo::update(conn, &mut session, now)?;
         Ok(session)
     })
+}
+
+/// One ended session, with what its log form needs, to correct it.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown session; `Conflict` if it hasn't ended; `Storage` if the database
+/// can't be read.
+pub fn ended(db: &Db, id: &str) -> Result<EndedSession> {
+    let session: Session = repo::get(db.conn(), id)?;
+    if session.ended_at.is_none() {
+        return Err(Error::conflict("End the session before logging it."));
+    }
+    ended_view(db.conn(), session)
 }
 
 /// Ended sessions still waiting for their log, oldest first.

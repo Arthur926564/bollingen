@@ -61,6 +61,12 @@ pub fn session_log(
     })?)
 }
 
+/// One ended session, to correct its log.
+#[tauri::command]
+pub fn session_ended(state: State<'_, AppState>, id: String) -> CommandResult<EndedSession> {
+    Ok(sessions::ended(&state.db(), &id)?)
+}
+
 #[tauri::command]
 pub fn session_awaiting_log(state: State<'_, AppState>) -> CommandResult<Vec<EndedSession>> {
     Ok(sessions::awaiting_log(&state.db())?)

@@ -28,6 +28,8 @@ export const api = {
   resumeSession: () => call("session_resume"),
   endSession: (abandoned: boolean) => call("session_end", { abandoned }),
   logSession: (id: string, entry: SessionLog) => call("session_log", { id, entry }),
+  /** One ended session, to correct its log with `logSession`. */
+  endedSession: (id: string) => call("session_ended", { id }),
   awaitingLog: () => call("session_awaiting_log"),
   recentSessions: (limit: number) => call("session_recent", { limit }),
   /** Past sessions that mention every one of these words; without any, all of them. */
