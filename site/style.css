@@ -131,6 +131,16 @@ a {
 .opening .words p {
   font-size: 19px;
 }
+h1 span {
+  display: inline-block;
+}
+.words .lead {
+  max-width: 44ch;
+  font:
+    300 clamp(21px, 2.6vw, 26px)/1.4 "Plex Serif",
+    Georgia,
+    serif;
+}
 .film {
   margin-top: 34px;
 }
@@ -472,6 +482,15 @@ figcaption h3 {
 figcaption p {
   margin: 0;
   color: var(--mist);
+}
+blockquote {
+  margin: 20px 0 0;
+  padding-left: 16px;
+  border-left: 1px solid #2b5166;
+  font-family: "Plex Serif", Georgia, serif;
+}
+blockquote p {
+  color: inherit;
 }
 .facts {
   display: grid;
