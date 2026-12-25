@@ -3,7 +3,8 @@
 Bollingen collects nothing about you. There is no account, no tracking and no advertising.
 
 - **What you write stays on your computer.** Your plans, sessions, notes and settings are in one folder,
-  with backup copies the app makes before big changes. They are never sent to the author or anyone else.
+  with backup copies the app makes each day it runs and before big changes, and any damaged file a copy
+  replaced. They are never sent to the author or anyone else.
 - **Deleting something in the app hides it.** It stays in that folder and in your exports. Think of that before you
   share an export.
 - **The app makes no network requests.** It opens a web page in your browser only when you ask: to look for new
@@ -21,4 +22,4 @@ covered by [Microsoft's privacy statement](https://privacy.microsoft.com/privacy
 Questions: [open an issue](https://github.com/Arthur926564/bollingen/issues). Issues are public, so leave
 out anything private.
 
-Last changed: 24 December 2026.
+Last changed: 25 December 2026.

@@ -3,15 +3,10 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
-## Unreleased
+## 0.3.0
 
-- **The mini window goes where you put it.** On Windows it couldn't be moved, and appeared near the top left. It now starts at
-  the bottom right, follows the mouse when you drag it by its text, and is where you left it the next time, even after
-  a screen was unplugged. Moving or clicking it never takes the keyboard from the app you are working in. It is also
-  no longer missing when Bollingen opened behind another app. On Linux, where your window manager allows it, you can drag it
-  the same way.
-- **The mini window has an ×**, which hides it until the session ends. `M` or the tray icon brings it back. On a touch screen, a
-  tap shows its buttons.
+Your notebook gives back what you put in it, and looks after it.
+
 - **Find past work.** Above your recent sessions, type a few words, such as "thesis": every session that mentions
   them, what got done, where you stopped, and the hours they add up to. Press a recent session to see the others with
   the same words, or **Show all** to read back your latest 200 sessions. No projects or tags: your own words are enough.
@@ -19,9 +14,16 @@ before 1.0, a minor version may change things in ways you notice.
   timer's own minutes never change and stay beside yours when they differ.
 - **A refused change to your plan is always reported.** When a change is refused just as you leave Plan, or go to another day, the
   app now says which day it was about and why.
+- **The mini window goes where you put it.** On Windows it couldn't be moved, and appeared near the top left. It now starts at
+  the bottom right, follows the mouse when you drag it by its text, and is where you left it the next time, even after
+  a screen was unplugged. Moving or clicking it never takes the keyboard from the app you are working in. It is also
+  no longer missing when Bollingen opened behind another app. On Linux, where your window manager allows it, you can drag it
+  the same way.
+- **The mini window has an ×**, which hides it until the session ends. `M` or the tray icon brings it back. On a touch screen, a
+  tap shows its buttons.
 - **Your notebook survives a damaged file.** Bollingen now keeps a copy of your data for each of the last five days it ran. If the
-  file is damaged, by a power cut for example, it opens the newest good copy and tells you. Before, the app didn't
-  open at all.
+  file is damaged, by a power cut for example, it opens the newest good copy and tells you which day it is from; what you
+  added after that copy is missing. Before, the app might not open at all.
 - **Short blocks can be read.** A 15-minute block in Plan showed only the top half of its title and times. It is also
   easier to move: pulling its lower half used to resize it.
 
