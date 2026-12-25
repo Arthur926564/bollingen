@@ -16,7 +16,7 @@ test(
   async () => {
     const dataDir = freshDataDir();
     const desk = desktop();
-    let app = await launch({ dataDir });
+    let app;
     const startSession = async () => {
       await app.switchTo("main");
       await app.type("textarea[name=intention]", "Write the parser tests");
@@ -48,6 +48,7 @@ test(
       );
     };
     try {
+      app = await launch({ dataDir });
       await desk.editor();
       await waitFor(async () => (await desk.window(OTHER))?.visible, "the other app", 20_000);
       await startSession();
@@ -74,8 +75,8 @@ test(
       await desk.drag(from, { x: from.x - 500, y: from.y - 300 });
       await stillTyping("c", "after dragging it");
       const moved = await place();
-      // It starts to follow once the mouse has moved a little.
-      const near = (a, b) => Math.abs(a - b) <= 30;
+      // Held where it was pressed, but for rounding.
+      const near = (a, b) => Math.abs(a - b) <= 2;
       assert.ok(
         near(moved.x, first.x - 500) && near(moved.y, first.y - 300),
         JSON.stringify(moved),
@@ -131,8 +132,8 @@ test(
       assert.equal((await desk.window(MINI)).visible, false, "it stays away");
       await stillTyping("f", "after hiding it");
     } finally {
-      await app.quit();
       desk.stop();
+      await app?.quit();
     }
   },
 );
