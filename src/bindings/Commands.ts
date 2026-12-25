@@ -82,6 +82,10 @@ recovery_seen: { args: Record<symbol, never>, result: null, }, get_settings: { a
  */
 settings_update: { args: { patch: Partial<Settings>, }, result: SavedSettings, }, mini_toggle: { args: Record<symbol, never>, result: boolean, }, mini_visible: { args: Record<symbol, never>, result: boolean, }, 
 /**
+ * The mini window's own ×: away until the session ends, or you ask for it again.
+ */
+mini_hide: { args: Record<symbol, never>, result: null, }, 
+/**
  * The mini window is being dragged: start, each move, end (`mini::drag_start`).
  */
 mini_drag_start: { args: Record<symbol, never>, result: null, }, mini_drag_move: { args: Record<symbol, never>, result: null, }, mini_drag_end: { args: Record<symbol, never>, result: null, }, 

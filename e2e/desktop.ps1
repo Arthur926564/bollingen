@@ -46,7 +46,7 @@ public static class Desk {
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   $c = $line | ConvertFrom-Json
   $out = 'null'
-  switch ($c.do) {
+  try { switch ($c.do) {
     'editor' { [Desk]::Editor($Typed) }
     'move' { [Desk]::Mouse(0x8001, $c.x, $c.y) }
     'down' { [Desk]::Mouse(0x2, 0, 0) }
@@ -61,6 +61,6 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
       $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
       $i.Save($c.path)
     }
-  }
+  } } catch { $out = ConvertTo-Json @{ error = "$_" } }
   [Console]::Out.WriteLine($out); [Console]::Out.Flush()
 }

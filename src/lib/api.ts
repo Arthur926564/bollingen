@@ -100,6 +100,7 @@ export const api = {
   windowLabel: () => getCurrentWindow().label,
   toggleMini: () => call("mini_toggle"),
   miniVisible: () => call("mini_visible"),
+  miniHide: () => call("mini_hide"),
   miniDragStart: () => call("mini_drag_start"),
   miniDragMove: () => call("mini_drag_move"),
   miniDragEnd: () => call("mini_drag_end"),

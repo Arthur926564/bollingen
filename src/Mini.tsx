@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "./lib/api";
 import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
 import { useNow } from "./lib/useNow";
@@ -25,6 +25,13 @@ export function Mini() {
     return () => clearTimeout(id);
   }, [failed, setFailed]);
   const drag = useWindowDrag();
+  // A finger can't hover: a tap brings the controls for a while.
+  const [tapped, setTapped] = useState(0);
+  useEffect(() => {
+    if (!tapped) return;
+    const id = setTimeout(() => setTapped(0), 5000);
+    return () => clearTimeout(id);
+  }, [tapped]);
   const problem = failed ?? loadError;
   if (!open) {
     return (
@@ -42,8 +49,13 @@ export function Mini() {
     <div
       data-depth="deep"
       data-paused={paused || undefined}
+      data-tapped={tapped > 0 || undefined}
       {...drag}
-      className="bg-paper text-ink group relative isolate h-full overflow-hidden select-none"
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") setTapped((n) => n + 1);
+        drag.onPointerDown(e);
+      }}
+      className="bg-paper text-ink group relative isolate h-full overflow-hidden touch-none select-none"
     >
       {/* Risen water: how much of the planned time you have spent under. A tint without a
           surface line, which would strike through the text in a window this thin. */}
@@ -83,14 +95,14 @@ export function Mini() {
         )}
         {paused && (
           <span
-            className="text-muted shrink-0 text-xs group-hover:hidden"
+            className="text-muted shrink-0 text-xs group-hover:hidden group-data-tapped:hidden"
             data-testid="mini-paused"
           >
             Paused
           </span>
         )}
         {/* In the layout only on hover: buttons work without focus (D22), JS clicks too. */}
-        <div className="text-muted hidden shrink-0 items-center gap-0.5 group-hover:flex">
+        <div className="text-muted hidden shrink-0 items-center gap-0.5 group-hover:flex group-data-tapped:flex">
           <MiniButton label="Log an urge you resisted" onClick={() => run(api.recordDistraction())}>
             <span className="px-0.5 text-xs">
               Urge <span data-testid="mini-urges">{open.distractionCount}</span>
@@ -106,6 +118,13 @@ export function Mini() {
           <MiniButton label="Open Bollingen" onClick={() => run(api.showMain())}>
             <OpenIcon />
             <span className="sr-only">Open</span>
+          </MiniButton>
+          <MiniButton
+            label="Hide until this session ends. M or the tray icon brings it back"
+            onClick={() => run(api.miniHide())}
+          >
+            <CloseIcon />
+            <span className="sr-only">Hide</span>
           </MiniButton>
         </div>
       </div>
@@ -178,6 +197,14 @@ function OpenIcon() {
     <svg {...icon} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
       <path d="M5.5 2.5h6v6M11.5 2.5 4 10" />
       <path d="M2.5 6v5.5H8" opacity="0.6" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg {...icon} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+      <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" />
     </svg>
   );
 }

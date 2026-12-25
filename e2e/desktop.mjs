@@ -9,14 +9,25 @@ import { setTimeout as sleep } from "node:timers/promises";
 export function desktop() {
   const typed = join(process.env.E2E_TMP, "typed.txt");
   const shots = resolve(import.meta.dirname, "../artifacts/screenshots");
-  const args = ["-NoProfile", "-File", join(import.meta.dirname, "desktop.ps1"), "-Typed", typed];
-  const shell = spawn("pwsh", args, { stdio: ["pipe", "pipe", "inherit"] });
+  // The PowerShell every Windows has: the newer one splits the drawing library it needs.
+  const args = [
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    join(import.meta.dirname, "desktop.ps1"),
+    "-Typed",
+    typed,
+  ];
+  const shell = spawn("powershell.exe", args, { stdio: ["pipe", "pipe", "inherit"] });
   const lines = createInterface({ input: shell.stdout })[Symbol.asyncIterator]();
   const ask = async (command) => {
     shell.stdin.write(`${JSON.stringify(command)}\n`);
     const { value, done } = await lines.next();
     if (done) throw new Error("the desktop helper ended");
-    return JSON.parse(value);
+    const answer = JSON.parse(value);
+    if (answer?.error) throw new Error(`${command.do}: ${answer.error}`);
+    return answer;
   };
   const at = (x, y) => ask({ do: "move", x: Math.round(x), y: Math.round(y) });
   const desk = {
