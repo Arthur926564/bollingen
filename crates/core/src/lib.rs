@@ -5,6 +5,7 @@ pub mod calendar;
 pub mod db;
 pub mod error;
 pub mod focus;
+pub mod keep;
 pub mod planner;
 pub mod reminders;
 pub mod repo;
