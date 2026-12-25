@@ -3,6 +3,12 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
+## Unreleased
+
+- **Find past work.** Above your recent sessions, type a few words, such as "thesis": every session that mentions
+  them, what got done, where you stopped, and the hours they add up to. Press a recent session to see all of the same
+  work, or **Show all** to read the whole notebook. No projects or tags: your own words are enough.
+
 ## 0.2.0
 
 - **Cloister is now called Bollingen**, after the tower where Carl Jung went to think, which
