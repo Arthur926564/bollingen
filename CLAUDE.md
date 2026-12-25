@@ -36,7 +36,8 @@ Run one e2e file: `scripts/with-devroot.sh e2e/run.sh e2e/m4-planner.e2e.mjs`.
 - `e2e` — WebDriver tests against the release binary (Xvfb, private D-Bus, fake tray host
   and notification daemon). Fixed clock: use `e2e/clock.mjs`, never `Date.now()`. Test rows go
   through the core (`e2e/seed.mjs`).
-- `site` — the landing page: plain files, tested arithmetic in `day.js` (D51). `make site` serves it locally.
+- `site` — the landing page: plain files, tested arithmetic in `day.js` (D51). `make site` serves it locally,
+  `scripts/share-image.sh` redraws `share.png`, its link preview.
 - `packaging` — PKGBUILD, systemd unit for the helper, desktop file.
 
 ## Conventions

@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- The picture shown with a link to the page: site/share.png, 1200 × 630. After changing this file,
+     `scripts/share-image.sh` takes it again. The same day as the film (day.js). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bollingen, for a link's preview</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        width: 1200px;
+        height: 630px;
+        padding: 58px 72px 0;
+        overflow: hidden;
+        background: var(--water);
+        color: var(--foam);
+      }
+      .name {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 27px;
+        font-weight: 500;
+      }
+      h1 {
+        margin: 26px 0 40px;
+        max-width: none;
+        font:
+          300 57px/1.1 "Plex Serif",
+          serif;
+        letter-spacing: -0.015em;
+      }
+      p {
+        margin: 0 0 10px;
+        max-width: none;
+        color: var(--mist);
+        font-size: 25px;
+      }
+      .row {
+        position: relative;
+        height: 92px;
+        margin-bottom: 32px;
+        border-radius: 8px;
+        background: #0f2f41;
+      }
+      .row i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        height: auto;
+        border-radius: 6px;
+      }
+      .row .work {
+        display: grid;
+        place-items: center;
+        background: var(--sea);
+        color: var(--water);
+        font-size: 23px;
+        font-style: normal;
+        font-weight: 500;
+      }
+      .row .stop {
+        background: var(--coral);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="name"><img src="icon.svg" width="42" height="42" alt="" />Bollingen</div>
+    <h1>Make room for the work that needs time</h1>
+    <p>Four short interruptions, spread out: no long piece of work fits.</p>
+    <div class="row" id="apart"></div>
+    <p>The same four, together: four pieces fit.</p>
+    <div class="row" id="together"></div>
+    <script type="module">
+      import { DAY, FILM, WORK } from "./day.js";
+      const put = (row, kind, start, length, name = "") => {
+        const el = document.createElement("i");
+        el.className = kind;
+        el.textContent = name;
+        el.style.left = `calc(${(start / DAY) * 100}% + 2px)`;
+        el.style.width = `calc(${(length / DAY) * 100}% - 4px)`;
+        document.getElementById(row).append(el);
+      };
+      for (const at of FILM.apart) put("apart", "stop", at, 15);
+      for (const at of FILM.together) put("together", "stop", at, 15);
+      FILM.around.forEach((at, i) => put("together", "work", at, WORK, FILM.work[i]));
+    </script>
+  </body>
+</html>

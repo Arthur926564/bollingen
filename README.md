@@ -19,7 +19,7 @@ tested Bollingen itself. [What the research says](docs/evidence.md).
 
 No account, no telemetry, no cloud: your notebook is one SQLite file on your computer.
 
-**[Install](#install)** · [How it follows the book](docs/guide.md) · [The evidence](docs/evidence.md) ·
+**[Install](#install)** · [See the idea in a short film](https://arthurherbette.ch/bollingen/) · [How it follows the book](docs/guide.md) · [The evidence](docs/evidence.md) ·
 [Desktops](#desktops) · [Site blocking](#site-blocking)
 
 ![The day's plan while a deep session runs](docs/screenshots/plan-in-session.png)
