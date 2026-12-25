@@ -47,6 +47,7 @@ test(
       );
     };
     try {
+      await desk.clear();
       app = await launch({ dataDir });
       await desk.editor();
       await waitFor(async () => (await desk.window(OTHER))?.visible, "the other app", 20_000);

@@ -59,6 +59,8 @@ export function desktop() {
     front: () => ask({ do: "front" }),
     window: (title) => ask({ do: "window", title }),
     area: () => ask({ do: "area" }),
+    /** Minimise what is open: the machine's own console comes forward when an app closes. */
+    clear: () => ask({ do: "clear" }),
     editor: () => ask({ do: "editor" }),
     shot: (name) => {
       mkdirSync(shots, { recursive: true });

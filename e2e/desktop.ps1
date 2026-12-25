@@ -47,6 +47,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   $c = $line | ConvertFrom-Json
   $out = 'null'
   try { switch ($c.do) {
+    'clear' { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Seconds 1 }
     'editor' { [Desk]::Editor($Typed) }
     'move' { [Desk]::Mouse(0x8001, $c.x, $c.y) }
     'down' { [Desk]::Mouse(0x2, 0, 0) }
