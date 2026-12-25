@@ -314,6 +314,27 @@ describe("Past sessions", () => {
     expect(callsTo("startSession")).toHaveLength(1);
   });
 
+  it("gives the focus back to Correct, also when the next frame comes before the button", async () => {
+    vi.stubGlobal("requestAnimationFrame", (frame: () => void) => (frame(), 0));
+    const logged = { ...thesis, loggedAt: 5 };
+    reply("recentSessions", [logged]);
+    reply("lookBack", { ...found, sessions: [logged] });
+    reply("endedSession", endedSession({ session: logged }));
+    render(<Page />);
+    await settle();
+    type("findWork", "thesis");
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    fireEvent.submit(screen.getByRole("form", { name: "Correct the log" }));
+    await settle();
+    expect(callsTo("logSession")).toHaveLength(1);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /^Correct the log of/ }),
+    );
+    vi.unstubAllGlobals();
+  });
+
   it("closes a correction whose session is searched away, and leaves the focus in the search", async () => {
     const logged = { ...thesis, loggedAt: 5 };
     reply("recentSessions", [logged]);

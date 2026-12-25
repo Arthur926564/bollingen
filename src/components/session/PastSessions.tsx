@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Session } from "../../bindings/Session";
 import { api } from "../../lib/api";
 import { shortDateYear } from "../../lib/dates";
@@ -93,13 +94,11 @@ function Entries({
   if (correcting !== undefined && !sessions.some((s) => s.id === correcting))
     setCorrecting(undefined);
   const close = (id: string) => {
-    setCorrecting(undefined);
-    // Back to the button that opened it, once it is there again.
-    requestAnimationFrame(() => {
-      const button = list.current?.querySelector<HTMLElement>(`[data-correct="${id}"]`);
-      if (button) button.focus();
-      else onGone();
-    });
+    // At once: the button that opened it has to be there again to take the focus.
+    flushSync(() => setCorrecting(undefined));
+    const button = list.current?.querySelector<HTMLElement>(`[data-correct="${id}"]`);
+    if (button) button.focus();
+    else onGone();
   };
   return (
     // Yours to copy, into a report or a message.
