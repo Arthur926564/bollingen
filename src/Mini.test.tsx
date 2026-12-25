@@ -55,6 +55,20 @@ it("ends a drag whose release it never heard", async () => {
   expect(drags()).toEqual(["miniDragStart", "miniDragEnd"]);
 });
 
+it("starts again after a drag that never ended", async () => {
+  for (const x of [100, 200]) {
+    fireEvent.pointerDown(line, at(x));
+    fireEvent.pointerMove(line, at(x + 20));
+  }
+  expect(drags()).toEqual(["miniDragStart", "miniDragEnd", "miniDragStart"]);
+});
+
+it("doesn't follow a finger", () => {
+  fireEvent.pointerDown(line, { ...at(100), pointerType: "touch" });
+  fireEvent.pointerMove(line, { ...at(150), pointerType: "touch" });
+  expect(drags()).toEqual([]);
+});
+
 it("isn't dragged by a button, whose × hides it", async () => {
   const hide = screen.getByRole("button", { name: /^Hide until this session ends/ });
   fireEvent.pointerDown(hide, at(300));
@@ -68,6 +82,8 @@ it("shows its controls for a while after a tap", async () => {
   const shell = line.closest("[data-depth]") as HTMLElement;
   vi.useFakeTimers();
   fireEvent.pointerDown(line, { ...at(100), pointerType: "touch" });
+  expect(shell.hasAttribute("data-tapped")).toBe(false);
+  fireEvent.click(line);
   expect(shell.hasAttribute("data-tapped")).toBe(true);
   await vi.advanceTimersByTimeAsync(5000);
   await settle();

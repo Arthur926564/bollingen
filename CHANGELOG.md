@@ -8,7 +8,8 @@ before 1.0, a minor version may change things in ways you notice.
 - **The mini window goes where you put it.** On Windows it couldn't be moved, and appeared near the top left. It now starts at
   the bottom right, follows the mouse when you drag it by its text, and is where you left it the next time, even after
   a screen was unplugged. Moving or clicking it never takes the keyboard from the app you are working in. It is also
-  no longer missing when Bollingen opened behind another app.
+  no longer missing when Bollingen opened behind another app. On Linux, where your window manager allows it, you can drag it
+  the same way.
 - **The mini window has an ×**, which hides it until the session ends. `M` or the tray icon brings it back. On a touch screen, a
   tap shows its buttons.
 - **Find past work.** Above your recent sessions, type a few words, such as "thesis": every session that mentions

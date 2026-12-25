@@ -4,8 +4,8 @@
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewWindow};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE,
-    SW_SHOWNOACTIVATE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE, SW_SHOWNOACTIVATE,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 use super::place::{place_of, spot, Area, Place, Screen};
@@ -43,12 +43,6 @@ pub fn show(window: &WebviewWindow, show: bool) {
     }
 }
 
-pub fn in_front(window: &WebviewWindow) -> bool {
-    // SAFETY: no arguments; the handle is only compared.
-    let front = unsafe { GetForegroundWindow() };
-    window.hwnd().is_ok_and(|h| std::ptr::eq(h.0, front))
-}
-
 /// The part of it you see. Its frame has borders you don't.
 fn area(window: &WebviewWindow) -> tauri::Result<Area> {
     let (at, size) = (window.inner_position()?, window.inner_size()?);
@@ -69,13 +63,11 @@ fn put(window: &WebviewWindow, x: i32, y: i32) -> tauri::Result<()> {
     ))
 }
 
-/// The screens, and which one Bollingen is on: the main one when that can't be told, as when
-/// it is minimised.
+/// The screens, and which one Bollingen is on: when minimised, the one it was on.
 fn screens(app: &AppHandle) -> tauri::Result<(Vec<Screen>, usize)> {
     let monitors = app.available_monitors()?;
     let main = app.get_webview_window("main");
     let on = main
-        .filter(|w| !w.is_minimized().unwrap_or(true))
         .and_then(|w| w.current_monitor().ok().flatten())
         .or(app.primary_monitor()?);
     let here = on.and_then(|m| monitors.iter().position(|o| o.name() == m.name()));
@@ -158,12 +150,21 @@ pub fn drag_move(app: &AppHandle) -> tauri::Result<()> {
 
 /// Remember where it is now, and bring it back if part of it is off the screen.
 pub fn drag_end(app: &AppHandle) {
-    let held = with(app, |m| m.desk.held.take()).flatten();
+    let held = with(app, |m| m.desk.held).flatten();
     let (Some(window), Some(_)) = (app.get_webview_window(LABEL), held) else {
         return;
     };
     let now = area(&window).and_then(|at| Ok(place_of(at, &screens(app)?.0)));
-    let Ok(Some(place)) = now else {
+    let place = now.ok().flatten();
+    // At once: in between, the ticker would put it back where it was.
+    with(app, |m| {
+        m.desk.held = None;
+        if place.is_some() {
+            m.desk.place.clone_from(&place);
+        }
+    });
+    settle(app, &window);
+    let Some(place) = place else {
         return;
     };
     let file = app.state::<AppState>().data_dir.join(FILE);
@@ -171,6 +172,4 @@ pub fn drag_end(app: &AppHandle) {
     if let Err(e) = saved.and_then(|json| std::fs::write(file, json)) {
         crate::log::error(&format!("the mini window's place isn't remembered: {e}"));
     }
-    with(app, |m| m.desk.place = Some(place));
-    settle(app, &window);
 }

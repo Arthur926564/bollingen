@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "./lib/api";
 import { minutesLeft, remainingMs, sessionProgress } from "./lib/session";
 import { useNow } from "./lib/useNow";
@@ -27,6 +27,7 @@ export function Mini() {
   const drag = useWindowDrag();
   // A finger can't hover: a tap brings the controls for a while.
   const [tapped, setTapped] = useState(0);
+  const finger = useRef(false);
   useEffect(() => {
     if (!tapped) return;
     const id = setTimeout(() => setTapped(0), 5000);
@@ -52,9 +53,11 @@ export function Mini() {
       data-tapped={tapped > 0 || undefined}
       {...drag}
       onPointerDown={(e) => {
-        if (e.pointerType === "touch") setTapped((n) => n + 1);
+        finger.current = e.pointerType === "touch";
         drag.onPointerDown(e);
       }}
+      // Not on the way down: the tap would press the button that appears under it.
+      onClick={() => finger.current && setTapped((n) => n + 1)}
       className="bg-paper text-ink group relative isolate h-full overflow-hidden touch-none select-none"
     >
       {/* Risen water: how much of the planned time you have spent under. A tint without a

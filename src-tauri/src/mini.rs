@@ -31,11 +31,13 @@ pub struct Mini {
     desk: win::Desk,
 }
 
+#[cfg_attr(windows, allow(clippy::derivable_impls))]
 impl Default for Mini {
     fn default() -> Self {
         Self {
             manual: None,
-            main_focused: true,
+            // Windows may open Bollingen behind the app in front, and then no event ever says so.
+            main_focused: cfg!(not(windows)),
             #[cfg(windows)]
             desk: win::Desk::default(),
         }
@@ -86,11 +88,6 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         window = window.resizable(false);
     }
     window.build()?;
-    // Windows may open Bollingen behind the app in front, and then no focus event ever says so.
-    #[cfg(windows)]
-    if let Some(main) = app.get_webview_window("main") {
-        with(app, |m| m.main_focused = win::in_front(&main));
-    }
     Ok(())
 }
 

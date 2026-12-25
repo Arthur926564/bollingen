@@ -24,6 +24,10 @@ export function useWindowDrag() {
   };
   return {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      // A last one whose release never came, such as when the window was hidden on the way.
+      end();
+      // The app follows the mouse pointer, which stays behind when a finger moves.
+      if (e.pointerType === "touch") return;
       if (e.button !== 0 || (e.target as Element).closest("button")) return;
       from.current = { x: e.screenX, y: e.screenY };
       e.currentTarget.setPointerCapture(e.pointerId);

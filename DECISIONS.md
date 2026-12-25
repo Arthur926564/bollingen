@@ -1147,6 +1147,7 @@ It opened wherever Windows cascades new windows, and couldn't be moved. Other sy
 - **First at the bottom right**, 16 px from the taskbar, on Bollingen's screen: near the clock, away from what you read.
 - **You drag it by anything but a button.** On Windows the app moves it (`mini/win.rs`): the system's own dragging is reported not to
   redraw a window that never takes the keyboard. Elsewhere the system's dragging is used.
+  A finger can't drag it: the app follows the mouse pointer, which a finger leaves behind.
 - **Its place is the nearest corner of a named screen and the distance from it** at 100 % zoom (`mini/place.rs`), so another resolution,
   zoom or taskbar doesn't push it off. With that screen unplugged it stands on another, and goes back when the screen does:
   only your own dragging changes what is remembered.
