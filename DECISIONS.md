@@ -62,6 +62,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D55** Read the notebook back: your own words find past work
 - **D56** A saved log can be corrected
 - **D57** A copy each day, opened if the database is damaged
+- **D58** The mini window on Windows: moved by the app, remembered
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1138,6 +1139,20 @@ file stopped the app at startup: no window, no word.
 - **The notice stays until dismissed**, over restarts (`recovered.json`): the app may start at login and quit unread.
 - **A copy dated in the future** (the clock was wrong) ranks last, or it would pass for the newest for years.
 - **No setting, and no question at startup.** The copies are on the same disk, which the README says.
+
+## D58 — The mini window on Windows: moved by the app, remembered (2026-12-25)
+
+It opened wherever Windows cascades new windows, and couldn't be moved. Other systems leave both to the window manager and its rules.
+
+- **First at the bottom right**, 16 px from the taskbar, on Bollingen's screen: near the clock, away from what you read.
+- **You drag it by anything but a button.** On Windows the app moves it (`mini/win.rs`): the system's own dragging is reported not to
+  redraw a window that never takes the keyboard. Elsewhere the system's dragging is used.
+- **Its place is the nearest corner of a named screen and the distance from it** at 100 % zoom (`mini/place.rs`), so another resolution,
+  zoom or taskbar doesn't push it off. With that screen unplugged it stands on another, and goes back when the screen does:
+  only your own dragging changes what is remembered.
+- **`mini-window.json`, not Settings:** it means nothing on another computer, so exports leave it out. No setting either.
+- **It is shown through Win32** (`SW_SHOWNOACTIVATE`), as the window library's own way takes the keyboard, and kept out of Alt+Tab.
+- **Tested with a real mouse and a second app** (`e2e/m17-mini-windows.e2e.mjs`): WebDriver's mouse can't take the keyboard from anyone.
 
 ## Open questions for me
 

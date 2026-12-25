@@ -15,11 +15,13 @@ on:
       - src-tauri/Cargo.toml
       - src-tauri/build.rs
       - src-tauri/src/mini.rs
+      - src-tauri/src/mini/**
       - src-tauri/src/store.rs
       - src-tauri/src/webview.rs
       - src-tauri/src/events.rs
       - src-tauri/src/export.rs
       - e2e/harness.mjs
+      - e2e/desktop.*
       - e2e/seed.mjs
       - e2e/run-windows.sh
       # What run-windows.sh runs.
@@ -31,6 +33,7 @@ on:
       - e2e/m11-timetable.e2e.mjs
       - e2e/m15-a11y.e2e.mjs
       - e2e/m16-look-back.e2e.mjs
+      - e2e/m17-mini-windows.e2e.mjs
 
 permissions:
   contents: read

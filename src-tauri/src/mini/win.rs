@@ -46,7 +46,7 @@ pub fn show(window: &WebviewWindow, show: bool) {
 pub fn in_front(window: &WebviewWindow) -> bool {
     // SAFETY: no arguments; the handle is only compared.
     let front = unsafe { GetForegroundWindow() };
-    window.hwnd().is_ok_and(|h| h.0 as HWND == front)
+    window.hwnd().is_ok_and(|h| std::ptr::eq(h.0, front))
 }
 
 /// The part of it you see. Its frame has borders you don't.
