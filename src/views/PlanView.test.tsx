@@ -51,6 +51,7 @@ async function open() {
         onOpenTimetable={() => {}}
         leftAlone={leftAlone}
         onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
+        onLost={() => {}}
       />
     );
   }
@@ -151,6 +152,62 @@ describe("Plan after a refused save", () => {
     await settle();
     expect(screen.getByRole("alert").textContent).toContain("disk full");
     expect(field.value).toBe("Long new title");
+  });
+
+  it("names the day when a save is refused after you moved on to another", async () => {
+    await open();
+    await press("j");
+    let refused = () => {};
+    reply(
+      "savePlan",
+      () => new Promise((_, no) => (refused = () => no({ kind: "io", message: "disk full" }))),
+    );
+    await press("ArrowDown", { shiftKey: true });
+    reply("loadPlan", () => dayPlan([], { date: "2026-12-09", canReplan: true }));
+    await press("]");
+    refused();
+    await settle();
+    expect(screen.getByTestId("plan-date").textContent).toContain("9 December");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your last change to Tuesday 8 December wasn't saved. disk full",
+    );
+    // It is about that day: nothing on this one waits for it.
+    await press("r");
+    expect(callsTo("replan")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("starts nothing when the save it waits for is refused after you moved on", async () => {
+    await open();
+    await press("j");
+    let refused = () => {};
+    reply(
+      "savePlan",
+      () => new Promise((_, no) => (refused = () => no({ kind: "io", message: "disk full" }))),
+    );
+    await press("ArrowDown", { shiftKey: true });
+    await press("s");
+    reply("loadPlan", () => dayPlan([], { date: "2026-12-09" }));
+    await press("]");
+    refused();
+    await settle();
+    expect(callsTo("startBlock")).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your last change to Tuesday 8 December wasn't saved (disk full), so nothing was done.",
+    );
+  });
+
+  it("names the day of a refused save once you go to another", async () => {
+    await open();
+    await press("j");
+    refuse("savePlan", "disk full");
+    await press("ArrowDown", { shiftKey: true });
+    expect(screen.getByRole("alert").textContent).toBe("disk full");
+    reply("loadPlan", () => dayPlan([], { date: "2026-12-09" }));
+    await press("]");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Your last change to Tuesday 8 December wasn't saved. disk full",
+    );
   });
 
   it("waits for a save still on its way", async () => {

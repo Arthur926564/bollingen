@@ -150,14 +150,24 @@ export function shortcutFor<S extends Scope>(scope: S, e: KeyPress): ShortcutId<
   return hit?.[0] as ShortcutId<S> | undefined;
 }
 
+/** Corrections open on the page (`useSubmitKey`). */
+let corrections = 0;
+
 /** Ctrl Enter anywhere on the page, fields included. In a form it submits that form, which checks
- * its fields first; elsewhere it runs `otherwise`. Held down, it counts once. */
-export function useSubmitKey(otherwise: () => unknown) {
+ * its fields first; elsewhere it runs `otherwise`. While a `correction` is open it is meant: with
+ * the start form above it, the key must not start a session. Held down, it counts once. */
+export function useSubmitKey(otherwise: () => unknown, correction = false) {
+  useEffect(() => {
+    if (!correction) return;
+    corrections++;
+    return () => void corrections--;
+  }, [correction]);
   useKeyDown((e) => {
     if (!shortcutFor("form", e)) return;
+    const form = e.target instanceof Element ? e.target.closest("form") : null;
+    if (!form && !correction && corrections > 0) return;
     e.preventDefault();
     if (e.repeat) return;
-    const form = e.target instanceof Element ? e.target.closest("form") : null;
     if (form) form.requestSubmit();
     else otherwise();
   });

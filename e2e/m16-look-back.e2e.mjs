@@ -51,6 +51,26 @@ test("past work is found by its words, and the whole notebook can be read", asyn
     const wide = `const m = document.querySelector("main"); return m.scrollWidth - m.clientWidth`;
     assert.equal(await app.execute(wide), 0, "a long address stays on the page");
 
+    // A correction, in place: saved, still found, and the timer's own minutes stay beside yours.
+    await app.clickButton("Correct");
+    await app.waitForText("Correct this log", PAST);
+    await app.screenshot("m16-correct");
+    assert.deepEqual(await app.axe(), []);
+    await app.type("textarea[name=accomplished]", "Lemma 4 done, the let case too.");
+    await app.type("input[name=minutes]", "40");
+    await app.press("Control", "Enter");
+    await app.waitForText("Lemma 4 done, the let case too.", PAST);
+    await app.waitForText("40 min counted · timer 45", PAST);
+    await waitFor(async () => (await summary()).startsWith("10 sessions · 7 h 25 min"), "new sum");
+    await waitFor(
+      () => app.execute("return document.activeElement?.dataset.correct !== undefined"),
+      "the focus back on Correct",
+    );
+    assert.equal(
+      await app.execute("return document.querySelector('[data-testid=intention]')"),
+      null,
+    );
+
     await app.type(FIND, "holiday");
     await app.waitForText("Nothing found.");
     await app.clickButton("Back to recent");

@@ -8,6 +8,10 @@ before 1.0, a minor version may change things in ways you notice.
 - **Find past work.** Above your recent sessions, type a few words, such as "thesis": every session that mentions
   them, what got done, where you stopped, and the hours they add up to. Press a recent session to see the others with
   the same words, or **Show all** to read back your latest 200 sessions. No projects or tags: your own words are enough.
+- **Correct a log.** A typo or a wrong number in a saved log can be fixed: find the session, then press **Correct**. The
+  timer's own minutes never change and stay beside yours when they differ.
+- **A refused change to your plan is always reported.** When a change is refused just as you leave Plan, or go to another day, the
+  app now says which day it was about and why.
 
 ## 0.2.0
 

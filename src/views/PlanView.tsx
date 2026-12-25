@@ -34,6 +34,7 @@ export function PlanView({
   initialDate,
   leftAlone,
   onLeaveAlone,
+  onLost,
 }: {
   hasOpenSession: boolean;
   onSessionStarted: () => void;
@@ -43,10 +44,20 @@ export function PlanView({
   /** Keys of the blocks you said not to move, until you quit the app. */
   leftAlone: string[];
   onLeaveAlone: (key: string) => void;
+  /** A change was refused after you left the page. */
+  onLost: (message: string) => void;
 }) {
   const [date, setDate] = useState<string | undefined>(initialDate);
   const [revision, setRevision] = useState<number>();
-  const { plan, drafts, error, setError, commit: save, restore, saved } = usePlan(date, revision);
+  const {
+    plan,
+    drafts,
+    error,
+    setError,
+    commit: save,
+    restore,
+    saved,
+  } = usePlan(date, revision, onLost);
   const rules = useQuery(api.recurringList);
   useChanged(["plan"], rules.reload);
   const [selected, setSelected] = useState<string>();

@@ -95,6 +95,39 @@ fn logging_requires_an_ended_session_and_honest_numbers() {
 }
 
 #[test]
+fn a_log_can_be_corrected_but_not_what_the_timer_measured() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    assert!(matches!(ended(&db, &id), Err(Error::Conflict(_))));
+    live(&mut db, T0, T0 + 20 * MIN);
+    end(&mut db, false, T0 + 20 * MIN).unwrap();
+    log(&mut db, &id, entry(2), T0 + 21 * MIN).unwrap();
+
+    let form = ended(&db, &id).unwrap();
+    assert_eq!(
+        (form.max_minutes, form.session.logged_minutes),
+        (20, Some(2))
+    );
+    let later = T0 + 9 * 24 * 60 * MIN;
+    assert!(
+        log(&mut db, &id, entry(21), later).is_err(),
+        "still no longer than it was"
+    );
+    let mut right = entry(20);
+    right.accomplished = "Section 2, not 3".into();
+    let saved = log(&mut db, &id, right, later).unwrap();
+    assert_eq!(saved.logged_minutes, Some(20));
+    assert_eq!(saved.accomplished, "Section 2, not 3");
+    assert_eq!(saved.focused_ms, Some(20 * MIN));
+    assert_eq!(
+        saved.logged_at,
+        Some(T0 + 21 * MIN),
+        "when it was first logged"
+    );
+    assert!(matches!(ended(&db, "nothing"), Err(Error::NotFound(_))));
+}
+
+#[test]
 fn abandoned_sessions_keep_their_real_time() {
     let mut db = db();
     start(&mut db, new(90), T0, &Utc).unwrap();
