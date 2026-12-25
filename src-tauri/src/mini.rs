@@ -86,6 +86,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         window = window.resizable(false);
     }
     window.build()?;
+    // Windows may open Bollingen behind the app in front, and then no focus event ever says so.
+    #[cfg(windows)]
+    if let Some(main) = app.get_webview_window("main") {
+        with(app, |m| m.main_focused = win::in_front(&main));
+    }
     Ok(())
 }
 
