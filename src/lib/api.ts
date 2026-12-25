@@ -30,6 +30,8 @@ export const api = {
   logSession: (id: string, entry: SessionLog) => call("session_log", { id, entry }),
   awaitingLog: () => call("session_awaiting_log"),
   recentSessions: (limit: number) => call("session_recent", { limit }),
+  /** Past sessions that mention every one of these words; without any, all of them. */
+  lookBack: (words: string) => call("session_look_back", { words }),
   deleteSession: (id: string) => call("session_delete", { id }),
   recordDistraction: (note = "") => call("distraction_record", { note }),
 

@@ -1,5 +1,7 @@
 import type { OpenSession } from "../bindings/OpenSession";
+import type { LookBack } from "../bindings/LookBack";
 import type { Session } from "../bindings/Session";
+import { shortDateYear } from "./dates";
 
 /** Focus so far, extrapolated from the backend snapshot without another round trip. */
 export function liveFocusedMs(open: OpenSession, nowMs: number): number {
@@ -61,6 +63,14 @@ export function countedLine(s: Pick<Session, "focusedMs" | "loggedMinutes">): st
   const timer = timerMinutes(s);
   if (timer === null || timer === counted) return formatMinutes(counted);
   return `${formatMinutes(counted)} counted · timer ${timer}`;
+}
+
+/** "3 sessions · 4 h 20 min counted · since Tue 3 Nov 2026", and how many of them are listed. */
+export function foundLine(found: LookBack): string {
+  const { count, minutes, since, sessions } = found;
+  if (since === null) return "Nothing found. Fewer or shorter words find more.";
+  const listed = sessions.length < count ? ` · the latest ${sessions.length} are below` : "";
+  return `${count} session${count === 1 ? "" : "s"} · ${formatMinutes(minutes)} counted · since ${shortDateYear(since)}${listed}`;
 }
 
 /** "felt 4/5": the rating is how the session felt, not a measurement. */

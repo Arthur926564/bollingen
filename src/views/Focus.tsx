@@ -1,6 +1,6 @@
 import { ErrorNote, Page } from "../components/Page";
 import { LogForm } from "../components/session/LogForm";
-import { RecentSessions } from "../components/session/RecentSessions";
+import { PastSessions } from "../components/session/PastSessions";
 import { RunningSession } from "../components/session/RunningSession";
 import { StartForm } from "../components/session/StartForm";
 import { EVIDENCE } from "../lib/evidence";
@@ -12,6 +12,9 @@ import { useEveryMinute } from "../lib/useEveryMinute";
 import { useQuery } from "../lib/useQuery";
 import type { SessionState } from "../lib/useSessionState";
 
+/** Sessions listed under the form; the rest of the notebook is behind "Find past work". */
+const RECENT = 8;
+
 export interface FocusRequests {
   /** Bumped when the tray or a shortcut asks to start a session. */
   startSignal: number;
@@ -21,7 +24,7 @@ export interface FocusRequests {
 
 export function Focus({ sessions, requests }: { sessions: SessionState; requests: FocusRequests }) {
   const settings = useQuery(api.getSettings);
-  const recent = useQuery(api.recentSessions, 8);
+  const recent = useQuery(api.recentSessions, RECENT);
   useChanged(["sessions"], recent.reload);
   const context = useQuery(api.focusContext);
   useChanged(["sessions", "review", "plan", "settings"], context.reload);
@@ -79,8 +82,7 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
           onStart={api.startSession}
         />
       )}
-      <h2 className="mt-12 mb-3">Recent sessions</h2>
-      <RecentSessions sessions={recent.data ?? []} />
+      <PastSessions recent={recent.data ?? []} />
     </Page>
   );
 }

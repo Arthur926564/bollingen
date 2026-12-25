@@ -1,7 +1,14 @@
 import type { Session } from "../../bindings/Session";
 import { countedLine, feltLabel } from "../../lib/session";
 
-export function RecentSessions({ sessions }: { sessions: Session[] }) {
+export function RecentSessions({
+  sessions,
+  onOpen,
+}: {
+  sessions: Session[];
+  /** Asks for everything about this session's work. */
+  onOpen: (session: Session) => void;
+}) {
   if (sessions.length === 0) {
     return <p className="text-muted">Finished sessions appear here.</p>;
   }
@@ -11,7 +18,14 @@ export function RecentSessions({ sessions }: { sessions: Session[] }) {
         <li key={s.id} className="grid grid-cols-[6.5rem_1fr_auto] items-baseline gap-4 py-2.5">
           <span className="text-muted">{s.localDate}</span>
           <span className="truncate">
-            {s.intention}
+            <button
+              type="button"
+              className="cursor-pointer underline-offset-2 hover:underline"
+              title="Every session on this"
+              onClick={() => onOpen(s)}
+            >
+              {s.intention}
+            </button>
             {s.status === "abandoned" && <span className="text-muted"> (ended early)</span>}
           </span>
           <span className={s.loggedMinutes === null ? "text-muted" : ""}>
