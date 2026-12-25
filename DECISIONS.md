@@ -59,6 +59,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D52** Plan suggests the one move that makes room for a long block
 - **D53** Windows and macOS packages, tried on GitHub's machines before anyone else's
 - **D54** Windows through the Microsoft Store
+- **D55** Read the notebook back: your own words find past work
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1084,6 +1085,26 @@ installer isn't good enough, not even as a preview.
 - **Without WebView2,** which a few Windows 10 computers lack, the app can't show a window. The installer fetches it and the
   Store's copy can't, so the app says what is missing and offers Microsoft's download page.
 - **Not done:** the Store page, and a person trying it.
+
+## D55 — Read the notebook back: your own words find past work (2026-12-25)
+
+After each session the app asks what got done. It then showed the answer only for a week's best and hardest
+session: a notebook you could write in and not read. Questions such as "what have I done on the thesis since
+October?" needed the CSV export.
+
+- **One field above Recent sessions,** not a new screen. It lists each session that mentions every word, with what
+  got done and the next step, and adds up the sessions and their counted minutes.
+- **No projects or tags.** They ask for tidying before the work and go stale. The words you already
+  write do the same: pressing a session searches for the words of its intention.
+- **It looks in the intention, what got done and the next step.** Not in the urges: "checked the news" isn't work on the
+  news, and would add its hours to it. Case, accents and the punctuation around a word don't matter. A word is found by its beginning, not its
+  middle: "start" isn't work on "art".
+- **The sum says what it is:** counted minutes of the sessions that mention the words. A session about two
+  things counts whole for both.
+- **Every ended session is read for each search,** in Rust, without an index: under a tenth of a second for ten years of three a day.
+  At most 200 are listed; the sums cover all.
+- **The field isn't there until there is a session to find** (D50).
+- **Not built:** a Copy or share button (the text can be selected), charts per project, dates in the search.
 
 ## Open questions for me
 

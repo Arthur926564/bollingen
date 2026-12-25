@@ -64,6 +64,11 @@ export function shortDate(iso: string): string {
   return `${weekdayShort(iso)} ${d} ${monthShort(m)}`;
 }
 
+/** "Tue 1 Dec 2026" */
+export function shortDateYear(iso: string): string {
+  return `${shortDate(iso)} ${parseDate(iso).y}`;
+}
+
 /** "Tuesday 1 December" */
 export function longDate(iso: string): string {
   const { m, d, weekday } = parseDate(iso);

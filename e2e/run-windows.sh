@@ -27,5 +27,5 @@ export EDGE_DRIVER
 "$EDGE_DRIVER" --version
 
 files=("$@")
-[[ ${#files[@]} -gt 0 ]] || files=(e2e/m{1-scaffold,3-scoreboard,4-planner,9-mini,10-recurring,11-timetable,15-a11y}.e2e.mjs)
+[[ ${#files[@]} -gt 0 ]] || files=(e2e/m{1-scaffold,3-scoreboard,4-planner,9-mini,10-recurring,11-timetable,15-a11y,16-look-back}.e2e.mjs)
 node --test --test-concurrency=1 --test-reporter=spec "${files[@]}"

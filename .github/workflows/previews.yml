@@ -30,6 +30,7 @@ on:
       - e2e/m10-recurring.e2e.mjs
       - e2e/m11-timetable.e2e.mjs
       - e2e/m15-a11y.e2e.mjs
+      - e2e/m16-look-back.e2e.mjs
 
 permissions:
   contents: read

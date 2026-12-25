@@ -185,3 +185,80 @@ describe("Focus", () => {
     expect(field("accomplished").value).toBe("Two pages");
   });
 });
+
+describe("Past sessions", () => {
+  const thesis = session({
+    status: "completed",
+    intention: "Thesis: chapter 2",
+    loggedMinutes: 50,
+    quality: 4,
+    accomplished: "Two pages",
+    nextStep: "the base case",
+  });
+  const found = { count: 1, minutes: 50, since: "2026-12-08", sessions: [thesis] };
+  const list = () => screen.getByRole("list", { name: "Sessions found" });
+
+  it("shows no search before there is anything to find", async () => {
+    render(<Page />);
+    await settle();
+    expect(field("findWork")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+  });
+
+  it("finds past work by its words, and adds it up", async () => {
+    reply("recentSessions", [thesis]);
+    reply("lookBack", (words) =>
+      words === "exam" ? { count: 0, minutes: 0, since: null, sessions: [] } : found,
+    );
+    render(<Page />);
+    await settle();
+    type("findWork", " thesis ");
+    await settle();
+    expect(callsTo("lookBack")).toEqual([["thesis"]]);
+    expect(screen.getByTestId("found").textContent).toBe(
+      "1 session · 50 min counted · since Tue 8 Dec 2026",
+    );
+    expect(list().textContent).toContain("Two pages");
+    expect(list().textContent).toContain("Next: the base case");
+
+    type("findWork", "exam");
+    await settle();
+    expect(screen.getByTestId("found").textContent).toBe("Nothing found.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
+    expect(field("findWork").value).toBe("");
+    screen.getByRole("heading", { name: "Recent sessions" });
+  });
+
+  it("searches a two-line intention as one line", async () => {
+    reply("recentSessions", [session({ intention: "Thesis\nchapter 2" })]);
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: /^Thesis/ }));
+    await settle();
+    expect(callsTo("lookBack")).toEqual([["Thesis chapter 2"]]);
+  });
+
+  it("opens a session's work from the list, or the whole notebook", async () => {
+    reply("recentSessions", [thesis]);
+    reply("lookBack", { ...found, count: 201 });
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Thesis: chapter 2" }));
+    await settle();
+    expect(field("findWork").value).toBe("Thesis: chapter 2");
+    expect(document.activeElement).toBe(field("findWork"));
+    fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    expect(callsTo("lookBack")).toEqual([["Thesis: chapter 2"], [""]]);
+    expect(screen.getByTestId("found").textContent).toContain("the latest 1 are below");
+    // Ctrl Enter in the search starts nothing.
+    type("intention", "Half a thought");
+    fireEvent.keyDown(field("findWork"), { key: "Enter", ctrlKey: true });
+    expect(callsTo("startSession")).toEqual([]);
+    // A session logged elsewhere, such as from the tray, joins the list.
+    await changed("sessions");
+    expect(callsTo("lookBack")).toHaveLength(3);
+  });
+});

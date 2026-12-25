@@ -5,7 +5,9 @@ use crate::events::Topic;
 use crate::state::{now_ms, tz, AppState};
 use bollingen_core::focus::{self, FocusContext};
 use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
-use bollingen_core::sessions::{self, EndedSession, NewSession, OpenSession, Session, SessionLog};
+use bollingen_core::sessions::{
+    self, EndedSession, LookBack, NewSession, OpenSession, Session, SessionLog,
+};
 use tauri::{AppHandle, State};
 
 #[tauri::command]
@@ -67,6 +69,12 @@ pub fn session_awaiting_log(state: State<'_, AppState>) -> CommandResult<Vec<End
 #[tauri::command]
 pub fn session_recent(state: State<'_, AppState>, limit: i64) -> CommandResult<Vec<Session>> {
     Ok(sessions::recent(&state.db(), limit)?)
+}
+
+/// Past sessions that mention every one of `words`; without any, all of them.
+#[tauri::command]
+pub fn session_look_back(state: State<'_, AppState>, words: String) -> CommandResult<LookBack> {
+    Ok(sessions::look_back(&state.db(), &words)?)
 }
 
 #[tauri::command]
