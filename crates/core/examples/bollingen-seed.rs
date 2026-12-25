@@ -98,6 +98,8 @@ fn main() -> Result<(), Failure> {
     let mut tables: Map<String, Value> = serde_json::from_str(&input)?;
 
     let db = Db::open(Path::new(&path), now)?;
+    // All or nothing, and one write to disk: thousands of small ones take a slow disk ages.
+    db.conn().execute_batch("BEGIN")?;
     for table in TABLES {
         let Some(rows) = tables.remove(table) else {
             continue;
@@ -121,6 +123,6 @@ fn main() -> Result<(), Failure> {
     }
     match tables.keys().next() {
         Some(other) => Err(format!("can't seed {other}: add it to TABLES").into()),
-        None => Ok(()),
+        None => Ok(db.conn().execute_batch("COMMIT")?),
     }
 }
