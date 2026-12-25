@@ -152,9 +152,16 @@ fn recover(path: &Path, dir: &Path, now: i64) -> Result<Option<Recovered>> {
             damaged: aside.display().to_string(),
         };
         // First, so that no copy is ever opened without a word.
-        write_whole(&dir.join(NOTE), &serde_json::to_vec(&recovered)?).map_err(in_place)?;
-        if let Err(e) = swap(path, &aside, &restoring) {
-            let _ = seen(dir);
+        let note = serde_json::to_vec(&recovered)?;
+        let placed =
+            write_whole(&dir.join(NOTE), &note).and_then(|()| swap(path, &aside, &restoring));
+        if let Err(e) = placed {
+            // Nothing left behind for a later start to take up. Without a file at `path`, both
+            // stay: the next start finishes, and tells.
+            if path.exists() {
+                let _ = seen(dir);
+                let _ = fs::remove_file(&restoring);
+            }
             return Err(in_place(e));
         }
         return Ok(Some(recovered));
@@ -487,6 +494,7 @@ mod tests {
             fs::create_dir(&block).unwrap();
             assert!(open(&home.db(), NOW).is_err(), "{blocked}");
             assert_eq!(fs::read(home.db()).unwrap().len(), 0, "{blocked}");
+            assert!(!home.dir.path().join(RESTORING).is_file(), "{blocked}");
             // Once it can be written again, all is as it should have been.
             fs::remove_dir(&block).unwrap();
             let (db, recovered) = open(&home.db(), NOW).unwrap();
