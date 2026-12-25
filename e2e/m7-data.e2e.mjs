@@ -177,6 +177,10 @@ test("a damaged database: the day's copy is opened, and the damaged file kept", 
 
   const db = join(dataDir, "deepwork.db");
   writeFileSync(db, "not a database any more ".repeat(1000));
+  // Started and quit without anyone reading it, as at login: the next start still says it.
+  const unread = await launch({ dataDir });
+  await unread.waitForText("The file with your data was damaged").finally(() => unread.quit());
+
   const app = await launch({ dataDir });
   try {
     await app.waitForText("The file with your data was damaged");
@@ -192,6 +196,7 @@ test("a damaged database: the day's copy is opened, and the damaged file kept", 
     );
     assert.match(readFileSync(join(dataDir, kept.sort()[0]), "utf8"), /^not a database any more/);
     await app.clickButton("Dismiss");
+    await waitFor(async () => (await app.invoke("app_info")).recovered === null, "it seen");
   } finally {
     await app.quit();
   }

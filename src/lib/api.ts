@@ -18,6 +18,8 @@ let listening: Promise<unknown> | undefined;
 
 export const api = {
   appInfo: () => call("app_info"),
+  /** The notice that a copy was opened in place of a damaged database has been read. */
+  recoverySeen: () => call("recovery_seen"),
   getSettings: () => call("get_settings"),
   /** Change only these fields; the rest stay as stored. */
   updateSettings: (patch: Partial<Settings>) => call("settings_update", { patch }),

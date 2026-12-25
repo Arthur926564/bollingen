@@ -118,4 +118,5 @@ it("tells of a damaged database, until dismissed", async () => {
   await settle();
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(screen.queryByText(/was damaged/)).toBeNull();
+  expect(callsTo("recoverySeen")).toHaveLength(1);
 });

@@ -106,7 +106,13 @@ export function App() {
       <main className="relative overflow-y-auto">
         {/* Outside the page: going to another one must not have it read out again. */}
         {recovered && !recoverySeen && (
-          <Notice onDismiss={() => setRecoverySeen(true)}>
+          <Notice
+            onDismiss={() => {
+              setRecoverySeen(true);
+              // If that fails, the next start says it again.
+              api.recoverySeen().catch(() => {});
+            }}
+          >
             The file with your data was damaged, so Bollingen opened its copy of{" "}
             {longDate(recovered.day)}. Anything you added after that copy was made is missing. The
             damaged file is kept: {recovered.damaged}

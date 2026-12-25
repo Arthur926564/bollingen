@@ -8,6 +8,6 @@ export type AppInfo = { version: string, dataDir: string, dev: boolean,
  */
 store: boolean, desktop: Desktop, 
 /**
- * This start found the database damaged and opened a copy.
+ * The database was found damaged and a copy opened, which the user hasn't seen yet.
  */
 recovered: Recovered | null, };

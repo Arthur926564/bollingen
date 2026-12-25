@@ -1135,6 +1135,8 @@ file stopped the app at startup: no window, no word.
   `damaged-<time>.db`, never deleted.
 - **Not damage:** a file that can't be read for another reason (permission, a newer version), or values a constraint wouldn't
   allow. The app must not go back a day for those.
+- **The notice stays until dismissed**, over restarts (`recovered.json`): the app may start at login and quit unread.
+- **A copy dated in the future** (the clock was wrong) ranks last, or it would pass for the newest for years.
 - **No setting, and no question at startup.** The copies are on the same disk, which the README says.
 
 ## Open questions for me
