@@ -108,6 +108,16 @@ export function usePlan(
     };
   }, [date, onLost]);
 
+  // Refused just before you leave: its message goes with the page, perhaps before you saw it.
+  useEffect(
+    () => () => {
+      if (unsaved.current && shown.current)
+        now.current.onLost(notSaved(shown.current.date, unsaved.current));
+      unsaved.current = undefined;
+    },
+    [],
+  );
+
   const flush = useCallback(async (): Promise<string | undefined> => {
     if (saving.current) return flushing.current;
     saving.current = true;
@@ -191,7 +201,7 @@ export function usePlan(
     unsaved.current = undefined;
     if (why)
       throw new Error(
-        `Your last change wasn't saved (${why}), so nothing was done. Try again to go on without it.`,
+        `Your last change${shown.current ? ` to ${longDate(shown.current.date)}` : ""} wasn't saved (${why}), so nothing was done. Try again to go on without it.`,
       );
   }, []);
 

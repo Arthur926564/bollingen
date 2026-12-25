@@ -75,3 +75,28 @@ it("says so when a change to the plan is refused after you left it", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+it("still says so when the change was refused just before the click that leaves", async () => {
+  Element.prototype.scrollTo ??= () => {};
+  reply("shutdownState", shutdownState());
+  reply("loadPlan", dayPlan([block("a", "Write", 540, 660)]));
+  reply("recurringList", []);
+  refuse("savePlan", "This block has started.");
+  render(<App />);
+  await settle();
+  for (const key of ["2", "j"]) {
+    fireEvent.keyDown(document.body, { key, code: key === "2" ? "Digit2" : "KeyJ" });
+    await settle();
+  }
+  const title = document.querySelector<HTMLInputElement>("[name=blockTitle]") as HTMLInputElement;
+  fireEvent.change(title, { target: { value: "Write chapter 3" } });
+  // Pressing the mouse takes the focus away, which saves; the click comes after.
+  fireEvent.blur(title);
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: /^Focus/ }));
+  await settle();
+  expect(document.querySelector("[name=blockTitle]")).toBeNull();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Your last change to Tuesday 8 December wasn't saved. This block has started.",
+  );
+});

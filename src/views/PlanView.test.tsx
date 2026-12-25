@@ -163,7 +163,7 @@ describe("Plan after a refused save", () => {
       () => new Promise((_, no) => (refused = () => no({ kind: "io", message: "disk full" }))),
     );
     await press("ArrowDown", { shiftKey: true });
-    reply("loadPlan", () => dayPlan([], { date: "2026-12-09" }));
+    reply("loadPlan", () => dayPlan([], { date: "2026-12-09", canReplan: true }));
     await press("]");
     refused();
     await settle();
@@ -172,8 +172,8 @@ describe("Plan after a refused save", () => {
       "Your last change to Tuesday 8 December wasn't saved. disk full",
     );
     // It is about that day: nothing on this one waits for it.
-    reply("savePlan", () => null);
-    await press("n");
+    await press("r");
+    expect(callsTo("replan")).toHaveLength(1);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
