@@ -1162,7 +1162,7 @@ It opened wherever Windows cascades new windows, and couldn't be moved. Other sy
 
 People took the app for a Pomodoro timer and didn't see what they would gain. The page now begins with a day they may recognise.
 
-- **A true story, signed:** 14 hours at university, 8 or 9 of work, measured with Bollingen. In the author's words, and theirs to change. Never
+- **A true story, signed:** they thought they worked 8 or 9 hours a day; Bollingen showed 5 or 6, sometimes 7. In the author's words, and theirs to change. Never
   rounded up or presented as what others will get (D49).
 - **The film stays** (D51): its four interruptions are other people and the phone, so it shows where those hours went.
 - **The weekly review replaces the shutdown picture:** the page promises to say where the week went, so it shows it.
