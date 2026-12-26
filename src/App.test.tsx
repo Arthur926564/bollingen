@@ -168,3 +168,20 @@ it("lifts the calm in the morning by itself, and never hides a session under it"
   await act(async () => void vi.advanceTimersByTime(60_000));
   expect(screen.queryByTestId("calm")).toBeNull();
 });
+
+it("leads from the shutdown to a review that still waits, and drops the line once it is done", async () => {
+  reply("shutdownState", shutdownState({ reviewWaiting: true }));
+  render(<App />);
+  await settle();
+  fireEvent.keyDown(document.body, { key: "4" });
+  await settle();
+  expect(screen.getByTestId("review-waiting")).toBeTruthy();
+  reply("shutdownState", shutdownState());
+  await changed("review");
+  expect(screen.queryByTestId("review-waiting")).toBeNull();
+  reply("shutdownState", shutdownState({ reviewWaiting: true }));
+  await changed("shutdown");
+  fireEvent.click(screen.getByRole("button", { name: "Do it first" }));
+  await settle();
+  expect(document.querySelector("nav [aria-current=page]")?.textContent).toContain("Weekly review");
+});

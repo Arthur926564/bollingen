@@ -137,11 +137,12 @@ pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
         let c = planner::clock(conn, now, tz)?;
         let tomorrow = c.today + chrono::Days::new(1);
         let seeded = seed_items(conn, now)?;
-        // Shut down while the clock ran ahead: that day must not start out closed.
+        // Shut down while the clock ran ahead: that day must not start out closed. Only the next
+        // day: with the clock far in the past for a moment, every day on record is still to come.
         let ahead: Vec<Shutdown> = repo::find(
             conn,
-            "local_date > ?1 AND completed_at IS NOT NULL",
-            &[&c.today.to_string()],
+            "local_date = ?1 AND completed_at IS NOT NULL",
+            &[&tomorrow.to_string()],
         )?;
         let reopened = !ahead.is_empty();
         for mut row in ahead {
@@ -488,6 +489,19 @@ mod tests {
     }
 
     #[test]
+    fn a_clock_far_in_the_past_erases_no_shutdown() {
+        let mut db = Db::open_in_memory().unwrap();
+        for day in 0..3 {
+            complete(&mut db, EVENING + day * 24 * HOUR, &Utc).unwrap();
+        }
+        // Started before the clock was set, as with a dead battery.
+        shown(&mut db, 1_577_836_800_000);
+        for day in 0..3 {
+            assert!(state(&db, EVENING + day * 24 * HOUR, &Utc).unwrap().done);
+        }
+    }
+
+    #[test]
     fn says_when_it_opens_again_and_that_the_review_waits() {
         // Saturday, with the review on Fridays by default.
         let mut db = Db::open_in_memory().unwrap();
@@ -504,6 +518,38 @@ mod tests {
             (s.tomorrow_date.as_str(), s.review_waiting),
             ("2026-12-05", true)
         );
+        // Not without its reminder, nor once it is done.
+        let set = |db: &mut Db, patch: serde_json::Value| {
+            crate::settings::update(db, patch.as_object().unwrap(), friday).unwrap();
+        };
+        set(
+            &mut db,
+            serde_json::json!({ "reviewTime": "", "dayStartHour": 6 }),
+        );
+        let s = shown(&mut db, friday);
+        assert_eq!((s.day_start_hour, s.review_waiting), (6, false));
+        set(&mut db, serde_json::json!({ "reviewTime": "15:00" }));
+        assert!(shown(&mut db, friday).review_waiting);
+        let week = review::review_week(
+            "2026-12-04".parse().unwrap(),
+            chrono::Weekday::Fri,
+            chrono::Weekday::Mon,
+        );
+        let input = serde_json::json!({
+            "weekStart": week.to_string(),
+            "wentWell": "",
+            "change": { "kind": "freeText", "text": "" },
+            "nextTargetMinutes": null,
+        });
+        review::save(
+            &mut db,
+            serde_json::from_value(input).unwrap(),
+            true,
+            friday,
+            &Utc,
+        )
+        .unwrap();
+        assert!(!shown(&mut db, friday).review_waiting);
     }
 
     #[test]
