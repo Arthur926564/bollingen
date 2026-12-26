@@ -40,7 +40,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D33** Renamed to Bollingen
 - **D34** macOS and Windows, stage 2a: the shell
 - **D35** macOS and Windows, stage 2b: what the screens say
-- **D36** Scoreboard: weeks on target in the last 12, and welcome back
+- **D36** Scoreboard: weeks on target in the last 12, and welcome back → _the "Abandon" button is "End early" since D60_
 - **D37** Timer and counted minutes; planned and actual
 - **D38** The weekly review's if-then plan
 - **D39** Where you stopped

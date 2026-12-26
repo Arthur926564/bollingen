@@ -154,7 +154,7 @@ export function RunningSession({
       </div>
 
       <div className="relative flex flex-wrap items-center justify-between gap-6">
-        {ending && misStart && (
+        {ending && misStart && !error && (
           // Out of the flow: the timer must not move when the choices open.
           <p className="text-muted absolute top-full mt-3 text-sm">
             Started by mistake? End it, then delete it on the next page.
@@ -176,7 +176,12 @@ export function RunningSession({
             >
               End and log <kbd>Enter</kbd>
             </button>
-            <button type="button" className="btn" onClick={() => run(controls.end(true))}>
+            <button
+              type="button"
+              className="btn"
+              title="Stopped before it was done: the log asks what got in the way"
+              onClick={() => run(controls.end(true))}
+            >
               End early <kbd>A</kbd>
             </button>
             <button type="button" className="btn" onClick={() => setEnding(false)}>

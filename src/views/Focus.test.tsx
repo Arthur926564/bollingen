@@ -283,11 +283,31 @@ describe("Past sessions", () => {
     expect(first?.getAttribute("aria-current")).toBeNull();
     expect(document.activeElement).toBe(second);
     expect(scrolled.mock.contexts).toEqual([second]);
+    // Read again, also after a failure, it leaves the focus where you are.
+    field("intention").focus();
+    await changed("sessions");
+    refuse("lookBack", "database is locked");
+    await changed("sessions");
+    reply("lookBack", { ...found, count: 2, sessions: [newer, older] });
+    await changed("sessions");
+    expect(document.querySelector("[aria-current=true]")).not.toBeNull();
+    expect(document.activeElement).toBe(field("intention"));
     // Another search asks for no session in particular, and keeps the focus in the field.
     field("findWork").focus();
     type("findWork", "thes");
     await settle();
     expect(document.querySelector("[aria-current=true]")).toBeNull();
+    expect(document.activeElement).toBe(field("findWork"));
+  });
+
+  it("keeps the focus in the search when the session you pressed can't be shown", async () => {
+    reply("recentSessions", [thesis]);
+    refuse("lookBack", "database is locked");
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Thesis: chapter 2" }));
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe("database is locked");
     expect(document.activeElement).toBe(field("findWork"));
   });
 
@@ -635,6 +655,22 @@ describe("Deleting a session", () => {
       await deleteIt({ planBlockKey: "k1" });
       expect(form()).toEqual(["", "", "", "90"]);
       vi.restoreAllMocks();
+    });
+
+    it("but not with one that was logged", async () => {
+      const done = logged("s1", "A mistake");
+      reply("recentSessions", [done]);
+      reply("lookBack", all([done]));
+      render(<Page />);
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+      await settle();
+      fireEvent.click(deleteOf("A mistake"));
+      await settle();
+      cleanup();
+      render(<Page />);
+      await settle();
+      expect(form()).toEqual(["", "", "", "90"]);
     });
 
     it("but not when it is refused", async () => {

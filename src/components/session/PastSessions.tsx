@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Session } from "../../bindings/Session";
 import { api } from "../../lib/api";
@@ -31,6 +31,14 @@ export function PastSessions({
   const [all, setAll] = useState(false);
   // The recent session that was pressed: the list opens at it, however many share its words.
   const [pressed, setPressed] = useState<string>();
+  // Once per press: a list that loads again must not take the focus from what you do meanwhile.
+  const arrived = useRef(false);
+  const arrive = (entry: HTMLElement | null) => {
+    if (!entry || arrived.current) return;
+    arrived.current = true;
+    entry.focus({ preventScroll: true });
+    entry.scrollIntoView({ block: "center" });
+  };
   const field = useRef<HTMLInputElement>(null);
   // With the last session deleted there is nothing to look through, nor a way back from it.
   const looking = recent.length > 0 && (all || words.trim() !== "");
@@ -85,6 +93,7 @@ export function PastSessions({
             <Entries
               sessions={found.sessions}
               pressed={pressed}
+              arrive={arrive}
               onGone={() => field.current?.focus()}
               onDelete={async (session) => {
                 // The last one found: back to the others, not to "Nothing found."
@@ -103,6 +112,9 @@ export function PastSessions({
             // One line, as the field shows it.
             setWords(s.intention.replace(/\s+/g, " "));
             setPressed(s.id);
+            arrived.current = false;
+            // The button goes. The list takes the focus from here, if it loads.
+            field.current?.focus();
           }}
         />
       )}
@@ -113,12 +125,14 @@ export function PastSessions({
 function Entries({
   sessions,
   pressed,
+  arrive,
   onGone,
   onDelete,
 }: {
   sessions: Session[];
   /** The one asked for: in view, with the focus, and marked among others. */
   pressed: string | undefined;
+  arrive: (entry: HTMLElement | null) => void;
   /** A corrected session no longer has the words searched for: it left the list. */
   onGone: () => void;
   onDelete: (session: Session) => Promise<unknown>;
@@ -128,11 +142,6 @@ function Entries({
   const [deleting, setDeleting] = useState<string>();
   const { error, run } = useRun();
   const list = useRef<HTMLUListElement>(null);
-  const asked = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    asked.current?.focus({ preventScroll: true });
-    asked.current?.scrollIntoView({ block: "center" });
-  }, []);
   // Searched away: it must not open again, and take the focus, when the search finds it again.
   if (correcting !== undefined && !sessions.some((s) => s.id === correcting))
     setCorrecting(undefined);
@@ -149,7 +158,7 @@ function Entries({
       {sessions.map((s) => (
         <li
           key={s.id}
-          ref={s.id === pressed ? asked : undefined}
+          ref={s.id === pressed ? arrive : undefined}
           tabIndex={s.id === pressed ? -1 : undefined}
           aria-current={s.id === pressed && sessions.length > 1 ? "true" : undefined}
           className="border-rule aria-[current=true]:bg-wash -mx-3 outline-none border-t px-3 py-3 wrap-anywhere"
