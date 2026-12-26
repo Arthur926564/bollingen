@@ -1,7 +1,7 @@
 import type { OpenSession } from "../bindings/OpenSession";
 import type { LookBack } from "../bindings/LookBack";
 import type { Session } from "../bindings/Session";
-import { shortDateYear } from "./dates";
+import { shortDate, shortDateYear } from "./dates";
 
 /** Focus so far, extrapolated from the backend snapshot without another round trip. */
 export function liveFocusedMs(open: OpenSession, nowMs: number): number {
@@ -63,6 +63,12 @@ export function countedLine(s: Pick<Session, "focusedMs" | "loggedMinutes">): st
   const timer = timerMinutes(s);
   if (timer === null || timer === counted) return formatMinutes(counted);
   return `${formatMinutes(counted)} counted · timer ${timer}`;
+}
+
+/** "Tue 1 Dec, 30 min": which of the sessions with the same words it is. */
+export function dayAndMinutes(s: Pick<Session, "localDate" | "loggedMinutes">): string {
+  const day = shortDate(s.localDate);
+  return s.loggedMinutes === null ? day : `${day}, ${formatMinutes(s.loggedMinutes)}`;
 }
 
 /** "3 sessions · 4 h 20 min counted · since Tue 3 Nov 2026", and how many of them are listed. */

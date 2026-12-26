@@ -1,13 +1,38 @@
 import { useRef } from "react";
+import type { NewSession } from "../../bindings/NewSession";
 import type { Session } from "../../bindings/Session";
 import { api } from "../../lib/api";
+import { dropDraft, keepDraft, keptDraft } from "../../lib/drafts";
 import { focusHeading } from "../../lib/nav";
 import { useRun } from "../../lib/useRun";
 import { SESSION_UNDO_MS, useUndo } from "../UndoNote";
+import { START_DRAFT } from "./StartForm";
 
 /** After a delete, the next session's Delete may be under the pointer: a double click's second
  * press must not take that one too, whose undo would replace the first's. */
 const SECOND_PRESS_MS = 500;
+
+interface Offer {
+  session: Session;
+  heading: string;
+  /** What the start form was filled in with. */
+  filled: Partial<NewSession> | undefined;
+}
+
+/**
+ * A session deleted before it was logged was often right but for its length or a word: back into
+ * the start form with it, if nothing is typed there. One started from a block starts there again.
+ */
+function refill(s: Session): Partial<NewSession> | undefined {
+  if (s.loggedAt !== null || s.planBlockKey !== null) return undefined;
+  const typed = keptDraft<Partial<NewSession>>(START_DRAFT);
+  if (typed && [typed.intention, typed.location, typed.rules].some((t) => t?.trim()))
+    return undefined;
+  const { intention, location, rules, plannedMinutes } = s;
+  const filled = { intention, location, rules, plannedMinutes };
+  keepDraft(START_DRAFT, filled);
+  return filled;
+}
 
 /**
  * Deleting a session, and taking that back (D60). Held by `App`: a look at another page must not
@@ -16,9 +41,7 @@ const SECOND_PRESS_MS = 500;
 export function useDeleteSession(sessionOpen: boolean) {
   // Offered at the press, not at the answer: the pages hear of the delete before it, and the start
   // form that then appears must already know.
-  const { deleted, offer, forget } = useUndo<{ session: Session; heading: string }>(
-    SESSION_UNDO_MS,
-  );
+  const { deleted, offer, forget } = useUndo<Offer>(SESSION_UNDO_MS);
   const { error, setError, run } = useRun();
   // The latest delete, and when it was done: until then, no other. Not by the clock on the wall,
   // which can be set back.
@@ -32,13 +55,14 @@ export function useDeleteSession(sessionOpen: boolean) {
     if (last.current && performance.now() - last.current.doneAt < SECOND_PRESS_MS) return false;
     const mine = { call: api.deleteSession(session.id), doneAt: Infinity };
     last.current = mine;
-    const offered = { session, heading };
+    const offered = { session, heading, filled: refill(session) };
     offer(offered);
     setError(undefined);
     try {
       await mine.call;
     } catch (e) {
       last.current = undefined;
+      dropDraft(START_DRAFT, offered.filled);
       forget(offered);
       throw e;
     }
@@ -53,6 +77,7 @@ export function useDeleteSession(sessionOpen: boolean) {
     const restored = Promise.resolve(last.current?.call)
       .then(() => api.restoreSession(deleted.session.id))
       .then(() => {
+        dropDraft(START_DRAFT, deleted.filled);
         forget(deleted);
         focusHeading(deleted.heading);
       });

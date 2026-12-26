@@ -22,7 +22,11 @@ const field = (name: string) =>
 const type = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
 const press = (key: string) => fireEvent.keyDown(document.body, { key });
 
+const scrolled = vi.fn();
 beforeEach(() => {
+  // jsdom has no layout, so no scrolling either.
+  Element.prototype.scrollIntoView = scrolled;
+  scrolled.mockClear();
   reply("getSettings", settings());
   reply("recentSessions", []);
   reply("currentSession", null);
@@ -250,7 +254,7 @@ describe("Past sessions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thesis: chapter 2" }));
     await settle();
     expect(field("findWork").value).toBe("Thesis: chapter 2");
-    expect(document.activeElement).toBe(field("findWork"));
+    expect(document.activeElement).toBe(screen.getAllByRole("listitem")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
     await settle();
@@ -263,6 +267,28 @@ describe("Past sessions", () => {
     // A session logged elsewhere, such as from the tray, joins the list.
     await changed("sessions");
     expect(callsTo("lookBack")).toHaveLength(3);
+  });
+
+  it("opens the list at the session you pressed, among others with the same words", async () => {
+    const [newer, older] = [session({ id: "s2", intention: "Thesis" }), { ...thesis }];
+    older.intention = "Thesis";
+    reply("recentSessions", [newer, older]);
+    reply("lookBack", { ...found, count: 2, sessions: [newer, older] });
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getAllByRole("button", { name: "Thesis" })[1] as HTMLElement);
+    await settle();
+    const [first, second] = screen.getAllByRole("listitem");
+    expect(second?.getAttribute("aria-current")).toBe("true");
+    expect(first?.getAttribute("aria-current")).toBeNull();
+    expect(document.activeElement).toBe(second);
+    expect(scrolled.mock.contexts).toEqual([second]);
+    // Another search asks for no session in particular, and keeps the focus in the field.
+    field("findWork").focus();
+    type("findWork", "thes");
+    await settle();
+    expect(document.querySelector("[aria-current=true]")).toBeNull();
+    expect(document.activeElement).toBe(field("findWork"));
   });
 
   it("corrects a log where it stands, and Ctrl Enter means that form", async () => {
@@ -438,7 +464,7 @@ describe("Deleting a session", () => {
     await settle();
     expect(callsTo("deleteSession")).toEqual([["s1"]]);
     expect(callsTo("logSession")).toEqual([]);
-    expect(note()?.textContent).toContain("Deleted “Write the chapter”.");
+    expect(note()?.textContent).toContain("Deleted “Write the chapter” (Tue 8 Dec)");
     // Not in the form's field, where Ctrl Z would be the field's own.
     expect(document.activeElement).toBe(
       screen.getByRole("heading", { name: "Start a deep session" }),
@@ -508,7 +534,7 @@ describe("Deleting a session", () => {
     fireEvent.click(deleteOf("Real work"));
     await settle();
     expect(callsTo("deleteSession")).toEqual([["s1"]]);
-    expect(note()?.textContent).toContain("A mistake");
+    expect(note()?.textContent).toContain("Deleted “A mistake” (Tue 8 Dec, 2 min)");
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Past sessions" }));
   });
 
@@ -569,6 +595,53 @@ describe("Deleting a session", () => {
     await settle();
     expect(callsTo("restoreSession")).toEqual([["s1"]]);
     expect(note()).toBeNull();
+  });
+
+  describe("fills the start form in again", () => {
+    const mis = { location: "Library", rules: "No phone", plannedMinutes: 120 };
+    const deleteIt = async (over: Partial<ReturnType<typeof session>> = {}) => {
+      reply("awaitingLog", [endedSession({ session: session({ ...mis, ...over }) })]);
+      render(<Page />);
+      await settle();
+      reply("awaitingLog", []);
+      fireEvent.click(deleteThis());
+      await settle();
+      await changed("sessions");
+    };
+    const form = () =>
+      ["intention", "location", "rules", "plannedMinutes"].map((name) => field(name).value);
+
+    it("with what was never logged, until that is undone", async () => {
+      await deleteIt();
+      expect(form()).toEqual(["Write the chapter", "Library", "No phone", "120"]);
+      undoKey();
+      await settle();
+      cleanup();
+      render(<Page />);
+      await settle();
+      expect(form()).toEqual(["", "", "", "90"]);
+    });
+
+    it("but not over what you typed, nor from a planned block", async () => {
+      render(<Page />);
+      await settle();
+      type("intention", "For later");
+      cleanup();
+      await deleteIt();
+      expect(form()).toEqual(["For later", "", "", "90"]);
+      cleanup();
+      clearDrafts();
+      vi.spyOn(performance, "now").mockReturnValue(1e9);
+      await deleteIt({ planBlockKey: "k1" });
+      expect(form()).toEqual(["", "", "", "90"]);
+      vi.restoreAllMocks();
+    });
+
+    it("but not when it is refused", async () => {
+      refuse("deleteSession", "database is locked");
+      await deleteIt();
+      expect(form()).toEqual(["", "", "", "90"]);
+    });
   });
 
   it("offers it for a session that isn't logged, but not beside an open correction", async () => {

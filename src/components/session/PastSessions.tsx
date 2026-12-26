@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Session } from "../../bindings/Session";
 import { api } from "../../lib/api";
@@ -29,6 +29,8 @@ export function PastSessions({
 }) {
   const [words, setWords] = useState("");
   const [all, setAll] = useState(false);
+  // The recent session that was pressed: the list opens at it, however many share its words.
+  const [pressed, setPressed] = useState<string>();
   const field = useRef<HTMLInputElement>(null);
   // With the last session deleted there is nothing to look through, nor a way back from it.
   const looking = recent.length > 0 && (all || words.trim() !== "");
@@ -51,6 +53,7 @@ export function PastSessions({
               onClick={() => {
                 setWords("");
                 setAll(!looking);
+                setPressed(undefined);
               }}
             >
               {looking ? "Back to recent" : "Show all"}
@@ -63,7 +66,10 @@ export function PastSessions({
               placeholder="Find past work"
               autoComplete="off"
               value={words}
-              onChange={(e) => setWords(e.target.value)}
+              onChange={(e) => {
+                setWords(e.target.value);
+                setPressed(undefined);
+              }}
             />
           </form>
         )}
@@ -78,6 +84,7 @@ export function PastSessions({
           {found && (
             <Entries
               sessions={found.sessions}
+              pressed={pressed}
               onGone={() => field.current?.focus()}
               onDelete={async (session) => {
                 // The last one found: back to the others, not to "Nothing found."
@@ -95,7 +102,7 @@ export function PastSessions({
           onOpen={(s) => {
             // One line, as the field shows it.
             setWords(s.intention.replace(/\s+/g, " "));
-            field.current?.focus();
+            setPressed(s.id);
           }}
         />
       )}
@@ -105,10 +112,13 @@ export function PastSessions({
 
 function Entries({
   sessions,
+  pressed,
   onGone,
   onDelete,
 }: {
   sessions: Session[];
+  /** The one asked for: in view, with the focus, and marked among others. */
+  pressed: string | undefined;
   /** A corrected session no longer has the words searched for: it left the list. */
   onGone: () => void;
   onDelete: (session: Session) => Promise<unknown>;
@@ -118,6 +128,11 @@ function Entries({
   const [deleting, setDeleting] = useState<string>();
   const { error, run } = useRun();
   const list = useRef<HTMLUListElement>(null);
+  const asked = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    asked.current?.focus({ preventScroll: true });
+    asked.current?.scrollIntoView({ block: "center" });
+  }, []);
   // Searched away: it must not open again, and take the focus, when the search finds it again.
   if (correcting !== undefined && !sessions.some((s) => s.id === correcting))
     setCorrecting(undefined);
@@ -132,7 +147,13 @@ function Entries({
     // Yours to copy, into a report or a message.
     <ul ref={list} className="mt-2 select-text" aria-label="Sessions found">
       {sessions.map((s) => (
-        <li key={s.id} className="border-rule border-t py-3 wrap-anywhere">
+        <li
+          key={s.id}
+          ref={s.id === pressed ? asked : undefined}
+          tabIndex={s.id === pressed ? -1 : undefined}
+          aria-current={s.id === pressed && sessions.length > 1 ? "true" : undefined}
+          className="border-rule aria-[current=true]:bg-wash -mx-3 border-t px-3 py-3 wrap-anywhere"
+        >
           <div className="text-muted flex items-baseline justify-between gap-4 text-sm">
             <p>
               {shortDateYear(s.localDate)} · {countedLine(s)}

@@ -9,6 +9,7 @@ import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { contextLines } from "../lib/focus";
 import { planSentence } from "../lib/review";
+import { dayAndMinutes } from "../lib/session";
 import { useChanged } from "../lib/useChanged";
 import { useEveryMinute } from "../lib/useEveryMinute";
 import { useQuery } from "../lib/useQuery";
@@ -106,6 +107,7 @@ export function Focus({
       />
       <UndoNote
         title={deletion.deleted?.intention}
+        detail={deletion.deleted && dayAndMinutes(deletion.deleted)}
         untitled="the session"
         onUndo={deletion.putBack}
       />

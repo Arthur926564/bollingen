@@ -10,6 +10,9 @@ import { ErrorNote } from "../Page";
 import { keyLabel } from "../../lib/platform";
 import { NumberField } from "../NumberField";
 
+/** The draft this form keeps: what you changed in it. */
+export const START_DRAFT = "start";
+
 export function StartForm({
   defaultMinutes,
   focusSignal,
@@ -27,7 +30,7 @@ export function StartForm({
   onStart: (session: NewSession) => Promise<unknown>;
 }) {
   // Only what you changed is kept, so a new default length still reaches a kept draft.
-  const typed = useDraft<Partial<NewSession>>("start", {});
+  const typed = useDraft<Partial<NewSession>>(START_DRAFT, {});
   const draft: NewSession = {
     intention: "",
     location: "",

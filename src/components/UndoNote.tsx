@@ -28,12 +28,15 @@ export function UndoNote({
   title,
   did = "Deleted",
   untitled = "the block",
+  detail,
   onUndo,
 }: {
   title: string | undefined;
   did?: "Deleted" | "Moved";
   /** What to call one without a title. */
   untitled?: string;
+  /** What tells it from others with the same title: never cut off. */
+  detail?: string;
   onUndo: () => void;
 }) {
   const shown = title !== undefined;
@@ -46,12 +49,16 @@ export function UndoNote({
     >
       {shown && (
         <p
-          className="bg-sheet border-rule view-in pointer-events-auto flex max-w-md items-center gap-3 rounded-md border py-2 pr-2 pl-4 shadow-lg"
+          className="bg-sheet border-rule view-in pointer-events-auto flex max-w-xl items-center gap-3 rounded-md border py-2 pr-2 pl-4 shadow-lg"
           data-testid="undo"
         >
           <span className="truncate">
-            {did} {title ? `“${title}”` : untitled}.
+            {did} {title ? `“${title}”` : untitled}
+            {!detail && "."}
           </span>
+          {/* The space is for a screen reader: here it takes no room. */}
+          {detail && " "}
+          {detail && <span className="text-muted -ml-1.5 shrink-0">({detail})</span>}
           <button type="button" className="btn shrink-0 px-2.5 py-1" onClick={onUndo}>
             Undo <kbd>{keyLabel("Ctrl Z")}</kbd>
           </button>
