@@ -4,11 +4,14 @@ import { Why } from "./Why";
 
 export function Page({
   title,
+  titleId,
   actions,
   why,
   children,
 }: {
   title: string;
+  /** For `focusHeading`. */
+  titleId?: string;
   actions?: ReactNode;
   /** The research behind the page, for its "Why?". */
   why?: Evidence;
@@ -17,7 +20,7 @@ export function Page({
   return (
     <section className="max-w-3xl px-10 py-9">
       <header className="mb-7 flex items-baseline justify-between gap-4">
-        <h1>{title}</h1>
+        <h1 id={titleId}>{title}</h1>
         <div className="flex gap-4">
           {actions}
           {why && <Why evidence={why} />}

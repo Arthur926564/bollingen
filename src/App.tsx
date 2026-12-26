@@ -11,6 +11,7 @@ import { LinkButton } from "./components/LinkButton";
 import { ErrorNote } from "./components/Page";
 import { Mark } from "./components/Mark";
 import { SessionChip } from "./components/session/SessionChip";
+import { useDeleteSession } from "./components/session/useDeleteSession";
 import { KeyboardHelp } from "./components/KeyboardHelp";
 import { useShutdown } from "./lib/useShutdown";
 import { useTheme } from "./lib/theme";
@@ -30,6 +31,7 @@ export function App() {
   const [lost, setLost] = useState<string>();
   const [recoverySeen, setRecoverySeen] = useState(false);
   const sessions = useSessionState();
+  const deletion = useDeleteSession(sessions.open !== null);
   const shutdown = useShutdown();
   // Labels a dev build and tells of a damaged database: if it fails, Settings says so.
   const info = useQuery(api.appInfo);
@@ -129,6 +131,7 @@ export function App() {
             {view === "focus" && (
               <Focus
                 sessions={sessions}
+                deletion={deletion}
                 requests={{
                   startSignal,
                   endRequested: endRequested && deep,

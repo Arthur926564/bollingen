@@ -32,6 +32,15 @@ export function leaveField() {
   if (isTyping(document.activeElement)) (document.activeElement as HTMLElement).blur();
 }
 
+/** Put the focus on a heading, when the button that had it is gone. Not on a field: the page's
+ * shortcuts, such as undo, work from here. */
+export function focusHeading(id: string) {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
 /** Digits switch views when not typing; Alt+digit switches from anywhere. */
 export function viewForKey(event: KeyLike): ViewId | undefined {
   if (event.ctrlKey || event.metaKey) return undefined;

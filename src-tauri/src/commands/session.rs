@@ -91,6 +91,19 @@ pub fn session_delete(app: AppHandle, state: State<'_, AppState>, id: String) ->
     Ok(())
 }
 
+/// Undo `session_delete`.
+#[tauri::command]
+pub fn session_restore(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    state.write(&app, &[Topic::Sessions], |db| {
+        sessions::restore(db, &id, now_ms())
+    })?;
+    Ok(())
+}
+
 #[tauri::command]
 pub fn distraction_record(
     app: AppHandle,

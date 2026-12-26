@@ -36,7 +36,10 @@ export const api = {
   recentSessions: (limit: number) => call("session_recent", { limit }),
   /** Past sessions that mention every one of these words; without any, all of them. */
   lookBack: (words: string) => call("session_look_back", { words }),
+  /** Take back an ended session, logged or not. */
   deleteSession: (id: string) => call("session_delete", { id }),
+  /** Undo that: the same session, with its log and its urges. */
+  restoreSession: (id: string) => call("session_restore", { id }),
   recordDistraction: (note = "") => call("distraction_record", { note }),
 
   focusContext: () => call("focus_context"),

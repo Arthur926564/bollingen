@@ -241,6 +241,25 @@ pub fn find<E: Entity>(
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// Deleted rows matching `filter` (see [`find`]), to bring them back with [`restore`].
+///
+/// # Errors
+///
+/// `Storage` if the database can't be read.
+pub fn find_deleted<E: Entity>(
+    conn: &Connection,
+    filter: &'static str,
+    params: &[&dyn ToSql],
+) -> Result<Vec<E>> {
+    let sql = format!(
+        "SELECT * FROM {} WHERE deleted_at IS NOT NULL AND {filter}",
+        E::TABLE
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map(params, E::from_row)?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// # Errors
 ///
 /// `Storage` if the database can't be read.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OpenSession } from "../bindings/OpenSession";
 import {
   countedLine,
+  dayAndMinutes,
   feltLabel,
   formatClock,
   formatMinutes,
@@ -102,4 +103,11 @@ describe("same work", () => {
     expect(sameWork(" Thesis: Chapter 3 ", "thesis: chapter 3")).toBe(true);
     expect(sameWork("Thesis", "Thesis notes")).toBe(false);
   });
+});
+
+it("tells sessions with the same words apart by day and counted minutes", () => {
+  expect(dayAndMinutes({ localDate: "2026-12-01", loggedMinutes: 90 })).toBe(
+    "Tue 1 Dec, 1 h 30 min",
+  );
+  expect(dayAndMinutes({ localDate: "2026-12-01", loggedMinutes: null })).toBe("Tue 1 Dec");
 });

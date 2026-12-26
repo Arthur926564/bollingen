@@ -3,6 +3,15 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
+## Unreleased
+
+- **Take back a session.** Started or logged one by mistake? Press **Delete this session** on the log form, or press the session in
+  your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session. A session you
+  hadn't logged yet fills the start form in again, so a wrong length costs no retyping.
+- **Press a recent session and you see that one,** marked, also among many with the same words.
+- **"Abandon" is now "End early"**, which is what it does: the session is kept.
+- **After several sessions without a log,** Bollingen asks first about the one you just ended.
+
 ## 0.3.0
 
 Your notebook gives back what you put in it, and looks after it.

@@ -8,6 +8,21 @@ export function clearDrafts() {
   kept.clear();
 }
 
+/** What is kept for the form `key`, if anything. */
+export function keptDraft<T>(key: string): T | undefined {
+  return kept.get(key) as T | undefined;
+}
+
+/** Fill the form `key` in for the next time it opens. */
+export function keepDraft(key: string, value: unknown) {
+  kept.set(key, value);
+}
+
+/** Forget it again, unless something was typed since. */
+export function dropDraft(key: string, value: unknown) {
+  if (kept.get(key) === value) kept.delete(key);
+}
+
 /**
  * A `useState` for a form, whose value outlives the component: leave the page with something
  * typed, come back, and it is still there (the owner's Q7). `key` names the form and what it is
@@ -31,12 +46,7 @@ export function useDraft<T>(key: string, initial: T | (() => T)) {
     },
     [key],
   );
-  const saved = useCallback(
-    (what: T) => {
-      if (kept.get(key) === what) kept.delete(key);
-    },
-    [key],
-  );
+  const saved = useCallback((what: T) => dropDraft(key, what), [key]);
   const unsaved = useCallback(() => kept.has(key), [key]);
   return { value, set, saved, unsaved };
 }

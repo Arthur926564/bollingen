@@ -101,5 +101,10 @@ session that mentions it, what got done, where you stopped and the hours counted
 supervisor, write a report, or come back to something after a month. A word's beginning is enough ("poly" finds "polymorphism"). Press a recent session to see the others with the
 same words, and take some out to see more; **Show all** lists your latest 200 sessions, and adds up all of them. **Correct**, beside a session, reopens its log.
 
+Started a session by mistake? End it, then press **Delete this session** instead of writing a log. What you set out to do is back in the start form,
+with its place, rules and length, to correct and start again. A planned block starts again from Plan. One you logged already has **Delete** beside
+**Correct**: press it in your recent sessions first. **Undo**, or `Ctrl+Z`, brings it back for 30 seconds, unless you start another session. Its minutes and urges stop counting, except in
+a weekly review you already completed. For work that went badly, keep the session: that is part of the record.
+
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.

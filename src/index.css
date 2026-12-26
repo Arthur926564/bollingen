@@ -149,6 +149,10 @@
     outline: 2px solid var(--deep);
     outline-offset: 2px;
   }
+  /* Given the focus when the button that had it goes (`focusHeading`): nothing to press here. */
+  :is(h1, h2):focus-visible {
+    outline: none;
+  }
   h1 {
     @apply text-2xl font-light tracking-tight;
   }

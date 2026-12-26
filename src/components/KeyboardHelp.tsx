@@ -3,10 +3,10 @@ import { shortcutRows, useHelpShortcuts, type Scope } from "../lib/shortcuts";
 import { Dialog } from "./Dialog";
 
 const GROUPS: [string, Scope[]][] = [
-  ["Everywhere", ["everywhere", "form"]],
+  ["Everywhere", ["everywhere", "form", "undo"]],
   ["During a session", ["session"]],
   ["Ending a session (after E)", ["ending"]],
-  ["Plan", ["plan", "undo"]],
+  ["Plan", ["plan"]],
 ];
 
 /** Every shortcut. */

@@ -203,7 +203,7 @@ typing) switch screens. `Ctrl+Enter` starts a session. During a session, `Space`
 (then `N` notes where you stopped), `D` counts an urge, `M` shows the mini window and `E`
 ends it. In the planner, `N` adds a block, `J`/`K` move between blocks, `Shift+↑↓` moves one,
 `T` changes its kind, `Del` deletes it (`Ctrl+Z` within 8 seconds brings it back), `S` starts
-it and `R` re-plans from now.
+it and `R` re-plans from now. On Focus, `Ctrl+Z` brings back a session you just deleted.
 
 ## Your data
 

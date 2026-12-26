@@ -6,6 +6,7 @@ import { shortDateYear } from "../../lib/dates";
 import { countedLine, feltLabel, foundLine } from "../../lib/session";
 import { useChanged } from "../../lib/useChanged";
 import { useQuery } from "../../lib/useQuery";
+import { useRun } from "../../lib/useRun";
 import { LinkButton } from "../LinkButton";
 import { ErrorNote } from "../Page";
 import { LogForm } from "./LogForm";
@@ -14,20 +15,43 @@ import { RecentSessions } from "./RecentSessions";
 const look = (looking: boolean, words: string) =>
   looking ? api.lookBack(words) : Promise.resolve(null);
 
+/** The id of this part's title. */
+export const PAST_TITLE = "past-heading";
+
 /** The latest sessions, and the way back to all the others: your own words find them. */
-export function PastSessions({ recent }: { recent: Session[] }) {
+export function PastSessions({
+  recent,
+  onDelete,
+}: {
+  recent: Session[];
+  /** Whether it was deleted. */
+  onDelete: (session: Session) => Promise<boolean>;
+}) {
   const [words, setWords] = useState("");
   const [all, setAll] = useState(false);
+  // The recent session that was pressed: the list opens at it, however many share its words.
+  const [pressed, setPressed] = useState<string>();
+  // Once per press: a list that loads again must not take the focus from what you do meanwhile.
+  const arrived = useRef(false);
+  const arrive = (entry: HTMLElement | null) => {
+    if (!entry || arrived.current) return;
+    arrived.current = true;
+    // Loaded only on a second try, after you went elsewhere: stay there.
+    if (document.activeElement !== field.current) return;
+    entry.focus({ preventScroll: true });
+    entry.scrollIntoView({ block: "center" });
+  };
   const field = useRef<HTMLInputElement>(null);
-  const looking = all || words.trim() !== "";
+  // With the last session deleted there is nothing to look through, nor a way back from it.
+  const looking = recent.length > 0 && (all || words.trim() !== "");
   const result = useQuery(look, looking, words.trim());
   useChanged(["sessions"], result.reload);
   const found = looking && !result.error ? result.data : null;
 
   return (
-    <section aria-labelledby="past-heading" className="mt-12">
+    <section aria-labelledby={PAST_TITLE} className="mt-12">
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id="past-heading">{looking ? "Past sessions" : "Recent sessions"}</h2>
+        <h2 id={PAST_TITLE}>{looking ? "Past sessions" : "Recent sessions"}</h2>
         {recent.length > 0 && (
           // A form of its own: Ctrl Enter in here must not start or log a session.
           <form
@@ -39,6 +63,7 @@ export function PastSessions({ recent }: { recent: Session[] }) {
               onClick={() => {
                 setWords("");
                 setAll(!looking);
+                setPressed(undefined);
               }}
             >
               {looking ? "Back to recent" : "Show all"}
@@ -51,7 +76,10 @@ export function PastSessions({ recent }: { recent: Session[] }) {
               placeholder="Find past work"
               autoComplete="off"
               value={words}
-              onChange={(e) => setWords(e.target.value)}
+              onChange={(e) => {
+                setWords(e.target.value);
+                setPressed(undefined);
+              }}
             />
           </form>
         )}
@@ -63,7 +91,21 @@ export function PastSessions({ recent }: { recent: Session[] }) {
       {looking ? (
         <>
           <ErrorNote message={result.error} />
-          {found && <Entries sessions={found.sessions} onGone={() => field.current?.focus()} />}
+          {found && (
+            <Entries
+              sessions={found.sessions}
+              pressed={pressed}
+              arrive={arrive}
+              onGone={() => field.current?.focus()}
+              onDelete={async (session) => {
+                // The last one found: back to the others, not to "Nothing found."
+                if ((await onDelete(session)) && found.count === 1) {
+                  setWords("");
+                  setAll(false);
+                }
+              }}
+            />
+          )}
         </>
       ) : (
         <RecentSessions
@@ -71,6 +113,9 @@ export function PastSessions({ recent }: { recent: Session[] }) {
           onOpen={(s) => {
             // One line, as the field shows it.
             setWords(s.intention.replace(/\s+/g, " "));
+            setPressed(s.id);
+            arrived.current = false;
+            // The button goes. The list takes the focus from here, if it loads.
             field.current?.focus();
           }}
         />
@@ -81,14 +126,23 @@ export function PastSessions({ recent }: { recent: Session[] }) {
 
 function Entries({
   sessions,
+  pressed,
+  arrive,
   onGone,
+  onDelete,
 }: {
   sessions: Session[];
+  /** The one asked for: in view, with the focus, and marked among others. */
+  pressed: string | undefined;
+  arrive: (entry: HTMLElement | null) => void;
   /** A corrected session no longer has the words searched for: it left the list. */
   onGone: () => void;
+  onDelete: (session: Session) => Promise<unknown>;
 }) {
   // One at a time. What you typed in it is kept if you leave the page.
   const [correcting, setCorrecting] = useState<string>();
+  const [deleting, setDeleting] = useState<string>();
+  const { error, run } = useRun();
   const list = useRef<HTMLUListElement>(null);
   // Searched away: it must not open again, and take the focus, when the search finds it again.
   if (correcting !== undefined && !sessions.some((s) => s.id === correcting))
@@ -104,23 +158,43 @@ function Entries({
     // Yours to copy, into a report or a message.
     <ul ref={list} className="mt-2 select-text" aria-label="Sessions found">
       {sessions.map((s) => (
-        <li key={s.id} className="border-rule border-t py-3 wrap-anywhere">
+        <li
+          key={s.id}
+          ref={s.id === pressed ? arrive : undefined}
+          tabIndex={s.id === pressed ? -1 : undefined}
+          aria-current={s.id === pressed && sessions.length > 1 ? "true" : undefined}
+          className="border-rule aria-[current=true]:bg-wash -mx-3 outline-none border-t px-3 py-3 wrap-anywhere"
+        >
           <div className="text-muted flex items-baseline justify-between gap-4 text-sm">
             <p>
               {shortDateYear(s.localDate)} · {countedLine(s)}
               {s.quality !== null && ` · ${feltLabel(s.quality)}`}
               {s.status === "abandoned" && " · ended early"}
             </p>
-            {s.loggedAt !== null && correcting !== s.id && (
-              <LinkButton
-                data-correct={s.id}
-                aria-label={`Correct the log of ${shortDateYear(s.localDate)}: ${s.intention}`}
-                onClick={() => setCorrecting(s.id)}
-              >
-                Correct
-              </LinkButton>
+            {correcting !== s.id && (
+              <span className="flex shrink-0 gap-4">
+                {s.loggedAt !== null && (
+                  <LinkButton
+                    data-correct={s.id}
+                    aria-label={`Correct the log of ${shortDateYear(s.localDate)}: ${s.intention}`}
+                    onClick={() => setCorrecting(s.id)}
+                  >
+                    Correct
+                  </LinkButton>
+                )}
+                <LinkButton
+                  aria-label={`Delete the session of ${shortDateYear(s.localDate)}: ${s.intention}`}
+                  onClick={() => {
+                    setDeleting(s.id);
+                    void run(onDelete(s));
+                  }}
+                >
+                  Delete
+                </LinkButton>
+              </span>
             )}
           </div>
+          {deleting === s.id && <ErrorNote message={error} />}
           <p className="words text-lg">{s.intention}</p>
           {correcting === s.id ? (
             <Correction id={s.id} onClose={() => close(s.id)} />

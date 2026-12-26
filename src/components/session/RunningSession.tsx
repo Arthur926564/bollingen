@@ -8,6 +8,9 @@ import { useNow } from "../../lib/useNow";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 
+/** For this long, the end choices say what to do about a session started by mistake. */
+const MIS_START_MS = 5 * 60_000;
+
 export interface SessionControls {
   toggle: () => Promise<unknown>;
   end: (abandoned: boolean) => Promise<unknown>;
@@ -66,6 +69,7 @@ export function RunningSession({
     mini: working(() => run(controls.mini())),
   });
 
+  const misStart = liveFocusedMs(open, now) < MIS_START_MS;
   const focusedMin = Math.floor(liveFocusedMs(open, now) / 60_000);
 
   return (
@@ -149,7 +153,15 @@ export function RunningSession({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-6">
+      {/* One line or two by the window's width alone, with room for the widest choices: wrapping
+          by itself would move the timer when they open. */}
+      <div className="relative flex flex-col items-start justify-between gap-6 min-[1080px]:flex-row min-[1080px]:items-center">
+        {ending && misStart && !error && (
+          // Out of the flow: the timer must not move when the choices open.
+          <p className="text-muted absolute top-full mt-3 text-sm">
+            Started by mistake? End it, then delete it on the next page.
+          </p>
+        )}
         {ending ? (
           // Distinct keys: the rows never share button elements, so keyboard focus on
           // Keep going never carries over to another button.
@@ -166,8 +178,13 @@ export function RunningSession({
             >
               End and log <kbd>Enter</kbd>
             </button>
-            <button type="button" className="btn" onClick={() => run(controls.end(true))}>
-              Abandon <kbd>A</kbd>
+            <button
+              type="button"
+              className="btn"
+              title="Stopped before it was done: the log asks what got in the way"
+              onClick={() => run(controls.end(true))}
+            >
+              End early <kbd>A</kbd>
             </button>
             <button type="button" className="btn" onClick={() => setEnding(false)}>
               Keep going <kbd>Esc</kbd>

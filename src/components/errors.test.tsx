@@ -5,6 +5,7 @@ vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi 
 
 import { Mini } from "../Mini";
 import { BlockingView } from "../views/BlockingView";
+import { useDeleteSession } from "./session/useDeleteSession";
 import { Focus } from "../views/Focus";
 import { ShutdownView } from "../views/ShutdownView";
 import { refuse, reply, resetApi, settle } from "../test/api";
@@ -57,7 +58,10 @@ describe("a failed read is shown, never a blank screen", () => {
     refuse("getSettings", "database is locked");
     const sessions = { loaded: true, open: null, awaitingLog: [] };
     const requests = { startSignal: 0, endRequested: false, clearEndRequest: () => {} };
-    render(<Focus sessions={sessions} requests={requests} />);
+    const Page = () => (
+      <Focus sessions={sessions} requests={requests} deletion={useDeleteSession(false)} />
+    );
+    render(<Page />);
     await settle();
     expect(screen.getByRole("alert").textContent).toBe("database is locked");
   });
