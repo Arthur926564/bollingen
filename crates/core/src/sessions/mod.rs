@@ -492,7 +492,8 @@ pub fn ended(db: &Db, id: &str) -> Result<EndedSession> {
     ended_view(db.conn(), session)
 }
 
-/// Ended sessions still waiting for their log, oldest first.
+/// Ended sessions still waiting for their log, the one that just ended first: it is the one you
+/// expect to log, or to delete.
 ///
 /// # Errors
 ///
@@ -500,7 +501,7 @@ pub fn ended(db: &Db, id: &str) -> Result<EndedSession> {
 pub fn awaiting_log(db: &Db) -> Result<Vec<EndedSession>> {
     repo::find::<Session>(
         db.conn(),
-        "ended_at IS NOT NULL AND logged_at IS NULL ORDER BY started_at",
+        "ended_at IS NOT NULL AND logged_at IS NULL ORDER BY started_at DESC",
         &[],
     )?
     .into_iter()

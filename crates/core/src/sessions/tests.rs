@@ -284,7 +284,7 @@ fn the_log_offers_only_the_note_of_the_pause_open_at_the_end() {
     assert_eq!(ended.pause_note.as_deref(), Some("next: the base case"));
     let awaiting = awaiting_log(&db).unwrap();
     assert_eq!(
-        awaiting[1].pause_note.as_deref(),
+        awaiting[0].pause_note.as_deref(),
         Some("next: the base case")
     );
 }
@@ -471,6 +471,19 @@ fn a_deleted_session_takes_its_urges_and_comes_back_with_them() {
         restore(&mut db, "nothing", T0),
         Err(Error::NotFound(_))
     ));
+}
+
+#[test]
+fn the_session_that_just_ended_is_the_first_to_log() {
+    let mut db = db();
+    let older = ended_with_an_urge(&mut db, T0);
+    let just_ended = ended_with_an_urge(&mut db, T0 + 20 * MIN);
+    let waiting: Vec<String> = awaiting_log(&db)
+        .unwrap()
+        .into_iter()
+        .map(|e| e.session.meta.id)
+        .collect();
+    assert_eq!(waiting, vec![just_ended, older]);
 }
 
 #[test]
