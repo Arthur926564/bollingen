@@ -9,6 +9,8 @@ before 1.0, a minor version may change things in ways you notice.
   your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session. A session you
   hadn't logged yet fills the start form in again, so a wrong length costs no retyping.
 - **Press a recent session and you see that one,** marked, also among many with the same words.
+- **A shutdown is final.** After _Shutdown complete_, Bollingen stays closed until the next day; you can no longer reopen the workday in the
+  evening. Pressed by mistake? **Undo** is there for 30 seconds.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
 

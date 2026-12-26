@@ -56,6 +56,13 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
     await app.waitForText("Tomorrow starts with “Thesis: results section” at 09:00");
     await app.screenshot("m5-calm");
+
+    // Pressed by mistake: undone at once, the ticks still there.
+    await app.waitForText("Pressed by mistake?");
+    await app.clickButton("Undo");
+    await app.waitForText("4 steps unticked");
+    await app.press("Control", "Enter");
+    await app.waitForText("Your workday is over.", "[data-testid=calm]");
   } finally {
     await app.quit();
   }
@@ -69,10 +76,12 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
     await sleep(1500);
     assert.equal(shutdownReminders(), before, "no reminder after shutdown");
-    // The explicit way out.
-    await app.clickButton("Reopen the workday");
-    await app.clickButton("Reopen workday");
-    await app.waitForText("Start a deep session", "h1");
+    // Closed: nothing to press, and no key leads out of it.
+    assert.equal(await app.execute("return document.querySelectorAll('button').length"), 0);
+    await app.press("1");
+    await sleep(300);
+    await app.waitForText("Your workday is over.", "[data-testid=calm]");
+    await app.screenshot("m5-closed");
   } finally {
     await app.quit();
   }
