@@ -35,8 +35,28 @@ entity! {
         /// JSON array of ticked item ids.
         pub checked: String,
         pub completed_at: Option<i64>,
+        /// Written by versions up to 0.3.0, where the day could be reopened at any time.
         pub reopened_at: Option<i64>,
     }
+}
+
+fn is_done(row: &Shutdown) -> bool {
+    row.completed_at.is_some() && row.reopened_at.is_none()
+}
+
+/// A shutdown pressed by mistake can be undone for this long. Then the day is closed: a workday
+/// you can reopen at any time isn't over (D61).
+pub const UNDO_MS: i64 = 30_000;
+/// A press just before the end still counts when it arrives just after.
+const UNDO_GRACE_MS: i64 = 2_000;
+
+/// What is left of the time to undo. None before the shutdown: the clock was set back.
+fn undo_ms_left(completed_at: i64, now: i64) -> i64 {
+    let since = now.saturating_sub(completed_at);
+    if since < 0 {
+        return 0;
+    }
+    (UNDO_MS - since).max(0)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -65,8 +85,10 @@ pub struct ShutdownState {
     pub date: String,
     pub items: Vec<ShutdownItem>,
     pub checked: Vec<String>,
-    /// Shutdown completed today and not reopened: show the calm state.
+    /// Shutdown completed today: show the calm state.
     pub done: bool,
+    /// How much longer it can be undone; 0 once the day is closed.
+    pub undo_ms_left: i64,
     pub completed_at: Option<i64>,
     pub tomorrow_date: String,
     pub tomorrow: Vec<TomorrowBlock>,
@@ -146,9 +168,12 @@ pub fn state<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ShutdownState> 
             .into_iter()
             .filter(|id| live.contains(id))
             .collect(),
-        done: row
+        done: row.as_ref().is_some_and(is_done),
+        undo_ms_left: row
             .as_ref()
-            .is_some_and(|r| r.completed_at.is_some() && r.reopened_at.is_none()),
+            .filter(|r| is_done(r))
+            .and_then(|r| r.completed_at)
+            .map_or(0, |at| undo_ms_left(at, now)),
         completed_at: row.as_ref().and_then(|r| r.completed_at),
         open_loops,
         items,
@@ -235,18 +260,24 @@ pub fn complete<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     })
 }
 
-/// Leave the calm state. The completed shutdown is kept, marked as reopened.
+/// Undo a shutdown pressed by mistake, as if it never was: the reminder still comes in the
+/// evening. The ticks stay.
 ///
 /// # Errors
 ///
-/// `Conflict` if today wasn't shut down; `Storage` if the database fails.
-pub fn reopen<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
+/// `Conflict` if today wasn't shut down, or more than `UNDO_MS` ago; `Storage` if the database
+/// fails.
+pub fn undo<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     db.transaction(|conn| {
         let date = context(conn, now, tz)?.today.to_string();
         let mut row = today_row(conn, &date)?
-            .filter(|r| r.completed_at.is_some())
+            .filter(is_done)
             .ok_or_else(|| Error::conflict("The workday has not been shut down."))?;
-        row.reopened_at = Some(now);
+        let since = now.saturating_sub(row.completed_at.unwrap_or(now));
+        if !(0..=UNDO_MS + UNDO_GRACE_MS).contains(&since) {
+            return Err(Error::conflict("This workday is over. See you tomorrow."));
+        }
+        row.completed_at = None;
         repo::update(conn, &mut row, now)
     })
 }
@@ -381,14 +412,55 @@ mod tests {
     }
 
     #[test]
-    fn reopening_keeps_the_record() {
+    fn a_shutdown_by_mistake_is_undone_as_if_it_never_was() {
         let mut db = Db::open_in_memory().unwrap();
-        assert!(reopen(&mut db, EVENING, &Utc).is_err());
+        assert!(undo(&mut db, EVENING, &Utc).is_err(), "nothing to undo");
+        let s = shown(&mut db, EVENING);
+        let first = s.items[0].meta.id.clone();
+        set_checked(&mut db, &first, true, EVENING, &Utc).unwrap();
+        assert_eq!(s.undo_ms_left, 0);
+
         complete(&mut db, EVENING, &Utc).unwrap();
-        reopen(&mut db, EVENING + HOUR, &Utc).unwrap();
-        let s = shown(&mut db, EVENING + HOUR);
-        assert!(!s.done);
-        assert!(done_today(db.conn(), "2026-12-05").unwrap());
+        assert_eq!(shown(&mut db, EVENING + 12_000).undo_ms_left, 18_000);
+        undo(&mut db, EVENING + 12_000, &Utc).unwrap();
+        let s = shown(&mut db, EVENING + 12_000);
+        assert_eq!((s.done, s.completed_at, s.undo_ms_left), (false, None, 0));
+        assert_eq!(s.checked, vec![first], "the ticks stay");
+        assert!(
+            !done_today(db.conn(), "2026-12-05").unwrap(),
+            "so the reminder still comes"
+        );
+        complete(&mut db, EVENING + HOUR, &Utc).unwrap();
+        assert!(shown(&mut db, EVENING + HOUR).done);
+    }
+
+    #[test]
+    fn after_thirty_seconds_the_day_is_closed() {
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        let s = shown(&mut db, EVENING + UNDO_MS);
+        assert_eq!((s.done, s.undo_ms_left), (true, 0));
+        for late in [EVENING + UNDO_MS + UNDO_GRACE_MS + 1, EVENING + 3 * HOUR] {
+            assert!(matches!(undo(&mut db, late, &Utc), Err(Error::Conflict(_))));
+        }
+        // Nor by setting the clock back.
+        assert_eq!(shown(&mut db, EVENING - HOUR).undo_ms_left, 0);
+        assert!(undo(&mut db, EVENING - HOUR, &Utc).is_err());
+        assert!(shown(&mut db, EVENING + 3 * HOUR).done);
+        // Pressed at the last moment, it still counts.
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        undo(&mut db, EVENING + UNDO_MS + 500, &Utc).unwrap();
+    }
+
+    #[test]
+    fn a_day_an_older_version_reopened_stays_open() {
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        let mut row = today_row(db.conn(), "2026-12-05").unwrap().unwrap();
+        row.reopened_at = Some(EVENING + HOUR);
+        repo::update(db.conn(), &mut row, EVENING + HOUR).unwrap();
+        assert!(!shown(&mut db, EVENING + HOUR).done);
         complete(&mut db, EVENING + 2 * HOUR, &Utc).unwrap();
         assert!(shown(&mut db, EVENING + 2 * HOUR).done);
     }

@@ -132,7 +132,8 @@ export function ShutdownView({
           </section>
 
           <ErrorNote message={error ?? loadError} />
-          <div className="mt-8 flex items-center gap-4">
+          <p className="text-muted mt-8 text-sm">This closes Bollingen until tomorrow.</p>
+          <div className="mt-3 flex items-center gap-4">
             <button type="submit" className="btn btn-primary">
               Shutdown complete
             </button>
