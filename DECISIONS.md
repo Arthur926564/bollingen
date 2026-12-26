@@ -1177,7 +1177,8 @@ but it stays in the list, with a rating nobody gave.
 - **Delete this session, on the log form,** so a mis-start is never logged. **Delete, beside Correct,** on past sessions. A line above the
   recent ones says that pressing one opens it: Correct was hard to find too.
 - **Undo for 30 seconds, no question first.** The planner's 8 seconds (D43) suit a block, a title to type again. A session holds
-  notes nobody can write again, and no screen brings it back later.
+  notes nobody can write again, and no screen brings it back later. So a look at another page doesn't lose it either; starting another
+  session does.
 - **Its urges go and come back with it.** The weekly review counts urges by day, so left behind they would still count. A review
   already saved keeps its total (D56).
 - **While Undo shows, the start form doesn't take the focus:** in a field, Ctrl Z is the field's own.

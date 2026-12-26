@@ -15,7 +15,11 @@ export function useUndo<T>(ms = UNDO_MS) {
     const id = setTimeout(() => setDeleted(undefined), ms);
     return () => clearTimeout(id);
   }, [deleted, ms]);
-  const forget = useCallback(() => setDeleted(undefined), []);
+  /** With `only`: unless something else has been deleted since. */
+  const forget = useCallback(
+    (only?: T) => setDeleted((now) => (only === undefined || now === only ? undefined : now)),
+    [],
+  );
   return { deleted, offer: setDeleted as (what: T) => void, forget };
 }
 

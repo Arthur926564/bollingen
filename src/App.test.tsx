@@ -4,7 +4,7 @@ import { App } from "./App";
 import type { AppInfo } from "./bindings/AppInfo";
 import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
-import { block, dayPlan, settings, shutdownState } from "./test/fixtures";
+import { block, dayPlan, endedSession, settings, shutdownState } from "./test/fixtures";
 
 vi.mock("./lib/api", async () => ({ api: (await import("./test/api")).fakeApi }));
 
@@ -119,4 +119,27 @@ it("tells of a damaged database, until dismissed", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(screen.queryByText(/was damaged/)).toBeNull();
   expect(callsTo("recoverySeen")).toHaveLength(1);
+});
+
+it("keeps the undo of a deleted session while you look at another page", async () => {
+  reply("shutdownState", shutdownState());
+  reply("recentSessions", []);
+  reply("awaitingLog", [endedSession()]);
+  render(<App />);
+  await settle();
+  reply("awaitingLog", []);
+  fireEvent.click(screen.getByRole("button", { name: "Delete this session" }));
+  await settle();
+  await changed("sessions");
+  fireEvent.click(screen.getByRole("button", { name: /^Settings/ }));
+  await settle();
+  // Shown where it happened: elsewhere, Ctrl Z may be another page's undo.
+  expect(screen.queryByTestId("undo")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^Focus/ }));
+  await settle();
+  expect(screen.getByTestId("undo").textContent).toContain("Deleted");
+  expect(document.activeElement?.tagName).not.toBe("TEXTAREA");
+  fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
+  await settle();
+  expect(callsTo("restoreSession")).toEqual([["s1"]]);
 });

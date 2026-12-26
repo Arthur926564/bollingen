@@ -116,6 +116,10 @@ test("a session started or logged by mistake can be taken back", async () => {
     await app.waitForText("Start a deep session", "h1");
     await app.waitForText("Finished sessions appear here.");
     await waitFor(() => focused("h1"), "the focus on the title, not in the form");
+    // A look at another page doesn't lose it.
+    await app.goTo("scoreboard");
+    await app.goTo("focus");
+    await app.waitForText("Deleted “Pressed by mistake”.", "[data-testid=undo]");
     assert.deepEqual(await app.axe(), []);
     await app.screenshot("m16-deleted");
     await app.press("Control", "z");
@@ -126,7 +130,9 @@ test("a session started or logged by mistake can be taken back", async () => {
     await app.clickButton("Delete this session");
     await app.waitForText("Start a deep session", "h1");
 
-    // Logged: found in the list, and deleted there without a dead end.
+    // Logged: found in the list, and deleted there; the others are back on screen at once.
+    await work("Real work");
+    await app.clickButton("Save log");
     await work("Logged by mistake");
     assert.ok(!(await note()), "the old note doesn't come back");
     await app.clickButton("Save log");
@@ -136,12 +142,12 @@ test("a session started or logged by mistake can be taken back", async () => {
     await app.screenshot("m16-delete-list");
     assert.deepEqual(await app.axe(), []);
     await app.execute(`document.querySelector("${PAST} [aria-label^=Delete]").click()`);
-    await app.waitForText("Recent sessions", "h2");
-    await app.waitForText("Finished sessions appear here.");
+    await app.waitForText("Real work", "[aria-label='Recent sessions']");
     await app.quit();
 
     app = await launch({ dataDir });
-    await app.waitForText("Finished sessions appear here.");
+    await app.waitForText("Real work", "[aria-label='Recent sessions']");
+    assert.ok(!(await app.text()).includes("mistake"));
   } finally {
     await app.quit();
   }

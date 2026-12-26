@@ -1,28 +1,24 @@
-import { useRef } from "react";
-import type { Session } from "../bindings/Session";
-import { ErrorNote, Page, PAGE_TITLE } from "../components/Page";
-import { SESSION_UNDO_MS, UndoNote, useUndo } from "../components/UndoNote";
+import { ErrorNote, Page } from "../components/Page";
+import { UndoNote } from "../components/UndoNote";
 import { LogForm } from "../components/session/LogForm";
 import { PAST_TITLE, PastSessions } from "../components/session/PastSessions";
 import { RunningSession } from "../components/session/RunningSession";
 import { StartForm } from "../components/session/StartForm";
+import type { useDeleteSession } from "../components/session/useDeleteSession";
 import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
 import { contextLines } from "../lib/focus";
-import { focusHeading } from "../lib/nav";
 import { planSentence } from "../lib/review";
 import { useChanged } from "../lib/useChanged";
 import { useEveryMinute } from "../lib/useEveryMinute";
 import { useQuery } from "../lib/useQuery";
-import { useRun } from "../lib/useRun";
 import type { SessionState } from "../lib/useSessionState";
 
 /** Sessions listed under the form; the rest of the notebook is behind "Find past work". */
 const RECENT = 8;
 
-/** After a delete, the next session's Delete may be under the pointer: a double click's second
- * press must not take that one too, whose undo would replace the first's. */
-const SECOND_PRESS_MS = 500;
+/** The id of this page's title, which no other page has. */
+const TITLE = "focus-title";
 
 export interface FocusRequests {
   /** Bumped when the tray or a shortcut asks to start a session. */
@@ -31,7 +27,16 @@ export interface FocusRequests {
   clearEndRequest: () => void;
 }
 
-export function Focus({ sessions, requests }: { sessions: SessionState; requests: FocusRequests }) {
+export function Focus({
+  sessions,
+  requests,
+  deletion,
+}: {
+  sessions: SessionState;
+  requests: FocusRequests;
+  /** Held by `App`, so that Undo is still there when you come back to this page. */
+  deletion: ReturnType<typeof useDeleteSession>;
+}) {
   const settings = useQuery(api.getSettings);
   const recent = useQuery(api.recentSessions, RECENT);
   useChanged(["sessions"], recent.reload);
@@ -41,9 +46,6 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   useEveryMinute(context.reload);
 
   const { open, awaitingLog } = sessions;
-  const { remove, undo, error: undoError } = useDeleteSession();
-  // Moved on: a note left over would come back with this session's log.
-  if (open && undo.session) undo.forget();
   // Settings give the start form its default length: without them, say why nothing shows.
   if (!sessions.loaded || !settings.data)
     return <ErrorNote message={sessions.error ?? settings.error} />;
@@ -76,74 +78,37 @@ export function Focus({ sessions, requests }: { sessions: SessionState; requests
   const toLog = awaitingLog[0];
   return (
     <Page
+      titleId={TITLE}
       title={toLog ? "Log your session" : "Start a deep session"}
       why={toLog ? undefined : EVIDENCE.focus}
     >
-      <ErrorNote message={sessions.error ?? undoError ?? recent.error ?? context.error} />
+      <ErrorNote message={sessions.error ?? deletion.error ?? recent.error ?? context.error} />
       {toLog ? (
         <LogForm
           key={toLog.session.id}
           ended={toLog}
           onLog={(entry) => api.logSession(toLog.session.id, entry)}
-          onDelete={() => remove(toLog.session, PAGE_TITLE)}
+          onDelete={() => deletion.remove(toLog.session, TITLE)}
         />
       ) : (
         <StartForm
           defaultMinutes={Number(settings.data.defaultSessionMinutes)}
           focusSignal={requests.startSignal}
           // In a field, Ctrl Z would be the field's.
-          takeFocus={!undo.session}
+          takeFocus={!deletion.deleted}
           context={contextLines(context.data)}
           onStart={api.startSession}
         />
       )}
       <PastSessions
         recent={recent.data ?? []}
-        onDelete={(session) => remove(session, PAST_TITLE)}
+        onDelete={(session) => deletion.remove(session, PAST_TITLE)}
       />
-      <UndoNote title={undo.session?.intention} untitled="the session" onUndo={undo.putBack} />
+      <UndoNote
+        title={deletion.deleted?.intention}
+        untitled="the session"
+        onUndo={deletion.putBack}
+      />
     </Page>
   );
-}
-
-/** Deleting a session, and taking that back (D60). */
-function useDeleteSession() {
-  // Offered at the press, not at the answer: the pages hear of the delete before it, and the start
-  // form that then appears must already know.
-  const { deleted, offer, forget } = useUndo<{ session: Session; heading: string }>(
-    SESSION_UNDO_MS,
-  );
-  const { error, run } = useRun();
-  // The latest delete, and when it was done: until then, no other.
-  const last = useRef<{ call: Promise<unknown>; doneAt: number }>(undefined);
-
-  /** `heading`: the id of the one that takes the focus, as the button pressed goes. */
-  const remove = async (session: Session, heading: string) => {
-    if (last.current && Date.now() - last.current.doneAt < SECOND_PRESS_MS) return;
-    const call = api.deleteSession(session.id);
-    const mine = { call, doneAt: Infinity };
-    last.current = mine;
-    offer({ session, heading });
-    try {
-      await call;
-      mine.doneAt = Date.now();
-      focusHeading(heading);
-    } catch (e) {
-      last.current = undefined;
-      forget();
-      throw e;
-    }
-  };
-  const putBack = () => {
-    if (!deleted) return;
-    const restored = Promise.resolve(last.current?.call)
-      .then(() => api.restoreSession(deleted.session.id))
-      .then(() => {
-        forget();
-        focusHeading(deleted.heading);
-      });
-    // Refused: the note stays, to try again.
-    void run(restored);
-  };
-  return { remove, undo: { session: deleted?.session, putBack, forget }, error };
 }

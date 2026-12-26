@@ -24,7 +24,8 @@ export function PastSessions({
   onDelete,
 }: {
   recent: Session[];
-  onDelete: (session: Session) => Promise<unknown>;
+  /** Whether it was deleted. */
+  onDelete: (session: Session) => Promise<boolean>;
 }) {
   const [words, setWords] = useState("");
   const [all, setAll] = useState(false);
@@ -78,7 +79,13 @@ export function PastSessions({
             <Entries
               sessions={found.sessions}
               onGone={() => field.current?.focus()}
-              onDelete={onDelete}
+              onDelete={async (session) => {
+                // The last one found: back to the others, not to "Nothing found."
+                if ((await onDelete(session)) && found.count === 1) {
+                  setWords("");
+                  setAll(false);
+                }
+              }}
             />
           )}
         </>

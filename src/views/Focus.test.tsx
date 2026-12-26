@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SESSION_UNDO_MS } from "../components/UndoNote";
+import { useDeleteSession } from "../components/session/useDeleteSession";
 import { clearDrafts } from "../lib/drafts";
 import { useSessionState } from "../lib/useSessionState";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
@@ -13,7 +14,8 @@ vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi 
 function Page({ startSignal = 0 }: { startSignal?: number }) {
   const sessions = useSessionState();
   const requests = { startSignal, endRequested: false, clearEndRequest: () => {} };
-  return <Focus sessions={sessions} requests={requests} />;
+  const deletion = useDeleteSession(sessions.open !== null);
+  return <Focus sessions={sessions} requests={requests} deletion={deletion} />;
 }
 const field = (name: string) =>
   document.querySelector<HTMLInputElement>(`[name="${name}"]`) as HTMLInputElement;
@@ -449,15 +451,18 @@ describe("Deleting a session", () => {
     expect(callsTo("restoreSession")).toEqual([["s1"]]);
     expect(note()).toBeNull();
     expect(field("accomplished").value).toBe("Two pages");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Log your session" }));
 
     // A request to start still goes to the field, while the note shows.
     fireEvent.click(deleteThis());
     await settle();
     // The press came too soon after the last delete to count.
     expect(callsTo("deleteSession")).toHaveLength(1);
-    vi.useFakeTimers({ now: Date.now() + 1000, toFake: ["Date"] });
+    const later = performance.now() + 600;
+    const clock = vi.spyOn(performance, "now").mockReturnValue(later);
     fireEvent.click(deleteThis());
     await settle();
+    clock.mockRestore();
     expect(callsTo("deleteSession")).toHaveLength(2);
     expect(document.activeElement).not.toBe(field("intention"));
     rerender(<Page startSignal={1} />);
@@ -523,6 +528,46 @@ describe("Deleting a session", () => {
     expect(note()).not.toBeNull();
   });
 
+  it("goes back to the other sessions when the only one found is deleted", async () => {
+    const [mistake, work] = [logged("s1", "A mistake"), logged("s2", "Real work")];
+    reply("recentSessions", [mistake, work]);
+    reply("lookBack", all([mistake]));
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "A mistake" }));
+    await settle();
+    // Refused: it stays where it is, and says why beside it.
+    refuse("deleteSession", "database is locked");
+    fireEvent.click(deleteOf("A mistake"));
+    await settle();
+    expect(deleteOf("A mistake").closest("li")?.textContent).toContain("database is locked");
+    reply("deleteSession", null);
+    reply("recentSessions", [work]);
+    reply("lookBack", all([]));
+    fireEvent.click(deleteOf("A mistake"));
+    await changed("sessions");
+    await settle();
+    expect(field("findWork").value).toBe("");
+    screen.getByRole("heading", { name: "Recent sessions" });
+    screen.getByRole("button", { name: "Real work" });
+  });
+
+  it("undoes a delete that is still running, once it is done", async () => {
+    reply("awaitingLog", [endedSession()]);
+    let answer = (): void => {};
+    reply("deleteSession", () => new Promise((done) => (answer = () => done(null))));
+    render(<Page />);
+    await settle();
+    fireEvent.click(deleteThis());
+    undoKey();
+    await settle();
+    expect(callsTo("restoreSession")).toEqual([]);
+    answer();
+    await settle();
+    expect(callsTo("restoreSession")).toEqual([["s1"]]);
+    expect(note()).toBeNull();
+  });
+
   it("offers it for a session that isn't logged, but not beside an open correction", async () => {
     const [done, waiting] = [logged("s1", "Done"), session({ id: "s2", intention: "Waiting" })];
     reply("recentSessions", [done, waiting]);
@@ -567,6 +612,11 @@ describe("Deleting a session", () => {
     await settle();
     expect(screen.getByRole("alert").textContent).toBe("database is locked");
     expect(note()).not.toBeNull();
+    // Done at last: the error goes with the note.
+    reply("restoreSession", null);
+    undoKey();
+    await settle();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("withdraws the undo once another session starts", async () => {
