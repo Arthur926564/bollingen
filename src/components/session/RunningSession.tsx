@@ -153,7 +153,9 @@ export function RunningSession({
         </div>
       </div>
 
-      <div className="relative flex flex-wrap items-center justify-between gap-6">
+      {/* One line or two by the window's width alone, with room for the widest choices: wrapping
+          by itself would move the timer when they open. */}
+      <div className="relative flex flex-col items-start justify-between gap-6 min-[1080px]:flex-row min-[1080px]:items-center">
         {ending && misStart && !error && (
           // Out of the flow: the timer must not move when the choices open.
           <p className="text-muted absolute top-full mt-3 text-sm">
