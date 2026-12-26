@@ -521,11 +521,47 @@ pub fn recent(db: &Db, limit: i64) -> Result<Vec<Session>> {
     )
 }
 
+/// Take back an ended session, logged or not, with the urges noted during it: the weekly review
+/// counts urges by their day, so left behind they would still count.
+///
+/// # Errors
+///
+/// `NotFound` for an unknown session; `Conflict` if it hasn't ended; `Storage` if the database
+/// fails.
+pub fn delete(db: &mut Db, id: &str, now: i64) -> Result<()> {
+    db.transaction(|conn| {
+        let session: Session = repo::get(conn, id)?;
+        if session.ended_at.is_none() {
+            return Err(Error::conflict("End the session before deleting it."));
+        }
+        for urge in repo::find::<Distraction>(conn, "session_id = ?1", &[&id])? {
+            repo::soft_delete::<Distraction>(conn, &urge.meta.id, now)?;
+        }
+        repo::soft_delete::<Session>(conn, id, now)
+    })
+}
+
+/// Undo `delete`: the session as it was, with the urges that went with it. One that isn't deleted
+/// is left alone.
+///
 /// # Errors
 ///
 /// `NotFound` for an unknown session; `Storage` if the database fails.
-pub fn delete(db: &mut Db, id: &str, now: i64) -> Result<()> {
-    db.transaction(|conn| repo::soft_delete::<Session>(conn, id, now))
+pub fn restore(db: &mut Db, id: &str, now: i64) -> Result<()> {
+    db.transaction(|conn| {
+        let deleted = repo::find_deleted::<Session>(conn, "id = ?1", &[&id])?.pop();
+        // `NotFound` if there never was one.
+        if !repo::restore::<Session>(conn, id, now)? {
+            return Ok(());
+        }
+        // Deleted in one go, they carry the same moment.
+        let at = deleted.and_then(|s| s.meta.deleted_at);
+        let with_it = "session_id = ?1 AND deleted_at = ?2";
+        for urge in repo::find_deleted::<Distraction>(conn, with_it, &[&id, &at])? {
+            repo::restore::<Distraction>(conn, &urge.meta.id, now)?;
+        }
+        Ok(())
+    })
 }
 
 /// Tally one urge, attached to the open session if there is one.

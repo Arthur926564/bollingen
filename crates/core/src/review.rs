@@ -706,6 +706,16 @@ mod tests {
         assert_eq!(r.distraction_notes, vec!["phone".to_string()]);
         assert_eq!(r.next_week_start, "2026-12-07");
         assert_eq!(r.next_week.len(), 7);
+
+        // A session taken back no longer counts, nor do its urges.
+        let ended_early = &r.sessions[3].meta.id;
+        sessions::delete(&mut db, ended_early, T0 + 3_600_000).unwrap();
+        let r = load(&db, T0 + 3_600_000, &Utc).unwrap();
+        assert_eq!((r.abandoned, r.sessions.len()), (0, 3));
+        assert_eq!(
+            (r.distractions.total, r.distractions.sessions_with_urges),
+            (0, 0)
+        );
     }
 
     #[test]

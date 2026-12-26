@@ -410,3 +410,96 @@ fn absurd_stored_numbers_never_overflow() {
         i64::MAX / 60_000
     );
 }
+
+/// A session of ten minutes from `at`, with one urge, ended and not logged.
+fn ended_with_an_urge(db: &mut Db, at: i64) -> String {
+    let id = start(db, new(50), at, &Utc).unwrap().session.meta.id;
+    record_distraction(db, "", at + MIN, &Utc).unwrap();
+    end(db, false, at + 10 * MIN).unwrap();
+    id
+}
+
+fn urges(db: &Db) -> usize {
+    repo::find::<Distraction>(db.conn(), "", &[]).unwrap().len()
+}
+
+#[test]
+fn a_deleted_session_takes_its_urges_and_comes_back_with_them() {
+    let mut db = db();
+    let other = ended_with_an_urge(&mut db, T0);
+    let id = ended_with_an_urge(&mut db, T0 + 20 * MIN);
+    // An urge of this session that was already gone stays gone.
+    let start_again = T0 + 21 * MIN;
+    let gone = repo::find::<Distraction>(
+        db.conn(),
+        "session_id = ?1 AND occurred_at = ?2",
+        &[&id, &start_again],
+    )
+    .unwrap()
+    .remove(0);
+    let mut kept = gone.clone();
+    kept.meta = Meta::new(T0 + 22 * MIN);
+    repo::insert(db.conn(), &kept).unwrap();
+    repo::soft_delete::<Distraction>(db.conn(), &gone.meta.id, T0 + 40 * MIN).unwrap();
+    log(&mut db, &id, entry(9), T0 + 41 * MIN).unwrap();
+    let before = ended(&db, &id).unwrap();
+    assert_eq!((before.distraction_count, urges(&db)), (1, 2));
+
+    delete(&mut db, &id, T0 + 50 * MIN).unwrap();
+    let left: Vec<String> = recent(&db, 9)
+        .unwrap()
+        .into_iter()
+        .map(|s| s.meta.id)
+        .collect();
+    assert_eq!((left, urges(&db)), (vec![other], 1));
+    assert!(matches!(
+        delete(&mut db, &id, T0 + 51 * MIN),
+        Err(Error::NotFound(_))
+    ));
+
+    // While another session runs, and with the clock set back since.
+    start(&mut db, new(25), T0 + 52 * MIN, &Utc).unwrap();
+    restore(&mut db, &id, T0 + 45 * MIN).unwrap();
+    let after = ended(&db, &id).unwrap();
+    assert_eq!((after.distraction_count, urges(&db)), (1, 2));
+    assert_eq!(after.session.logged_minutes, Some(9));
+    assert_eq!(after.session.meta.updated_at, T0 + 50 * MIN);
+    // Twice changes nothing.
+    restore(&mut db, &id, T0 + 60 * MIN).unwrap();
+    assert_eq!(ended(&db, &id).unwrap().session, after.session);
+    assert!(matches!(
+        restore(&mut db, "nothing", T0),
+        Err(Error::NotFound(_))
+    ));
+}
+
+#[test]
+fn an_open_session_is_not_deleted() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    assert!(matches!(
+        delete(&mut db, &id, T0 + MIN),
+        Err(Error::Conflict(_))
+    ));
+    pause(&mut db, T0 + MIN).unwrap();
+    assert!(delete(&mut db, &id, T0 + 2 * MIN).is_err());
+    assert!(current(&db, T0 + 2 * MIN).unwrap().is_some());
+}
+
+#[test]
+fn deleting_a_mis_start_brings_back_where_the_work_stopped() {
+    let mut db = db();
+    let id = start(&mut db, new(50), T0, &Utc).unwrap().session.meta.id;
+    end(&mut db, false, T0 + 10 * MIN).unwrap();
+    let mut stopped = entry(10);
+    stopped.next_step = Some("the base case".into());
+    log(&mut db, &id, stopped, T0 + 11 * MIN).unwrap();
+    let mis_start = ended_with_an_urge(&mut db, T0 + 20 * MIN);
+    let step = |db: &Db| {
+        let today = time::local_date(T0 + 40 * MIN, &Utc, 0);
+        history::pick_up(&recent(db, 9).unwrap(), today).map(|p| p.next_step)
+    };
+    assert_eq!(step(&db), None);
+    delete(&mut db, &mis_start, T0 + 40 * MIN).unwrap();
+    assert_eq!(step(&db).as_deref(), Some("the base case"));
+}
