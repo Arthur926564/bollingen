@@ -28,12 +28,16 @@ pub struct Facts {
     pub review_done: bool,
 }
 
-/// Reminders due now. Each fires at most once per day, and never after the thing is done.
+/// Reminders due now. Each fires at most once per day, never after the thing is done, and none
+/// after the shutdown: the app is closed until the next day (D61).
 #[must_use]
 pub fn due(f: &Facts, sent: &Sent) -> Vec<Reminder> {
     let mut out = Vec::new();
+    if f.shutdown_done {
+        return out;
+    }
     if let Some(at) = f.shutdown_min {
-        if f.now_min >= i64::from(at) && !f.shutdown_done && sent.shutdown != Some(f.today) {
+        if f.now_min >= i64::from(at) && sent.shutdown != Some(f.today) {
             out.push(Reminder::Shutdown);
         }
     }
@@ -131,6 +135,14 @@ mod tests {
             review: Some(facts(0).today),
         };
         crate::assert_none(due(&facts(1100), &sent));
+    }
+
+    #[test]
+    fn nothing_calls_you_back_after_the_shutdown() {
+        let mut f = facts(1100);
+        assert_eq!(due(&f, &Sent::default()).len(), 2);
+        f.shutdown_done = true;
+        crate::assert_none(due(&f, &Sent::default()));
     }
 
     #[test]

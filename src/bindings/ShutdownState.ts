@@ -5,9 +5,21 @@ import type { TomorrowBlock } from "./TomorrowBlock";
 
 export type ShutdownState = { date: string, items: Array<ShutdownItem>, checked: Array<string>, 
 /**
- * Shutdown completed today and not reopened: show the calm state.
+ * Shutdown completed today: show the calm state.
  */
-done: boolean, completedAt: number | null, tomorrowDate: string, tomorrow: Array<TomorrowBlock>, 
+done: boolean, 
+/**
+ * How much longer it can be undone; 0 once the day is closed.
+ */
+undoMsLeft: number, completedAt: number | null, tomorrowDate: string, 
+/**
+ * The hour at which `tomorrow_date` begins: when a closed day opens again.
+ */
+dayStartHour: number, 
+/**
+ * It is the day of the weekly review, which isn't done: after the shutdown it waits.
+ */
+reviewWaiting: boolean, tomorrow: Array<TomorrowBlock>, 
 /**
  * Today's sessions that ended with a next step.
  */

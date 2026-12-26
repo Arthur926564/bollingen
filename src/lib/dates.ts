@@ -58,6 +58,12 @@ export function monthShort(month: number): string {
   return short(MONTHS[month - 1]);
 }
 
+/** "Sunday at 04:00": when a day closed by the shutdown opens again. */
+export function opensAgain(s: { tomorrowDate: string; dayStartHour: number }): string {
+  const hour = String(s.dayStartHour).padStart(2, "0");
+  return `${WEEKDAYS[isoWeekday(s.tomorrowDate) - 1]} at ${hour}:00`;
+}
+
 /** "Tue 1 Dec" */
 export function shortDate(iso: string): string {
   const { m, d } = parseDate(iso);

@@ -82,6 +82,7 @@ describe("a failed read is shown, never a blank screen", () => {
         unlogged={0}
         onOpenLog={() => {}}
         onOpenPlan={() => {}}
+        onOpenReview={() => {}}
       />,
     );
     expect(screen.getByRole("alert").textContent).toBe("no such table");

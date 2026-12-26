@@ -38,10 +38,11 @@ pub fn shutdown_complete(app: AppHandle, state: State<'_, AppState>) -> CommandR
     Ok(())
 }
 
+/// Undo a shutdown pressed by mistake, in its first 30 seconds.
 #[tauri::command]
-pub fn shutdown_reopen(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+pub fn shutdown_undo(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
     state.write(&app, &[Topic::Shutdown], |db| {
-        shutdown::reopen(db, now_ms(), &tz())
+        shutdown::undo(db, now_ms(), &tz())
     })?;
     Ok(())
 }

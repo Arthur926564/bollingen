@@ -4,4 +4,8 @@ export type Shutdown = { localDate: string,
 /**
  * JSON array of ticked item ids.
  */
-checked: string, completedAt: number | null, reopenedAt: number | null, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };
+checked: string, completedAt: number | null, 
+/**
+ * Written by versions up to 0.3.0, where the day could be reopened at any time.
+ */
+reopenedAt: number | null, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };

@@ -21,7 +21,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D14** Scoreboard rules → _the streak replaced by D36_
 - **D15** Planner: revisions, in-place edits, locking
 - **D16** Optimistic edits with a serialised save queue → _undo added by D43_
-- **D17** Shutdown and weekly review
+- **D17** Shutdown and weekly review → _the workday can't be reopened since D61_
 - **D18** Distraction control: hosts helper with a lease, SIGTERM for apps → _turned on from the app since D28; hardened by D40_
 - **D19** Export/import and packaging → _imports checked since D40 and D46; package versions: D45_
 - **D20** Dev builds are a separate app; migrations back up first → _5 backups kept since D40_
@@ -65,6 +65,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D58** The mini window on Windows: moved by the app, remembered
 - **D59** The landing page opens with the author's own day
 - **D60** A session can be taken back
+- **D61** A shutdown is final
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1194,6 +1195,21 @@ but it stays in the list, with a rating nobody gave.
   data folder and in exports (`PRIVACY.md`).
 - **Not built:** Delete on each recent row (eight of them, on the page opened every day), undoing just the log, a list of deleted sessions, stepping back
   through several deletes (a second one ends the first's undo).
+
+## D61 — A shutdown is final (2026-12-26)
+
+"Reopen the workday" stood on the calm screen all evening, two presses away (D17). But the ritual ends the day because there is no going back:
+an app that reopens whenever you feel like it keeps the day open in your head. The owner's view, and the point of the method.
+
+- **Undo for 30 seconds,** for a press by mistake. The core says how long is left and refuses after that, so restarting the app gives no more.
+  Changing the computer's clock can still get round it; we don't fight that. An undone shutdown never was: the evening reminder still comes, which a reopened day didn't get.
+- **Then nothing to press until the next day begins** (04:00 by default). Nor can you read your notes or change a setting until then.
+  Something truly urgent can be done without the app.
+- **The Shutdown page says so before you press, with the moment:** "After this, Bollingen stays closed until Thursday at 04:00." Not "tomorrow",
+  which at 01:00 is wrong. The calm screen says it too.
+- **Nothing calls you back:** no reminder after the shutdown, so none for the weekly review either. On its day the Shutdown page says it still waits.
+- **A clock that ran ahead** when you shut down closes no day to come: that shutdown is cleared once the clock is right.
+- **A day that an older version reopened stays open:** its record is read as before, but no new one is written.
 
 ## Open questions for me
 

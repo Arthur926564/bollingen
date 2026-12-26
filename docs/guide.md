@@ -54,9 +54,9 @@ The numbers in brackets are the keys that open each screen.
    working, not failing.
 5. **Evening: shut down.** Open Shutdown (`4`), see what you left open today with its next
    step, go through the checklist, and press
-   _Shutdown complete_. Bollingen shows a calm screen until the next day starts (04:00 by
-   default). If something truly urgent comes up, _Reopen the workday_ is one click away, and
-   the reopening is recorded.
+   _Shutdown complete_. Bollingen then stays closed until the next day starts (04:00 by
+   default; if you work at night, set _A new day starts at_ in Settings first): work you could go back to at any time isn't over. Pressed by mistake? _Undo_ is there for 30 seconds. If something truly
+   urgent comes up later, do it without Bollingen.
 
 ## A typical week
 

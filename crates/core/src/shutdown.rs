@@ -1,7 +1,7 @@
 //! Shutdown ritual: an editable checklist, ticked each day, ending with "Shutdown complete".
 //! After that, the app is calm until the next day begins (`day_start_hour`).
 
-use chrono::TimeZone;
+use chrono::{Datelike, TimeZone};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -10,7 +10,7 @@ use crate::db::Db;
 use crate::planner::{self, BlockKind};
 use crate::repo::{self, entity, Meta};
 use crate::scoreboard::context;
-use crate::{Error, Result};
+use crate::{review, Error, Result};
 
 pub const DEFAULT_ITEMS: &[&str] = &[
     "Check email and messages one last time",
@@ -35,8 +35,28 @@ entity! {
         /// JSON array of ticked item ids.
         pub checked: String,
         pub completed_at: Option<i64>,
+        /// Written by versions up to 0.3.0, where the day could be reopened at any time.
         pub reopened_at: Option<i64>,
     }
+}
+
+fn is_done(row: &Shutdown) -> bool {
+    row.completed_at.is_some() && row.reopened_at.is_none()
+}
+
+/// A shutdown pressed by mistake can be undone for this long. Then the day is closed: a workday
+/// you can reopen at any time isn't over (D61).
+pub const UNDO_MS: i64 = 30_000;
+/// A press just before the end still counts when it arrives just after.
+const UNDO_GRACE_MS: i64 = 2_000;
+
+/// What is left of the time to undo. None before the shutdown: the clock was set back.
+fn undo_ms_left(completed_at: i64, now: i64) -> i64 {
+    let since = now.saturating_sub(completed_at);
+    if since < 0 {
+        return 0;
+    }
+    (UNDO_MS - since).max(0)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -65,10 +85,16 @@ pub struct ShutdownState {
     pub date: String,
     pub items: Vec<ShutdownItem>,
     pub checked: Vec<String>,
-    /// Shutdown completed today and not reopened: show the calm state.
+    /// Shutdown completed today: show the calm state.
     pub done: bool,
+    /// How much longer it can be undone; 0 once the day is closed.
+    pub undo_ms_left: i64,
     pub completed_at: Option<i64>,
     pub tomorrow_date: String,
+    /// The hour at which `tomorrow_date` begins: when a closed day opens again.
+    pub day_start_hour: u32,
+    /// It is the day of the weekly review, which isn't done: after the shutdown it waits.
+    pub review_waiting: bool,
     pub tomorrow: Vec<TomorrowBlock>,
     /// Today's sessions that ended with a next step.
     pub open_loops: Vec<crate::sessions::history::OpenLoop>,
@@ -111,7 +137,19 @@ pub fn prepare<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<bool> {
         let c = planner::clock(conn, now, tz)?;
         let tomorrow = c.today + chrono::Days::new(1);
         let seeded = seed_items(conn, now)?;
-        Ok(planner::fill_days(conn, &c, &[tomorrow], now)? | seeded)
+        // Shut down while the clock ran ahead: that day must not start out closed. Only the next
+        // day: with the clock far in the past for a moment, every day on record is still to come.
+        let ahead: Vec<Shutdown> = repo::find(
+            conn,
+            "local_date = ?1 AND completed_at IS NOT NULL",
+            &[&tomorrow.to_string()],
+        )?;
+        let reopened = !ahead.is_empty();
+        for mut row in ahead {
+            row.completed_at = None;
+            repo::update(conn, &mut row, now)?;
+        }
+        Ok(planner::fill_days(conn, &c, &[tomorrow], now)? | seeded | reopened)
     })
 }
 
@@ -131,7 +169,14 @@ fn checked_ids(row: Option<&Shutdown>) -> Vec<String> {
 /// `Storage` if the database can't be read.
 pub fn state<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ShutdownState> {
     let conn = db.conn();
-    let today = context(conn, now, tz)?.today;
+    let settings = crate::settings::load(conn)?;
+    let c = planner::clock_from(&settings, now, tz);
+    let today = c.today;
+    let review_day =
+        crate::time::weekday_from_number(settings.review_weekday).unwrap_or(chrono::Weekday::Fri);
+    let review_waiting = today.weekday() == review_day
+        && crate::settings::parse_hhmm(&settings.review_time).is_some()
+        && !review::done_for_week(db, review::review_week(today, review_day, c.first_day))?;
     let today_sessions: Vec<crate::sessions::Session> =
         repo::find(conn, "local_date = ?1", &[&today.to_string()])?;
     let date = today.to_string();
@@ -146,9 +191,12 @@ pub fn state<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ShutdownState> 
             .into_iter()
             .filter(|id| live.contains(id))
             .collect(),
-        done: row
+        done: row.as_ref().is_some_and(is_done),
+        undo_ms_left: row
             .as_ref()
-            .is_some_and(|r| r.completed_at.is_some() && r.reopened_at.is_none()),
+            .filter(|r| is_done(r))
+            .and_then(|r| r.completed_at)
+            .map_or(0, |at| undo_ms_left(at, now)),
         completed_at: row.as_ref().and_then(|r| r.completed_at),
         open_loops,
         items,
@@ -164,6 +212,8 @@ pub fn state<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ShutdownState> 
             })
             .collect(),
         tomorrow_date,
+        day_start_hour: settings.day_start_hour,
+        review_waiting,
     })
 }
 
@@ -235,18 +285,24 @@ pub fn complete<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     })
 }
 
-/// Leave the calm state. The completed shutdown is kept, marked as reopened.
+/// Undo a shutdown pressed by mistake, as if it never was: the reminder still comes in the
+/// evening. The ticks stay.
 ///
 /// # Errors
 ///
-/// `Conflict` if today wasn't shut down; `Storage` if the database fails.
-pub fn reopen<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
+/// `Conflict` if today wasn't shut down, or more than `UNDO_MS` ago; `Storage` if the database
+/// fails.
+pub fn undo<Tz: TimeZone>(db: &mut Db, now: i64, tz: &Tz) -> Result<()> {
     db.transaction(|conn| {
         let date = context(conn, now, tz)?.today.to_string();
         let mut row = today_row(conn, &date)?
-            .filter(|r| r.completed_at.is_some())
+            .filter(is_done)
             .ok_or_else(|| Error::conflict("The workday has not been shut down."))?;
-        row.reopened_at = Some(now);
+        let since = now.saturating_sub(row.completed_at.unwrap_or(now));
+        if !(0..=UNDO_MS + UNDO_GRACE_MS).contains(&since) {
+            return Err(Error::conflict("This workday is over. See you tomorrow."));
+        }
+        row.completed_at = None;
         repo::update(conn, &mut row, now)
     })
 }
@@ -381,14 +437,129 @@ mod tests {
     }
 
     #[test]
-    fn reopening_keeps_the_record() {
+    fn a_shutdown_by_mistake_is_undone_as_if_it_never_was() {
         let mut db = Db::open_in_memory().unwrap();
-        assert!(reopen(&mut db, EVENING, &Utc).is_err());
+        assert!(undo(&mut db, EVENING, &Utc).is_err(), "nothing to undo");
+        let s = shown(&mut db, EVENING);
+        let first = s.items[0].meta.id.clone();
+        set_checked(&mut db, &first, true, EVENING, &Utc).unwrap();
+        assert_eq!(s.undo_ms_left, 0);
+
         complete(&mut db, EVENING, &Utc).unwrap();
-        reopen(&mut db, EVENING + HOUR, &Utc).unwrap();
-        let s = shown(&mut db, EVENING + HOUR);
-        assert!(!s.done);
-        assert!(done_today(db.conn(), "2026-12-05").unwrap());
+        assert_eq!(shown(&mut db, EVENING + 12_000).undo_ms_left, 18_000);
+        undo(&mut db, EVENING + 12_000, &Utc).unwrap();
+        let s = shown(&mut db, EVENING + 12_000);
+        assert_eq!((s.done, s.completed_at, s.undo_ms_left), (false, None, 0));
+        assert_eq!(s.checked, vec![first], "the ticks stay");
+        assert!(
+            !done_today(db.conn(), "2026-12-05").unwrap(),
+            "so the reminder still comes"
+        );
+        complete(&mut db, EVENING + HOUR, &Utc).unwrap();
+        assert!(shown(&mut db, EVENING + HOUR).done);
+    }
+
+    #[test]
+    fn after_thirty_seconds_the_day_is_closed() {
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        let s = shown(&mut db, EVENING + UNDO_MS);
+        assert_eq!((s.done, s.undo_ms_left), (true, 0));
+        for late in [EVENING + 33_000, EVENING + 3 * HOUR] {
+            assert!(matches!(undo(&mut db, late, &Utc), Err(Error::Conflict(_))));
+        }
+        // Nor before it, with the clock set back.
+        assert_eq!(shown(&mut db, EVENING - HOUR).undo_ms_left, 0);
+        assert!(undo(&mut db, EVENING - HOUR, &Utc).is_err());
+        assert!(shown(&mut db, EVENING + 3 * HOUR).done);
+        // Pressed at the last moment, it still counts.
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        undo(&mut db, EVENING + UNDO_MS + 500, &Utc).unwrap();
+    }
+
+    #[test]
+    fn a_clock_that_ran_ahead_closes_no_day_to_come() {
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING + 24 * HOUR, &Utc).unwrap();
+        // The clock is right again.
+        assert!(!shown(&mut db, EVENING).done);
+        assert!(!prepare(&mut db, EVENING, &Utc).unwrap(), "cleared once");
+        assert!(!shown(&mut db, EVENING + 23 * HOUR).done);
+    }
+
+    #[test]
+    fn a_clock_far_in_the_past_erases_no_shutdown() {
+        let mut db = Db::open_in_memory().unwrap();
+        for day in 0..3 {
+            complete(&mut db, EVENING + day * 24 * HOUR, &Utc).unwrap();
+        }
+        // Started before the clock was set, as with a dead battery.
+        shown(&mut db, 1_577_836_800_000);
+        for day in 0..3 {
+            assert!(state(&db, EVENING + day * 24 * HOUR, &Utc).unwrap().done);
+        }
+    }
+
+    #[test]
+    fn says_when_it_opens_again_and_that_the_review_waits() {
+        // Saturday, with the review on Fridays by default.
+        let mut db = Db::open_in_memory().unwrap();
+        let s = shown(&mut db, EVENING);
+        assert_eq!(
+            (s.tomorrow_date.as_str(), s.day_start_hour, s.review_waiting),
+            ("2026-12-06", 4, false)
+        );
+        let friday = EVENING - 24 * HOUR;
+        assert!(shown(&mut db, friday).review_waiting);
+        // 01:00 on Saturday is still Friday: it opens again three hours later.
+        let s = shown(&mut db, friday + 7 * HOUR);
+        assert_eq!(
+            (s.tomorrow_date.as_str(), s.review_waiting),
+            ("2026-12-05", true)
+        );
+        // Not without its reminder, nor once it is done.
+        let set = |db: &mut Db, patch: serde_json::Value| {
+            crate::settings::update(db, patch.as_object().unwrap(), friday).unwrap();
+        };
+        set(
+            &mut db,
+            serde_json::json!({ "reviewTime": "", "dayStartHour": 6 }),
+        );
+        let s = shown(&mut db, friday);
+        assert_eq!((s.day_start_hour, s.review_waiting), (6, false));
+        set(&mut db, serde_json::json!({ "reviewTime": "15:00" }));
+        assert!(shown(&mut db, friday).review_waiting);
+        let week = review::review_week(
+            "2026-12-04".parse().unwrap(),
+            chrono::Weekday::Fri,
+            chrono::Weekday::Mon,
+        );
+        let input = serde_json::json!({
+            "weekStart": week.to_string(),
+            "wentWell": "",
+            "change": { "kind": "freeText", "text": "" },
+            "nextTargetMinutes": null,
+        });
+        review::save(
+            &mut db,
+            serde_json::from_value(input).unwrap(),
+            true,
+            friday,
+            &Utc,
+        )
+        .unwrap();
+        assert!(!shown(&mut db, friday).review_waiting);
+    }
+
+    #[test]
+    fn a_day_an_older_version_reopened_stays_open() {
+        let mut db = Db::open_in_memory().unwrap();
+        complete(&mut db, EVENING, &Utc).unwrap();
+        let mut row = today_row(db.conn(), "2026-12-05").unwrap().unwrap();
+        row.reopened_at = Some(EVENING + HOUR);
+        repo::update(db.conn(), &mut row, EVENING + HOUR).unwrap();
+        assert!(!shown(&mut db, EVENING + HOUR).done);
         complete(&mut db, EVENING + 2 * HOUR, &Utc).unwrap();
         assert!(shown(&mut db, EVENING + 2 * HOUR).done);
     }

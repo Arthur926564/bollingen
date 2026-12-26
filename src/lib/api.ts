@@ -83,7 +83,8 @@ export const api = {
   shutdownState: () => call("shutdown_state"),
   shutdownCheck: (itemId: string, checked: boolean) => call("shutdown_check", { itemId, checked }),
   shutdownComplete: () => call("shutdown_complete"),
-  shutdownReopen: () => call("shutdown_reopen"),
+  /** Pressed by mistake: possible for `undoMsLeft`, then the day is closed (D61). */
+  shutdownUndo: () => call("shutdown_undo"),
   shutdownSetItems: (items: ItemText[]) => call("shutdown_set_items", { items }),
 
   review: () => call("review_load"),

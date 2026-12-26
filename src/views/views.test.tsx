@@ -183,12 +183,14 @@ it("Scoreboard keeps up with the clock", async () => {
 
 describe("Shutdown", () => {
   const onOpenLog = vi.fn();
-  const show = (unlogged = 0) =>
+  const onOpenReview = vi.fn();
+  const show = (unlogged = 0, state = shutdownState()) =>
     render(
       <ShutdownView
-        state={shutdownState()}
+        state={state}
         unlogged={unlogged}
         onOpenLog={onOpenLog}
+        onOpenReview={onOpenReview}
         onOpenPlan={() => {}}
       />,
     );
@@ -230,6 +232,15 @@ describe("Shutdown", () => {
     expect(screen.getByTestId("unlogged").textContent).toContain("2 sessions aren't logged yet");
     await click("Log them");
     expect(onOpenLog).toHaveBeenCalledTimes(1);
+  });
+
+  it("says until when it closes the app, and that a review still waits", async () => {
+    show().unmount();
+    expect(screen.queryByTestId("review-waiting")).toBeNull();
+    show(0, shutdownState({ reviewWaiting: true, tomorrowDate: "2026-12-12", dayStartHour: 5 }));
+    screen.getByText("After this, Bollingen stays closed until Saturday at 05:00.");
+    await click("Do it first");
+    expect(onOpenReview).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a checklist being edited, and closes it once saved", async () => {
