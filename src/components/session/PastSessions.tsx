@@ -152,7 +152,7 @@ function Entries({
           ref={s.id === pressed ? asked : undefined}
           tabIndex={s.id === pressed ? -1 : undefined}
           aria-current={s.id === pressed && sessions.length > 1 ? "true" : undefined}
-          className="border-rule aria-[current=true]:bg-wash -mx-3 border-t px-3 py-3 wrap-anywhere"
+          className="border-rule aria-[current=true]:bg-wash -mx-3 outline-none border-t px-3 py-3 wrap-anywhere"
         >
           <div className="text-muted flex items-baseline justify-between gap-4 text-sm">
             <p>

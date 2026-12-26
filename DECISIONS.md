@@ -1183,11 +1183,17 @@ but it stays in the list, with a rating nobody gave.
   already saved keeps its total (D56).
 - **While Undo shows, the start form doesn't take the focus:** in a field, Ctrl Z is the field's own.
 - **A second press within half a second is ignored:** the next session's Delete may have moved under the pointer.
-- **Only an ended session.** Tray, mini window and blocking follow the open one. No Discard beside Abandon either: a hard session shouldn't
-  be erasable at the moment you give up on it.
+- **Only an ended session.** Tray, mini window and blocking follow the open one. No Discard beside "End early" either: a hard session shouldn't
+  be erasable at the moment you give up on it. For the first five minutes a line under the end choices says what to do about a mis-start.
+- **The right one.** A trial with 35 sessions called "Thesis" deleted the wrong one unnoticed. So pressing a recent session opens the list at that one,
+  marked, with the focus on it; the undo note gives its day and minutes; and of several sessions still to log, the one that just ended comes first.
+- **A session deleted before it was logged fills the start form in again,** if nothing is typed there: often only its length or a word was wrong.
+  Not one from a planned block, which starts there again.
+- **"Abandon" is now "End early"**, as everywhere else in the app: it sounded like throwing the session away, and it keeps it.
 - **It is for what wasn't work.** The timer's minutes still can't be edited (D11). Like every delete here, it hides: the words stay in the
   data folder and in exports (`PRIVACY.md`).
-- **Not built:** Delete on each recent row (eight of them, on the page opened every day), undoing just the log, a list of deleted sessions.
+- **Not built:** Delete on each recent row (eight of them, on the page opened every day), undoing just the log, a list of deleted sessions, stepping back
+  through several deletes (a second one ends the first's undo).
 
 ## Open questions for me
 

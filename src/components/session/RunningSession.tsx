@@ -153,7 +153,13 @@ export function RunningSession({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-6">
+      <div className="relative flex flex-wrap items-center justify-between gap-6">
+        {ending && misStart && (
+          // Out of the flow: the timer must not move when the choices open.
+          <p className="text-muted absolute top-full mt-3 text-sm">
+            Started by mistake? End it, then delete it on the next page.
+          </p>
+        )}
         {ending ? (
           // Distinct keys: the rows never share button elements, so keyboard focus on
           // Keep going never carries over to another button.
@@ -176,11 +182,6 @@ export function RunningSession({
             <button type="button" className="btn" onClick={() => setEnding(false)}>
               Keep going <kbd>Esc</kbd>
             </button>
-            {misStart && (
-              <p className="text-muted basis-full text-sm">
-                Started by mistake? End it, then delete it on the next page.
-              </p>
-            )}
           </div>
         ) : (
           <div key="controls" className="flex flex-wrap items-center gap-3">

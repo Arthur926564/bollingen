@@ -101,8 +101,16 @@ test("a session started or logged by mistake can be taken back", async () => {
     await app.type("textarea[name=intention]", intention);
     await app.clickButton("Start session");
     await app.waitForText(intention, "[data-testid=intention]");
+    const timerTop = () =>
+      app.execute(
+        "return Math.round(document.querySelector('[role=timer]').getBoundingClientRect().top)",
+      );
+    const top = await timerTop();
     await app.press("e");
     await app.waitForText("End and log");
+    await app.waitForText("Started by mistake? End it, then delete it on the next page.");
+    assert.equal(await timerTop(), top, "the end choices don't move the timer");
+    await app.screenshot("m16-mis-start");
     await app.press("Enter");
     await app.waitForText("Log your session", "h1");
   };
@@ -112,14 +120,16 @@ test("a session started or logged by mistake can be taken back", async () => {
     await app.type("textarea[name=accomplished]", "Nothing, really");
     await app.screenshot("m16-delete-form");
     await app.clickButton("Delete this session");
-    await app.waitForText("Deleted “Pressed by mistake”.", "[data-testid=undo]");
+    await app.waitForText("Deleted “Pressed by mistake”", "[data-testid=undo]");
     await app.waitForText("Start a deep session", "h1");
     await app.waitForText("Finished sessions appear here.");
     await waitFor(() => focused("h1"), "the focus on the title, not in the form");
+    // Wrong only in its length, say: the words are back in the form.
+    assert.equal(await app.value("textarea[name=intention]"), "Pressed by mistake");
     // A look at another page doesn't lose it.
     await app.goTo("scoreboard");
     await app.goTo("focus");
-    await app.waitForText("Deleted “Pressed by mistake”.", "[data-testid=undo]");
+    await app.waitForText("Deleted “Pressed by mistake”", "[data-testid=undo]");
     assert.deepEqual(await app.axe(), []);
     await app.screenshot("m16-deleted");
     await app.press("Control", "z");
@@ -148,6 +158,45 @@ test("a session started or logged by mistake can be taken back", async () => {
     app = await launch({ dataDir });
     await app.waitForText("Real work", "[aria-label='Recent sessions']");
     assert.ok(!(await app.text()).includes("mistake"));
+  } finally {
+    await app.quit();
+  }
+});
+
+test("among sessions with the same words, the one you pressed is the one you see", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.quit();
+  const days = Array.from({ length: 30 }, (_, i) => i + 1);
+  seedSessions(
+    dataDir,
+    days.map((i) => ({
+      day: appToday() - i * DAY,
+      minutes: 30 + i,
+      intention: "Thesis",
+      accomplished: "Two paragraphs.\nOne figure.\nA list of what is missing.",
+    })),
+  );
+  app = await launch({ dataDir });
+  try {
+    await app.waitForText("Thesis", "[aria-label='Recent sessions']");
+    await app.execute(
+      "document.querySelectorAll(`[aria-label='Recent sessions'] button`)[6].click()",
+    );
+    const marked = `${PAST} [aria-current=true]`;
+    await app.waitForText("37 min", marked);
+    const inView = `const r = document.querySelector("${marked}").getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight`;
+    await waitFor(() => app.execute(inView), "the pressed session in view");
+    assert.deepEqual(await app.axe(), []);
+    await app.screenshot("m16-pressed");
+    // From the keyboard its own buttons come next.
+    const TAB = "\uE004";
+    await app.press(TAB);
+    await app.press(TAB);
+    await app.press("Enter");
+    await app.waitForText(", 37 min)", "[data-testid=undo]");
+    await app.screenshot("m16-pressed-deleted");
   } finally {
     await app.quit();
   }
