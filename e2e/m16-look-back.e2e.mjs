@@ -105,11 +105,20 @@ test("a session started or logged by mistake can be taken back", async () => {
       app.execute(
         "return Math.round(document.querySelector('[role=timer]').getBoundingClientRect().top)",
       );
-    const top = await timerTop();
-    await app.press("e");
-    await app.waitForText("End and log");
-    await app.waitForText("Started by mistake? End it, then delete it on the next page.");
-    assert.equal(await timerTop(), top, "the end choices don't move the timer");
+    // Also in a window too narrow for all the buttons on one line.
+    for (const width of [1000, 1120]) {
+      await app.resize(width, 749);
+      await sleep(200);
+      const top = await timerTop();
+      await app.press("e");
+      await app.waitForText("End and log");
+      await app.waitForText("Started by mistake? End it, then delete it on the next page.");
+      assert.equal(await timerTop(), top, `the end choices don't move the timer (${width})`);
+      if (width === 1000) {
+        await app.press("Escape");
+        await app.waitForText("Mini window");
+      }
+    }
     await app.screenshot("m16-mis-start");
     await app.press("Enter");
     await app.waitForText("Log your session", "h1");
