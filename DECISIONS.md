@@ -60,10 +60,11 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D53** Windows and macOS packages, tried on GitHub's machines before anyone else's
 - **D54** Windows through the Microsoft Store
 - **D55** Read the notebook back: your own words find past work
-- **D56** A saved log can be corrected
+- **D56** A saved log can be corrected → _and a session deleted since D60_
 - **D57** A copy each day, opened if the database is damaged
 - **D58** The mini window on Windows: moved by the app, remembered
 - **D59** The landing page opens with the author's own day
+- **D60** A session can be taken back
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1166,6 +1167,26 @@ People took the app for a Pomodoro timer and didn't see what they would gain. Th
   rounded up or presented as what others will get (D49).
 - **The film stays** (D51): its four interruptions are other people and the phone, so it shows where those hours went.
 - **The weekly review replaces the shutdown picture:** the page promises to say where the week went, so it shows it.
+
+## D60 — A session can be taken back (2026-12-26)
+
+Someone started a session, logged it without meaning to, and couldn't undo it. A session ended by mistake was worse: its log form
+stood in place of the start form until it was filled in. D56 had left deletion out, since counting 0 minutes takes a session out of the sums;
+but it stays in the list, with a rating nobody gave.
+
+- **Delete this session, on the log form,** so a mis-start is never logged. **Delete, beside Correct,** on past sessions. A line above the
+  recent ones says that pressing one opens it: Correct was hard to find too.
+- **Undo for 30 seconds, no question first.** The planner's 8 seconds (D43) suit a block, a title to type again. A session holds
+  notes nobody can write again, and no screen brings it back later.
+- **Its urges go and come back with it.** The weekly review counts urges by day, so left behind they would still count. A review
+  already saved keeps its total (D56).
+- **While Undo shows, the start form doesn't take the focus:** in a field, Ctrl Z is the field's own.
+- **A second press within half a second is ignored:** the next session's Delete may have moved under the pointer.
+- **Only an ended session.** Tray, mini window and blocking follow the open one. No Discard beside Abandon either: a hard session shouldn't
+  be erasable at the moment you give up on it.
+- **It is for what wasn't work.** The timer's minutes still can't be edited (D11). Like every delete here, it hides: the words stay in the
+  data folder and in exports (`PRIVACY.md`).
+- **Not built:** Delete on each recent row (eight of them, on the page opened every day), undoing just the log, a list of deleted sessions.
 
 ## Open questions for me
 

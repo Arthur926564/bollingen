@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { DAY, appToday } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedSessions } from "./seed.mjs";
@@ -84,6 +85,63 @@ test("past work is found by its words, and the whole notebook can be read", asyn
     await waitFor(async () => (await entries()) === 60, "every session");
     assert.equal(await app.execute(wide), 0, "a long address stays on the page");
     await app.screenshot("m16-all");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("a session started or logged by mistake can be taken back", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  const note = () => app.text("[data-testid=undo]");
+  const focused = (css) =>
+    app.execute(`return document.activeElement === document.querySelector("${css}")`);
+  const work = async (intention) => {
+    await app.waitForText("Start a deep session", "h1");
+    await app.type("textarea[name=intention]", intention);
+    await app.clickButton("Start session");
+    await app.waitForText(intention, "[data-testid=intention]");
+    await app.press("e");
+    await app.waitForText("End and log");
+    await app.press("Enter");
+    await app.waitForText("Log your session", "h1");
+  };
+  try {
+    // Never logged: gone from its form, back with a real Ctrl Z, gone again.
+    await work("Pressed by mistake");
+    await app.type("textarea[name=accomplished]", "Nothing, really");
+    await app.screenshot("m16-delete-form");
+    await app.clickButton("Delete this session");
+    await app.waitForText("Deleted “Pressed by mistake”.", "[data-testid=undo]");
+    await app.waitForText("Start a deep session", "h1");
+    await app.waitForText("Finished sessions appear here.");
+    await waitFor(() => focused("h1"), "the focus on the title, not in the form");
+    assert.deepEqual(await app.axe(), []);
+    await app.screenshot("m16-deleted");
+    await app.press("Control", "z");
+    await app.waitForText("Log your session", "h1");
+    assert.equal(await app.value("textarea[name=accomplished]"), "Nothing, really");
+    await waitFor(async () => !(await note()), "the note gone");
+    await sleep(600); // A press sooner after the last delete would be a double click's.
+    await app.clickButton("Delete this session");
+    await app.waitForText("Start a deep session", "h1");
+
+    // Logged: found in the list, and deleted there without a dead end.
+    await work("Logged by mistake");
+    assert.ok(!(await note()), "the old note doesn't come back");
+    await app.clickButton("Save log");
+    await app.waitForText("Press a session to read, correct or delete it.");
+    await app.clickButton("Logged by mistake");
+    await app.waitForText("Correct", PAST);
+    await app.screenshot("m16-delete-list");
+    assert.deepEqual(await app.axe(), []);
+    await app.execute(`document.querySelector("${PAST} [aria-label^=Delete]").click()`);
+    await app.waitForText("Recent sessions", "h2");
+    await app.waitForText("Finished sessions appear here.");
+    await app.quit();
+
+    app = await launch({ dataDir });
+    await app.waitForText("Finished sessions appear here.");
   } finally {
     await app.quit();
   }
