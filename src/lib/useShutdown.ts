@@ -8,6 +8,6 @@ import { useQuery } from "./useQuery";
 export function useShutdown() {
   const { data: state, error, reload } = useQuery(api.shutdownState);
   useEveryMinute(reload);
-  useChanged(["shutdown", "plan", "settings", "sessions"], reload);
+  useChanged(["shutdown", "plan", "settings", "sessions", "review"], reload);
   return { state, error, reload };
 }

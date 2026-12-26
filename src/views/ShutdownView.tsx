@@ -5,6 +5,7 @@ import type { ShutdownState } from "../bindings/ShutdownState";
 import { ErrorNote, Page } from "../components/Page";
 import { EVIDENCE } from "../lib/evidence";
 import { api } from "../lib/api";
+import { opensAgain } from "../lib/dates";
 import { useDraft } from "../lib/drafts";
 import { useSubmitKey } from "../lib/shortcuts";
 import { useRun } from "../lib/useRun";
@@ -17,6 +18,7 @@ export function ShutdownView({
   unlogged,
   onOpenLog,
   onOpenPlan,
+  onOpenReview,
 }: {
   state: ShutdownState | undefined;
   /** Reading the state failed (the last one read stays on screen). */
@@ -25,6 +27,7 @@ export function ShutdownView({
   unlogged: number;
   onOpenLog: () => void;
   onOpenPlan: (date: string) => void;
+  onOpenReview: () => void;
 }) {
   // The checklist being edited, null while it isn't; a kept draft opens the editor again.
   const editing = useDraft<ItemText[] | null>("checklist", null);
@@ -100,6 +103,15 @@ export function ShutdownView({
             </p>
           )}
 
+          {state.reviewWaiting && (
+            <p className="border-rule mt-8 border-t pt-6" data-testid="review-waiting">
+              Today is the day of your weekly review.{" "}
+              <LinkButton tone="deep" onClick={onOpenReview}>
+                Do it first
+              </LinkButton>
+            </p>
+          )}
+
           {state.openLoops.length > 0 && (
             <section
               className="border-rule mt-8 border-t pt-6"
@@ -132,7 +144,9 @@ export function ShutdownView({
           </section>
 
           <ErrorNote message={error ?? loadError} />
-          <p className="text-muted mt-8 text-sm">This closes Bollingen until tomorrow.</p>
+          <p className="text-muted mt-8 text-sm">
+            After this, Bollingen stays closed until {opensAgain(state)}.
+          </p>
           <div className="mt-3 flex items-center gap-4">
             <button type="submit" className="btn btn-primary">
               Shutdown complete

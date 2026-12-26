@@ -1,10 +1,17 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import type { AppInfo } from "./bindings/AppInfo";
 import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
-import { block, dayPlan, endedSession, settings, shutdownState } from "./test/fixtures";
+import {
+  block,
+  dayPlan,
+  endedSession,
+  openSession,
+  settings,
+  shutdownState,
+} from "./test/fixtures";
 
 vi.mock("./lib/api", async () => ({ api: (await import("./test/api")).fakeApi }));
 
@@ -142,4 +149,22 @@ it("keeps the undo of a deleted session while you look at another page", async (
   fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
   await settle();
   expect(callsTo("restoreSession")).toEqual([["s1"]]);
+});
+
+it("lifts the calm in the morning by itself, and never hides a session under it", async () => {
+  vi.useFakeTimers();
+  reply("shutdownState", shutdownState({ done: true }));
+  render(<App />);
+  await settle();
+  expect(screen.getByTestId("calm")).toBeTruthy();
+  reply("currentSession", openSession());
+  await changed("sessions");
+  expect(screen.queryByTestId("calm")).toBeNull();
+  expect(screen.getByTestId("remaining")).toBeTruthy();
+  reply("currentSession", null);
+  await changed("sessions");
+  expect(screen.getByTestId("calm")).toBeTruthy();
+  reply("shutdownState", shutdownState({ done: false }));
+  await act(async () => void vi.advanceTimersByTime(60_000));
+  expect(screen.queryByTestId("calm")).toBeNull();
 });

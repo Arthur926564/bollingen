@@ -161,6 +161,7 @@ export function App() {
                 loadError={shutdown.error}
                 unlogged={sessions.awaitingLog.length}
                 onOpenLog={() => setView("focus")}
+                onOpenReview={() => setView("review")}
                 onOpenPlan={(date) => {
                   setPlanDate(date);
                   setView("plan");

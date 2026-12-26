@@ -179,6 +179,8 @@ export const shutdownState = (over: Partial<ShutdownState> = {}): ShutdownState 
   completedAt: null,
   undoMsLeft: 0,
   tomorrowDate: "2026-12-09",
+  dayStartHour: 4,
+  reviewWaiting: false,
   tomorrow: [],
   openLoops: [],
   ...over,

@@ -4,6 +4,7 @@ import type { ShutdownState } from "../bindings/ShutdownState";
 import { api } from "../lib/api";
 import { useRun } from "../lib/useRun";
 import { ErrorNote } from "./Page";
+import { opensAgain } from "../lib/dates";
 import { clockLabel } from "../lib/timeline";
 
 const time = (ms: number) => {
@@ -32,8 +33,9 @@ export function Calm({ state }: { state: ShutdownState }) {
           Shutdown complete at {state.completedAt !== null ? time(state.completedAt) : "—"}.
           {first
             ? ` Tomorrow starts with “${first.title || "Untitled"}” at ${clockLabel(first.startMin)}.`
-            : " Bollingen opens again tomorrow."}
+            : ""}
         </p>
+        <p className="text-muted mt-1">Bollingen opens again on {opensAgain(state)}.</p>
         {/* Keeps its height, so that nothing moves when Undo goes. */}
         <div className="text-muted mt-12 min-h-6">
           {undoable && (
@@ -44,7 +46,7 @@ export function Calm({ state }: { state: ShutdownState }) {
               </LinkButton>
             </p>
           )}
-          <ErrorNote message={error} />
+          <ErrorNote message={undoable ? error : undefined} />
         </div>
       </div>
     </div>

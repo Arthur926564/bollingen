@@ -30,7 +30,9 @@ it("undoes a shutdown pressed by mistake, for as long as the core says", async (
 it("then offers nothing: the day is closed", () => {
   render(<Calm state={done(0)} />);
   expect(screen.queryAllByRole("button")).toEqual([]);
-  expect(screen.getByTestId("calm").textContent).toContain("Bollingen opens again tomorrow.");
+  expect(screen.getByTestId("calm").textContent).toContain(
+    "Bollingen opens again on Wednesday at 04:00.",
+  );
 });
 
 it("says why when the undo is refused", async () => {
@@ -39,4 +41,7 @@ it("says why when the undo is refused", async () => {
   fireEvent.click(undo() as HTMLElement);
   await settle();
   expect(screen.getByRole("alert").textContent).toBe("This workday is over. See you tomorrow.");
+  // With the offer, the reason goes too.
+  act(() => void vi.advanceTimersByTime(30_000));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
