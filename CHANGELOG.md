@@ -6,7 +6,7 @@ before 1.0, a minor version may change things in ways you notice.
 ## Unreleased
 
 - **Take back a session.** Started or logged one by mistake? Press **Delete this session** on the log form, or press the session in
-  your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds.
+  your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session.
 
 ## 0.3.0
 

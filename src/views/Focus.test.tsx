@@ -445,7 +445,10 @@ describe("Deleting a session", () => {
     );
 
     reply("awaitingLog", [endedSession()]);
-    undoKey();
+    // From the keyboard: the button that has the focus goes.
+    const button = screen.getByRole("button", { name: /^Undo/ });
+    button.focus();
+    fireEvent.click(button);
     await settle();
     await changed("sessions");
     expect(callsTo("restoreSession")).toEqual([["s1"]]);
@@ -617,6 +620,63 @@ describe("Deleting a session", () => {
     undoKey();
     await settle();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps an undo's error no longer than its note, nor past the next delete", async () => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    reply("awaitingLog", [endedSession()]);
+    refuse("restoreSession", "database is locked");
+    render(<Page />);
+    await settle();
+    fireEvent.click(deleteThis());
+    await settle();
+    undoKey();
+    await settle();
+    screen.getByRole("alert");
+    clock.mockReturnValue(2000);
+    fireEvent.click(deleteThis());
+    await settle();
+    expect(callsTo("deleteSession")).toHaveLength(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+    clock.mockRestore();
+
+    vi.useFakeTimers();
+    // The timer of an offer made before the clock was faked can't be moved on: make another.
+    vi.spyOn(performance, "now").mockReturnValue(9000);
+    fireEvent.click(deleteThis());
+    await settle();
+    undoKey();
+    await settle();
+    screen.getByRole("alert");
+    act(() => void vi.advanceTimersByTime(SESSION_UNDO_MS));
+    expect(note()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it("keeps the undo of a session deleted while another is being put back", async () => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const [first, second] = [logged("s1", "First"), logged("s2", "Second")];
+    reply("recentSessions", [first, second]);
+    reply("lookBack", all([first, second]));
+    let answer = (): void => {};
+    reply("restoreSession", () => new Promise((done) => (answer = () => done(null))));
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    fireEvent.click(deleteOf("First"));
+    await settle();
+    undoKey();
+    await settle();
+    clock.mockReturnValue(2000);
+    fireEvent.click(deleteOf("Second"));
+    await settle();
+    answer();
+    await settle();
+    expect(callsTo("restoreSession")).toEqual([["s1"]]);
+    expect(note()?.textContent).toContain("Second");
+    clock.mockRestore();
   });
 
   it("withdraws the undo once another session starts", async () => {
