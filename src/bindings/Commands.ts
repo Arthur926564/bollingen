@@ -67,7 +67,11 @@ session_ended: { args: { id: string, }, result: EndedSession, }, session_awaitin
 /**
  * Past sessions that mention every one of `words`; without any, all of them.
  */
-session_look_back: { args: { words: string, }, result: LookBack, }, session_delete: { args: { id: string, }, result: null, }, distraction_record: { args: { note: string, }, result: null, }, session_pause_note: { args: { sessionId: string, text: string, }, result: null, }, focus_context: { args: Record<symbol, never>, result: FocusContext, }, scoreboard_load: { args: Record<symbol, never>, result: Scoreboard, }, goal_set: { args: { statement: string, }, result: Goal, }, goal_history: { args: Record<symbol, never>, result: Array<Goal>, }, 
+session_look_back: { args: { words: string, }, result: LookBack, }, session_delete: { args: { id: string, }, result: null, }, 
+/**
+ * Undo `session_delete`.
+ */
+session_restore: { args: { id: string, }, result: null, }, distraction_record: { args: { note: string, }, result: null, }, session_pause_note: { args: { sessionId: string, text: string, }, result: null, }, focus_context: { args: Record<symbol, never>, result: FocusContext, }, scoreboard_load: { args: Record<symbol, never>, result: Scoreboard, }, goal_set: { args: { statement: string, }, result: Goal, }, goal_history: { args: Record<symbol, never>, result: Array<Goal>, }, 
 /**
  * `week_of` is any date (YYYY-MM-DD) in the week to change; omitted means this week.
  */
