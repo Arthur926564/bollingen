@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SESSION_UNDO_MS } from "../components/UndoNote";
 import { clearDrafts } from "../lib/drafts";
 import { useSessionState } from "../lib/useSessionState";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
@@ -9,9 +10,9 @@ import { Focus } from "./Focus";
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
 
 /** As App shows it: the session's state, and the page. */
-function Page() {
+function Page({ startSignal = 0 }: { startSignal?: number }) {
   const sessions = useSessionState();
-  const requests = { startSignal: 0, endRequested: false, clearEndRequest: () => {} };
+  const requests = { startSignal, endRequested: false, clearEndRequest: () => {} };
   return <Focus sessions={sessions} requests={requests} />;
 }
 const field = (name: string) =>
@@ -400,5 +401,188 @@ describe("Past sessions", () => {
     await settle();
     expect(screen.getByRole("alert").textContent).toMatch(/^Minutes must be/);
     expect(field("accomplished").value).toBe("Three pages");
+  });
+});
+
+describe("Deleting a session", () => {
+  const minutes = 60_000;
+  const logged = (id: string, intention: string) =>
+    session({ id, intention, status: "completed", loggedAt: 5, loggedMinutes: 2, quality: 3 });
+  const all = (sessions: ReturnType<typeof session>[]) => ({
+    count: sessions.length,
+    minutes: 2,
+    since: "2026-12-08",
+    sessions,
+  });
+  const undoKey = () =>
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "z", ctrlKey: true });
+  const deleteThis = () => screen.getByRole("button", { name: "Delete this session" });
+  const deleteOf = (intention: string) =>
+    screen.getByRole("button", { name: `Delete the session of Tue 8 Dec 2026: ${intention}` });
+  const note = () => screen.queryByTestId("undo");
+
+  it("takes back a session started by mistake, without logging it, and Ctrl Z returns it", async () => {
+    reply("awaitingLog", [endedSession()]);
+    // As the backend does: the pages hear of it before the call returns.
+    reply("deleteSession", async () => {
+      reply("awaitingLog", []);
+      await changed("sessions");
+      return null;
+    });
+    const { rerender } = render(<Page />);
+    await settle();
+    type("accomplished", "Two pages");
+    fireEvent.click(deleteThis());
+    await settle();
+    expect(callsTo("deleteSession")).toEqual([["s1"]]);
+    expect(callsTo("logSession")).toEqual([]);
+    expect(note()?.textContent).toContain("Deleted “Write the chapter”.");
+    // Not in the form's field, where Ctrl Z would be the field's own.
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: "Start a deep session" }),
+    );
+
+    reply("awaitingLog", [endedSession()]);
+    undoKey();
+    await settle();
+    await changed("sessions");
+    expect(callsTo("restoreSession")).toEqual([["s1"]]);
+    expect(note()).toBeNull();
+    expect(field("accomplished").value).toBe("Two pages");
+
+    // A request to start still goes to the field, while the note shows.
+    fireEvent.click(deleteThis());
+    await settle();
+    // The press came too soon after the last delete to count.
+    expect(callsTo("deleteSession")).toHaveLength(1);
+    vi.useFakeTimers({ now: Date.now() + 1000, toFake: ["Date"] });
+    fireEvent.click(deleteThis());
+    await settle();
+    expect(callsTo("deleteSession")).toHaveLength(2);
+    expect(document.activeElement).not.toBe(field("intention"));
+    rerender(<Page startSignal={1} />);
+    expect(document.activeElement).toBe(field("intention"));
+  });
+
+  it("can be undone for 30 seconds, and the start form doesn't take the focus after", async () => {
+    reply("awaitingLog", [endedSession()]);
+    render(<Page />);
+    await settle();
+    vi.useFakeTimers();
+    reply("awaitingLog", []);
+    fireEvent.click(deleteThis());
+    await settle();
+    await changed("sessions");
+    act(() => void vi.advanceTimersByTime(SESSION_UNDO_MS - 1));
+    expect(note()).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(note()).toBeNull();
+    expect(document.activeElement).not.toBe(field("intention"));
+  });
+
+  it("deletes one session on a double click, not the one that takes its place", async () => {
+    const [first, second] = [logged("s1", "A mistake"), logged("s2", "Real work")];
+    reply("recentSessions", [first, second]);
+    reply("lookBack", all([first, second]));
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    let answer = (): void => {};
+    reply("deleteSession", () => new Promise((done) => (answer = () => done(null))));
+    fireEvent.click(deleteOf("A mistake"));
+    fireEvent.click(deleteOf("A mistake"));
+    reply("lookBack", all([second]));
+    await changed("sessions");
+    fireEvent.click(deleteOf("Real work"));
+    answer();
+    await settle();
+    fireEvent.click(deleteOf("Real work"));
+    await settle();
+    expect(callsTo("deleteSession")).toEqual([["s1"]]);
+    expect(note()?.textContent).toContain("A mistake");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Past sessions" }));
+  });
+
+  it("leaves no dead end when the only session is deleted", async () => {
+    const only = logged("s1", "A mistake");
+    reply("recentSessions", [only]);
+    reply("lookBack", all([only]));
+    render(<Page />);
+    await settle();
+    screen.getByText("Press a session to read, correct or delete it.");
+    fireEvent.click(screen.getByRole("button", { name: "A mistake" }));
+    await settle();
+    reply("recentSessions", []);
+    reply("lookBack", { count: 0, minutes: 0, since: null, sessions: [] });
+    fireEvent.click(deleteOf("A mistake"));
+    await settle();
+    await changed("sessions");
+    screen.getByRole("heading", { name: "Recent sessions" });
+    screen.getByText("Finished sessions appear here.");
+    expect(note()).not.toBeNull();
+  });
+
+  it("offers it for a session that isn't logged, but not beside an open correction", async () => {
+    const [done, waiting] = [logged("s1", "Done"), session({ id: "s2", intention: "Waiting" })];
+    reply("recentSessions", [done, waiting]);
+    reply("lookBack", all([done, waiting]));
+    reply("endedSession", endedSession({ session: { ...done, focusedMs: 2 * minutes } }));
+    render(<Page />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await settle();
+    deleteOf("Waiting");
+    fireEvent.click(screen.getByRole("button", { name: /^Correct the log of/ }));
+    await settle();
+    expect(screen.queryByRole("button", { name: /^Delete the session of .*Done$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete this session" })).toBeNull();
+    // Deleting another leaves the correction and what was typed in it.
+    type("accomplished", "Half a correction");
+    fireEvent.click(deleteOf("Waiting"));
+    reply("lookBack", all([done]));
+    await settle();
+    await changed("sessions");
+    expect(field("accomplished").value).toBe("Half a correction");
+  });
+
+  it("says why when it is refused, and offers no undo", async () => {
+    reply("awaitingLog", [endedSession()]);
+    refuse("deleteSession", "database is locked");
+    render(<Page />);
+    await settle();
+    fireEvent.click(deleteThis());
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe("database is locked");
+    expect(note()).toBeNull();
+    // It can be tried again at once.
+    reply("deleteSession", null);
+    fireEvent.click(deleteThis());
+    await settle();
+    expect(callsTo("deleteSession")).toHaveLength(2);
+    expect(note()).not.toBeNull();
+    // A refused undo stays, to try again.
+    refuse("restoreSession", "database is locked");
+    undoKey();
+    await settle();
+    expect(screen.getByRole("alert").textContent).toBe("database is locked");
+    expect(note()).not.toBeNull();
+  });
+
+  it("withdraws the undo once another session starts", async () => {
+    reply("awaitingLog", [endedSession()]);
+    render(<Page />);
+    await settle();
+    reply("awaitingLog", []);
+    fireEvent.click(deleteThis());
+    await settle();
+    await changed("sessions");
+    reply("currentSession", openSession({ session: session({ id: "s2" }) }));
+    await changed("sessions");
+    reply("currentSession", null);
+    reply("awaitingLog", [endedSession({ session: session({ id: "s2" }) })]);
+    await changed("sessions");
+    deleteThis();
+    expect(note()).toBeNull();
   });
 });

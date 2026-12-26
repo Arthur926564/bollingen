@@ -115,7 +115,7 @@ export const SHORTCUTS = {
   undo: {
     undo: {
       show: "Ctrl Z",
-      label: "Undo deleting a block (for 8 seconds)",
+      label: "Undo a delete, while its note shows",
       keys: [k("z", { ctrl: true })],
     },
   },

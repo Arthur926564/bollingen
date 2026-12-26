@@ -4,15 +4,17 @@ import { useShortcuts } from "../lib/shortcuts";
 
 /** How long a delete, or a move the app suggested, can be undone (the owner's Q8). */
 export const UNDO_MS = 8000;
+/** A session holds notes nobody can write again, and no other screen brings it back (D60). */
+export const SESSION_UNDO_MS = 30_000;
 
 /** What was deleted last, for as long as it can be undone. */
-export function useUndo<T>() {
+export function useUndo<T>(ms = UNDO_MS) {
   const [deleted, setDeleted] = useState<T>();
   useEffect(() => {
     if (deleted === undefined) return;
-    const id = setTimeout(() => setDeleted(undefined), UNDO_MS);
+    const id = setTimeout(() => setDeleted(undefined), ms);
     return () => clearTimeout(id);
-  }, [deleted]);
+  }, [deleted, ms]);
   const forget = useCallback(() => setDeleted(undefined), []);
   return { deleted, offer: setDeleted as (what: T) => void, forget };
 }
@@ -21,10 +23,13 @@ export function useUndo<T>() {
 export function UndoNote({
   title,
   did = "Deleted",
+  untitled = "the block",
   onUndo,
 }: {
   title: string | undefined;
   did?: "Deleted" | "Moved";
+  /** What to call one without a title. */
+  untitled?: string;
   onUndo: () => void;
 }) {
   const shown = title !== undefined;
@@ -41,7 +46,7 @@ export function UndoNote({
           data-testid="undo"
         >
           <span className="truncate">
-            {did} {title ? `“${title}”` : "the block"}.
+            {did} {title ? `“${title}”` : untitled}.
           </span>
           <button type="button" className="btn shrink-0 px-2.5 py-1" onClick={onUndo}>
             Undo <kbd>{keyLabel("Ctrl Z")}</kbd>

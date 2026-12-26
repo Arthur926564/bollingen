@@ -13,12 +13,15 @@ import { NumberField } from "../NumberField";
 export function StartForm({
   defaultMinutes,
   focusSignal,
+  takeFocus = true,
   context = [],
   onStart,
 }: {
   defaultMinutes: number;
   /** Changes when the tray or a shortcut asks to start: focus the intention field. */
   focusSignal: number;
+  /** Whether the form takes the focus as it appears. */
+  takeFocus?: boolean;
   /** Quiet facts from your record, shown above the form. */
   context?: ContextLine[];
   onStart: (session: NewSession) => Promise<unknown>;
@@ -41,7 +44,11 @@ export function StartForm({
   useSubmitKey(() => form.current?.requestSubmit());
   const set = (patch: Partial<NewSession>) => typed.set((d) => ({ ...d, ...patch }));
 
-  useEffect(() => intention.current?.focus(), [focusSignal]);
+  // What counts is how things were when the form appeared: it doesn't take the focus later.
+  const [unasked] = useState(takeFocus ? undefined : focusSignal);
+  useEffect(() => {
+    if (focusSignal !== unasked) intention.current?.focus();
+  }, [focusSignal, unasked]);
 
   const startNow = (fill: { intention: string }) => {
     // Not a submit, so ask for what a submit checks: a length out of range.

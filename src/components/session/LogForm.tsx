@@ -17,10 +17,13 @@ export function LogForm({
   ended,
   onLog,
   onCancel,
+  onDelete,
 }: {
   ended: EndedSession;
   onLog: (entry: SessionLog) => Promise<unknown>;
   onCancel?: () => void;
+  /** Take the whole session back: it was started by mistake, or wasn't work. */
+  onDelete?: () => Promise<unknown>;
 }) {
   const { session } = ended;
   const correcting = session.loggedAt !== null;
@@ -147,7 +150,7 @@ export function LogForm({
         </LinkButton>
       )}
       <ErrorNote message={error} />
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <button type="submit" className="btn btn-primary">
           Save log <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
         </button>
@@ -162,6 +165,11 @@ export function LogForm({
           >
             Cancel
           </button>
+        )}
+        {onDelete && (
+          <LinkButton className="ml-auto" onClick={() => void run(onDelete())}>
+            Delete this session
+          </LinkButton>
         )}
       </div>
     </form>
