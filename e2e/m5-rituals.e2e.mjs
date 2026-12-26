@@ -50,6 +50,7 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.goTo("shutdown");
     await app.waitForText("Thesis: results section", "[data-testid=tomorrow]");
     await app.waitForText("Thesis: methods: the sampling", "[data-testid=open-loops]");
+    await app.waitForText("After this, Bollingen stays closed until Thursday at 04:00.");
     await app.screenshot("m5-shutdown");
 
     await app.press("Control", "Enter");
@@ -81,6 +82,7 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.press("1");
     await sleep(300);
     await app.waitForText("Your workday is over.", "[data-testid=calm]");
+    await app.waitForText("Bollingen opens again on Thursday at 04:00.");
     await app.screenshot("m5-closed");
   } finally {
     await app.quit();

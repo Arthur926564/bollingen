@@ -55,7 +55,7 @@ The numbers in brackets are the keys that open each screen.
 5. **Evening: shut down.** Open Shutdown (`4`), see what you left open today with its next
    step, go through the checklist, and press
    _Shutdown complete_. Bollingen then stays closed until the next day starts (04:00 by
-   default): work you could go back to at any time isn't over. Pressed by mistake? _Undo_ is there for 30 seconds. If something truly
+   default; if you work at night, set _A new day starts at_ in Settings first): work you could go back to at any time isn't over. Pressed by mistake? _Undo_ is there for 30 seconds. If something truly
    urgent comes up later, do it without Bollingen.
 
 ## A typical week

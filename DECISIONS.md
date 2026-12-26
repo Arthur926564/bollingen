@@ -1201,11 +1201,14 @@ but it stays in the list, with a rating nobody gave.
 "Reopen the workday" stood on the calm screen all evening, two presses away (D17). But the ritual ends the day because there is no going back:
 an app that reopens whenever you feel like it keeps the day open in your head. The owner's view, and the point of the method.
 
-- **Undo for 30 seconds,** for a press by mistake. The core says how long is left and refuses after that, so restarting the app or setting the
-  clock back gives no more. An undone shutdown never was: the evening reminder still comes, which a reopened day didn't get.
+- **Undo for 30 seconds,** for a press by mistake. The core says how long is left and refuses after that, so restarting the app gives no more.
+  Changing the computer's clock can still get round it; we don't fight that. An undone shutdown never was: the evening reminder still comes, which a reopened day didn't get.
 - **Then nothing to press until the next day begins** (04:00 by default). Nor can you read your notes or change a setting until then.
   Something truly urgent can be done without the app.
-- **The Shutdown page says so before you press:** "This closes Bollingen until tomorrow."
+- **The Shutdown page says so before you press, with the moment:** "After this, Bollingen stays closed until Thursday at 04:00." Not "tomorrow",
+  which at 01:00 is wrong. The calm screen says it too.
+- **Nothing calls you back:** no reminder after the shutdown, so none for the weekly review either. On its day the Shutdown page says it still waits.
+- **A clock that ran ahead** when you shut down closes no day to come: that shutdown is cleared once the clock is right.
 - **A day that an older version reopened stays open:** its record is read as before, but no new one is written.
 
 ## Open questions for me
