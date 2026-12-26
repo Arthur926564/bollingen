@@ -75,6 +75,17 @@ describe("RunningSession keys", () => {
     expect(controls.end).toHaveBeenCalledWith(false);
   });
 
+  it("says what to do about a mis-start for the first five minutes, with the end choices", () => {
+    const line = () => screen.queryByText(/^Started by mistake\?/);
+    setup({}, openSession({ focusedMs: 5 * 60_000 - 2000 }));
+    expect(line()).toBeNull();
+    fireEvent.keyDown(document.body, { key: "e" });
+    screen.getByRole("button", { name: /^End early/ });
+    expect(line()).not.toBeNull();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(line()).toBeNull();
+  });
+
   it("sends a pause note again when it was refused", async () => {
     const pauseNote = vi
       .fn<SessionControls["pauseNote"]>()

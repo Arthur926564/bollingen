@@ -185,7 +185,7 @@ test("abandoned and unlogged sessions never count as logged time", async () => {
     await app.clickButton("Start session");
     await app.waitForText("Working on");
     await app.clickButton("End");
-    await app.clickButton("Abandon");
+    await app.clickButton("End early");
     await app.waitForText("Session ended early");
     await app.waitForText("What got in the way? (optional)");
     await app.clickButton("Save log");

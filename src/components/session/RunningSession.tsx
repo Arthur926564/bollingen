@@ -8,6 +8,9 @@ import { useNow } from "../../lib/useNow";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 
+/** For this long, the end choices say what to do about a session started by mistake. */
+const MIS_START_MS = 5 * 60_000;
+
 export interface SessionControls {
   toggle: () => Promise<unknown>;
   end: (abandoned: boolean) => Promise<unknown>;
@@ -66,6 +69,7 @@ export function RunningSession({
     mini: working(() => run(controls.mini())),
   });
 
+  const misStart = liveFocusedMs(open, now) < MIS_START_MS;
   const focusedMin = Math.floor(liveFocusedMs(open, now) / 60_000);
 
   return (
@@ -167,11 +171,16 @@ export function RunningSession({
               End and log <kbd>Enter</kbd>
             </button>
             <button type="button" className="btn" onClick={() => run(controls.end(true))}>
-              Abandon <kbd>A</kbd>
+              End early <kbd>A</kbd>
             </button>
             <button type="button" className="btn" onClick={() => setEnding(false)}>
               Keep going <kbd>Esc</kbd>
             </button>
+            {misStart && (
+              <p className="text-muted basis-full text-sm">
+                Started by mistake? End it, then delete it on the next page.
+              </p>
+            )}
           </div>
         ) : (
           <div key="controls" className="flex flex-wrap items-center gap-3">
