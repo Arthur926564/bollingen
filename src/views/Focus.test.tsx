@@ -298,6 +298,11 @@ describe("Past sessions", () => {
     await settle();
     expect(document.querySelector("[aria-current=true]")).toBeNull();
     expect(document.activeElement).toBe(field("findWork"));
+    // The next one you press is shown just the same.
+    fireEvent.click(screen.getByRole("button", { name: "Back to recent" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Thesis" })[0] as HTMLElement);
+    await settle();
+    expect(document.activeElement).toBe(screen.getAllByRole("listitem")[0]);
   });
 
   it("keeps the focus in the search when the session you pressed can't be shown", async () => {
@@ -309,6 +314,12 @@ describe("Past sessions", () => {
     await settle();
     expect(screen.getByRole("alert").textContent).toBe("database is locked");
     expect(document.activeElement).toBe(field("findWork"));
+    // Shown on a later try, it doesn't call you back from elsewhere.
+    field("intention").focus();
+    reply("lookBack", { ...found, count: 2, sessions: [thesis, session({ id: "s2" })] });
+    await changed("sessions");
+    expect(document.querySelector("[aria-current=true]")).not.toBeNull();
+    expect(document.activeElement).toBe(field("intention"));
   });
 
   it("corrects a log where it stands, and Ctrl Enter means that form", async () => {

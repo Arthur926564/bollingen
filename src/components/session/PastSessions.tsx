@@ -36,6 +36,8 @@ export function PastSessions({
   const arrive = (entry: HTMLElement | null) => {
     if (!entry || arrived.current) return;
     arrived.current = true;
+    // Loaded only on a second try, after you went elsewhere: stay there.
+    if (document.activeElement !== field.current) return;
     entry.focus({ preventScroll: true });
     entry.scrollIntoView({ block: "center" });
   };
