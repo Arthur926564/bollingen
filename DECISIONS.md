@@ -1247,7 +1247,7 @@ Polish keyboard could no longer type ś and ó anywhere.
   and it would be taken from all of them. `Alt+Shift+D` is taken from Word, where it writes the date. Not tried yet on a real computer with two keyboard layouts, where `Alt+Shift` alone switches between them.
 - **A file from Linux or a Mac brings its `Ctrl+Alt` shortcuts,** so importing it on Windows changes them the same way, your own too, and says which.
 - **An installed copy keeps its shortcuts,** as with any default (plan 3.9): they may be a choice. The changelog says where to change them.
-- **`Ctrl+Alt` with a function key stays:** those type nothing. So does a longer one you chose yourself, such as `Ctrl+Alt+Shift+S`, though that types Ś.
+- **`Ctrl+Alt` with a function key stays:** those type nothing. A longer one you chose yourself stays too, such as `Ctrl+Alt+Shift+S`, though that types Ś.
 
 ## D64 — An app that can't open its data says so, and never starts empty next to a copy (2026-12-28)
 
