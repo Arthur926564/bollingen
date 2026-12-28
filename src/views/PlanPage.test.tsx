@@ -258,8 +258,10 @@ describe("Plan's week", () => {
     expect(screen.getByTestId("week-exported").textContent).toBe(
       "Exported 3 blocks to /downloads/bollingen-week-of-2026-12-07.ics",
     );
-    // What it says is about that week; the titles stay out of the next one too.
+    // What it says is about that week; the titles stay out of the next one too, also after a day.
     await press("]");
+    await press("w");
+    await press("w");
     expect(screen.queryByTestId("week-exported")).toBeNull();
     refuse("exportWeek", "There is nothing to export");
     await click("Export week…");

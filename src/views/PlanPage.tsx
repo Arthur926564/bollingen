@@ -21,11 +21,15 @@ export function PlanPage({
   initialWeek?: boolean;
 }) {
   const [place, setPlace] = useState<Place>({ week: initialWeek, date: initialDate });
+  // Here, so that it holds when you look at a day before you export.
+  const [hideTitles, setHideTitles] = useState(false);
   return place.week ? (
     <WeekView
       switched={place.switched}
       initialDate={place.date}
       onDay={(date, block) => setPlace({ switched: true, week: false, date, block })}
+      hideTitles={hideTitles}
+      onHideTitles={setHideTitles}
     />
   ) : (
     <PlanView

@@ -13,7 +13,7 @@ export function WeekExport({
   onHideTitles,
 }: {
   date: string;
-  /** Kept by the page: for a shared calendar, the next week's titles are as private. */
+  /** Kept by Plan: for a shared calendar, the next file's titles are as private. */
   hideTitles: boolean;
   onHideTitles: (hide: boolean) => void;
 }) {
