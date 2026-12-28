@@ -13,6 +13,7 @@ before 1.0, a minor version may change things in ways you notice.
   evening, and no reminder comes after it. Pressed by mistake? **Undo** is there for 30 seconds.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
+- **Notifications on Linux can't be cut off by a bad message.** One from another program could have silenced them until you restarted Bollingen.
 
 ## 0.3.0
 
