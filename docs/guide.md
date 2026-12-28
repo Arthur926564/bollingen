@@ -72,6 +72,11 @@ The numbers in brackets are the keys that open each screen.
   blocks. **See the week** shows them among everything else (`W` in Plan). The if-then plan shows above the start form all next week, and the next
   review asks whether it happened.
 
+To have a week in Google Calendar or Outlook too, press **Export week…** in Plan's week. It saves an .ics file in your Downloads folder, for the
+other calendar to import. The file is a copy: what you change in Bollingen afterwards doesn't follow, and importing the week again may show every
+block twice. Import it into a calendar of its own there, and you can delete that one before you import again. What Bollingen got from an imported
+calendar is left out.
+
 ## Words the app uses
 
 | Word                  | Meaning                                                                                                           |

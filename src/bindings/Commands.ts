@@ -30,6 +30,7 @@ import type { SessionLog } from "./SessionLog";
 import type { Settings } from "./Settings";
 import type { ShutdownItem } from "./ShutdownItem";
 import type { ShutdownState } from "./ShutdownState";
+import type { WeekExported } from "./WeekExported";
 import type { WeekPlan } from "./WeekPlan";
 import type { WeekTarget } from "./WeekTarget";
 import type { WeeklyReview } from "./WeeklyReview";
@@ -45,7 +46,11 @@ export type Commands = { blocking_status: { args: Record<symbol, never>, result:
  * Error kinds tell the page what to suggest: `auth` and `failed` the terminal command,
  * `start` the helper's log, `conflict` and `busy` nothing.
  */
-helper_enable: { args: Record<symbol, never>, result: null, }, blocklist_list: { args: Record<symbol, never>, result: Array<BlockEntry>, }, blocklist_add: { args: { kind: EntryKind, value: string, }, result: BlockEntry, }, blocklist_set_enabled: { args: { id: string, enabled: boolean, }, result: null, }, blocklist_remove: { args: { id: string, }, result: null, }, data_export_json: { args: Record<symbol, never>, result: string, }, data_export_csv: { args: Record<symbol, never>, result: string, }, 
+helper_enable: { args: Record<symbol, never>, result: null, }, blocklist_list: { args: Record<symbol, never>, result: Array<BlockEntry>, }, blocklist_add: { args: { kind: EntryKind, value: string, }, result: BlockEntry, }, blocklist_set_enabled: { args: { id: string, enabled: boolean, }, result: null, }, blocklist_remove: { args: { id: string, }, result: null, }, data_export_json: { args: Record<symbol, never>, result: string, }, 
+/**
+ * The week `date` is in as an .ics file, to copy into another calendar (D68).
+ */
+data_export_week: { args: { date: string, hideTitles: boolean, }, result: WeekExported, }, data_export_csv: { args: Record<symbol, never>, result: string, }, 
 /**
  * Replace all data with an export. The current database is backed up first.
  */

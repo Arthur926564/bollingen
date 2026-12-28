@@ -2,10 +2,10 @@
 
 use super::{io_err, CommandResult};
 use crate::events::Topic;
-use crate::export::{export_dirs, first_permitted, private, stamp};
+use crate::export::{export_dirs, first_permitted, private, stamp, write_text};
 use crate::hotkeys;
-use crate::state::{now_ms, today, AppState};
-use bollingen_core::{keep, settings, transfer};
+use crate::state::{now_ms, today, tz, AppState};
+use bollingen_core::{calendar, keep, settings, transfer};
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, State};
@@ -17,15 +17,35 @@ pub fn data_export_json(app: AppHandle, state: State<'_, AppState>) -> CommandRe
     let doc = transfer::export_json(&state.db(), now_ms())?;
     let text = serde_json::to_string_pretty(&doc).map_err(io_err)?;
     let name = format!("bollingen-export-{}.json", stamp());
-    let path = first_permitted(&export_dirs(&app, &state), |dir| {
-        std::fs::create_dir_all(dir)?;
-        let path = dir.join(&name);
-        std::fs::write(&path, &text)?;
-        private(&path);
-        Ok(path)
-    })
-    .map_err(io_err)?;
+    let path = write_text(&export_dirs(&app, &state), &name, &text).map_err(io_err)?;
     Ok(path.display().to_string())
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct WeekExported {
+    blocks: usize,
+    path: String,
+}
+
+/// The week `date` is in as an .ics file, to copy into another calendar (D68).
+// Off the main thread: it writes a file (plan 2.1).
+#[tauri::command(async)]
+pub fn data_export_week(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    date: String,
+    hide_titles: bool,
+) -> CommandResult<WeekExported> {
+    // Read under the database lock, written after it (plan 2.1).
+    let week = calendar::export::week(&state.db(), Some(&date), hide_titles, now_ms(), &tz())?;
+    let dirs = export_dirs(&app, &state);
+    let path = write_text(&dirs, &week.name, &week.text).map_err(io_err)?;
+    Ok(WeekExported {
+        blocks: week.blocks,
+        path: path.display().to_string(),
+    })
 }
 
 // Off the main thread: it reads or writes files, or every row (plan 2.1).

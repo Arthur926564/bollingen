@@ -39,6 +39,17 @@ pub(crate) fn first_permitted<T>(
     Err(refused.unwrap_or_else(|| std::io::Error::other("no folder to export to")))
 }
 
+/// Writes a text file that only its owner can read, in place of one of that name. Where it went.
+pub(crate) fn write_text(dirs: &[PathBuf], name: &str, text: &str) -> std::io::Result<PathBuf> {
+    first_permitted(dirs, |dir| {
+        std::fs::create_dir_all(dir)?;
+        let path = dir.join(name);
+        std::fs::write(&path, text)?;
+        private(&path);
+        Ok(path)
+    })
+}
+
 /// Owner-only, where the folder's file system has Unix modes. On a FAT or NTFS drive chmod is
 /// refused: the export is still written, and must not be retried in another folder.
 pub(crate) fn private(path: &Path) {

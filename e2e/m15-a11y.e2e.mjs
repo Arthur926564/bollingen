@@ -41,6 +41,10 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
       await app.press("w");
       await app.waitForText("this week", "h1");
       await check(`${what}, the week`);
+      await app.clickButton("Export week…");
+      await app.waitForText("It is a copy", "[role=alertdialog]");
+      await check(`${what}, the export's question`);
+      await app.press("Escape");
       await app.press("[");
       await app.waitForText("Past deep", "[data-week-block]");
       await check(`${what}, last week`);

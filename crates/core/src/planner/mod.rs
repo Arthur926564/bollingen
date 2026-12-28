@@ -220,7 +220,7 @@ fn block_sessions(conn: &Connection, key: &str) -> Result<Vec<BlockSession>> {
     )
 }
 
-fn parse_date(date: &str) -> Result<NaiveDate> {
+pub(crate) fn parse_date(date: &str) -> Result<NaiveDate> {
     date.parse().map_err(|_| Error::invalid("Invalid date."))
 }
 

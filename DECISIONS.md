@@ -72,6 +72,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D65** A weekly target holds until the next one you set
 - **D66** On Linux, lists and menus follow the theme chosen in Settings
 - **D67** The week in Plan is for looking; you edit in the day
+- **D68** A week can be copied into another calendar, once, as a file
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1301,6 +1302,20 @@ Asked for: the whole week at once, not one day after the other. Chosen by the us
   18:00, and more when a block needs it. Hours never get too small to read a title in: then the page scrolls. A block too short for its title still
   says it when pointed at, and to a screen reader.
 - **With the keyboard, the day's heading opens it;** blocks aren't tab stops, or crossing a full week would take dozens of presses.
+
+## D68 — A week can be copied into another calendar, once, as a file (2026-12-28)
+
+Asked for: a way out to Google Calendar or Outlook, since there was only a way in. Compared: a file, a link Bollingen reads by itself, and signing in to each
+service. Chosen by the user: the file.
+
+- **A button in the week saves an .ics file** in Downloads, with every block that isn't over, commitments typed by hand included. What came from an
+  imported calendar stays out: it is already there.
+- **A copy, and it says so.** Other calendars take a file as it is that day. Changes made here don't follow, and whether a second import updates or doubles
+  events is up to them, so the app promises neither.
+- **Titles can be left out,** as a work calendar is often shared: a block then only says its kind. The tick stays while you look at other weeks.
+- **Nothing is stored about it,** and saving a week plans none of its days (D67). The same week saved again replaces the file.
+- **No sign-in, no internet.** Google allows no app keys in open-source code, and Bollingen makes no request of its own. A link it would read by itself
+  waits until someone needs one.
 
 ## Open questions for me
 
