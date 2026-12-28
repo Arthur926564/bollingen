@@ -74,7 +74,11 @@ it("adds a session by hand, says so, and Ctrl Enter starts nothing else", async 
   expect(document.activeElement).toBe(
     screen.getByRole("heading", { name: "Add a session by hand" }),
   );
-  screen.getByText(/^Add only work you really did\./);
+  const warning =
+    "Add only work you really did. An invented hour fools nobody but you, and a record you can't " +
+    "trust is no use. This session will always say it was added by hand.";
+  const said = document.activeElement?.getAttribute("aria-describedby") ?? "";
+  expect(document.getElementById(said)?.textContent).toBe(warning);
   fillIn();
   press(/^Yesterday/);
   press(/Focused/);
@@ -142,7 +146,8 @@ it("says what a time before the day starts means, and refuses what isn't a time"
   open();
   fillIn();
   type("byHandStart", "03:59");
-  screen.getByText("In the night after Tue 8 Dec.");
+  const night = screen.getByText("In the night after Tue 8 Dec.");
+  expect(field("byHandStart").getAttribute("aria-describedby")).toBe(night.id);
   type("byHandStart", "04:00");
   expect(screen.queryByText(/^In the night/)).toBeNull();
   type("byHandStart", "afternoon");
@@ -158,6 +163,10 @@ it("keeps the form and says why when it is refused", async () => {
   fillIn();
   await submit();
   expect(screen.getByRole("alert").textContent).toMatch(/^“Thesis”, from 14:00/);
+  // Refused again for the same reason: brought into view again.
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  await submit();
+  expect(scroll).toHaveBeenCalledWith({ block: "end" });
   expect(field("byHandAccomplished").value).toBe("Sections 1 to 3");
   press("Cancel");
   expect(form()).toBeNull();
@@ -193,8 +202,45 @@ it("ends the undo of a delete, whose time it may have taken", async () => {
   screen.getByTestId("undo");
   open();
   fillIn();
+  refuse("addSessionByHand", "database is locked");
+  await submit();
+  screen.getByTestId("undo");
+  reply("addSessionByHand", reading);
   await submit();
   expect(screen.queryByTestId("undo")).toBeNull();
+});
+
+it("keeps Ctrl Enter from the form above, also pressed twice", async () => {
+  reply("awaitingLog", [endedSession()]);
+  await show();
+  open();
+  await submit();
+  expect(callsTo("logSession")).toEqual([]);
+  fillIn();
+  const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+  await submit();
+  expect(form()).toBeNull();
+  await submit();
+  expect(callsTo("logSession")).toEqual([]);
+  clock.mockReturnValue(1500);
+  await submit();
+  expect(callsTo("logSession")).toHaveLength(1);
+  expect(callsTo("addSessionByHand")).toHaveLength(1);
+  clock.mockRestore();
+});
+
+it("leaves the focus in a search begun before the answer", async () => {
+  await show();
+  open();
+  fillIn();
+  let answer = (): void => {};
+  reply("addSessionByHand", () => new Promise((done) => (answer = () => done(reading))));
+  await submit();
+  field("findWork").focus();
+  type("findWork", "t");
+  answer();
+  await settle();
+  expect(document.activeElement).toBe(field("findWork"));
 });
 
 it("isn't offered before there is a session, nor while the day isn't known", async () => {

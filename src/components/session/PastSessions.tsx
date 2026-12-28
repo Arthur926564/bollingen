@@ -142,7 +142,8 @@ export function PastSessions({
               dayStartHour={dayStartHour}
               onAdd={async (session) => {
                 setByHand(await onAdd(session));
-                focusHeading(PAST_TITLE);
+                // Searching already: stay there.
+                if (document.activeElement !== field.current) focusHeading(PAST_TITLE);
               }}
               onCancel={() => {
                 setByHand(undefined);

@@ -347,6 +347,7 @@ describe("Past sessions", () => {
     type("accomplished", "Three pages");
     fireEvent.click(screen.getByRole("button", { name: /Absorbed/ }));
     // As after a mouse click: the focus is on nothing.
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     await settle();
     expect(callsTo("startSession")).toEqual([]);
@@ -364,9 +365,13 @@ describe("Past sessions", () => {
     ]);
     expect(field("accomplished")).toBeNull();
 
-    // Closed again, the key belongs to the start form.
+    // Closed again, the key belongs to the start form, unless it was only pressed twice.
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    expect(callsTo("startSession")).toEqual([]);
+    clock.mockReturnValue(1500);
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     expect(callsTo("startSession")).toHaveLength(1);
+    clock.mockRestore();
   });
 
   it("gives the focus back to Correct, also when the next frame comes before the button", async () => {

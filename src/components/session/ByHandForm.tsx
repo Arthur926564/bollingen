@@ -13,6 +13,8 @@ import { ErrorNote } from "../Page";
 import { QUALITY_AT_FIRST, QualityField } from "./QualityField";
 
 const TITLE = "by-hand-heading";
+const WARNING = "by-hand-warning";
+const NIGHT = "by-hand-night";
 
 interface Typed {
   intention: string;
@@ -63,6 +65,7 @@ export function ByHandForm({
     if (error) form.current?.scrollIntoView({ block: "end" });
   }, [error]);
   const startMin = parseClock(startedAt, { start: 0, end: 1439 });
+  const night = startMin !== undefined && startMin < dayStartHour * 60;
   const start = useRef<HTMLInputElement>(null);
   useEffect(() => {
     start.current?.setCustomValidity(startMin === undefined ? "Use a time like 14:00." : "");
@@ -77,19 +80,19 @@ export function ByHandForm({
         e.preventDefault();
         // A submit checked both.
         if (startMin === undefined || minutes === undefined) return;
-        setError(undefined);
+        setError(undefined); // The same refusal again is scrolled to again.
         const log = { minutes, quality, accomplished, distractionNotes: "" };
         const session = { intention, date, startMin, noTimerReason, log };
         void run(onAdd(session).then(() => typed.saved(typed.value)));
       }}
     >
       <div>
-        <h2 id={TITLE} className="outline-none">
+        <h2 id={TITLE} aria-describedby={WARNING}>
           Add a session by hand
         </h2>
-        <p className="mt-1">
+        <p id={WARNING} className="mt-1">
           Add only work you really did. An invented hour fools nobody but you, and a record you
-          can't trust is no use. This one will always say it was added by hand.
+          can't trust is no use. This session will always say it was added by hand.
         </p>
       </div>
       <label className="grid gap-1.5">
@@ -131,11 +134,15 @@ export function ByHandForm({
             placeholder="14:00"
             autoComplete="off"
             required
+            aria-describedby={night ? NIGHT : undefined}
             value={startedAt}
             onChange={(e) => set({ startedAt: e.target.value })}
           />
-          {startMin !== undefined && startMin < dayStartHour * 60 && (
-            <span className="text-muted text-sm">In the night after {shortDate(date)}.</span>
+          {night && (
+            // Hidden from the label around it, or it would join the field's name.
+            <span id={NIGHT} aria-hidden className="text-muted text-sm">
+              In the night after {shortDate(date)}.
+            </span>
           )}
         </label>
         <label className="grid content-start gap-1.5">
