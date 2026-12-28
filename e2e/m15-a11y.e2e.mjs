@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DAY, appToday, at, startingAt } from "./clock.mjs";
+import { DAY, appToday, at, iso, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
-import { seedSessions } from "./seed.mjs";
+import { seedPlan, seedSessions } from "./seed.mjs";
 
 // Every screen, in every palette, has no serious or critical accessibility violation (plan 4.7).
 
@@ -18,6 +18,12 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
     dataDir,
     Array.from({ length: 20 }, (_, i) => ({ day: today - i * DAY, minutes: 30 + 10 * (i % 5) })),
   );
+  const kinds = ["deep", "shallow", "break", "admin", "commitment"];
+  // Last week too, for how the week shows a day that is over.
+  const past = kinds.map((kind, i) => ({ kind, title: `Past ${kind}`, start: 540 + i * 60 }));
+  seedPlan(dataDir, iso(today - 7 * DAY), [
+    { blocks: past.map((b) => ({ ...b, end: b.start + 55 })) },
+  ]);
   const app = await launch({ dataDir, env });
   const problems = [];
   const check = async (what) => {
@@ -31,9 +37,16 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
     );
   };
   try {
+    const week = async (what) => {
+      await app.press("w");
+      await app.waitForText("this week", "h1");
+      await check(`${what}, the week`);
+      await app.press("[");
+      await app.waitForText("Past deep", "[data-week-block]");
+      await check(`${what}, last week`);
+    };
     // A plan with every kind of block, before and after a re-plan at 10:30.
     const { date } = await app.invoke("plan_load", { date: null, revision: null });
-    const kinds = ["deep", "shallow", "break", "admin", "commitment"];
     const row = (from) =>
       kinds.map((kind, i) => ({
         kind,
@@ -64,6 +77,8 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
       await app.press("j");
       await check(`${name}, a block chosen`);
       await app.screenshot(`m15-plan-${name}`);
+      await week(name);
+      await app.screenshot(`m15-week-${name}`);
       await app.goTo("review");
       for (let step = 1; step <= 6; step++) {
         await app.click(`[aria-label="Review steps"] li:nth-child(${step}) button`);
@@ -94,6 +109,7 @@ test("axe finds nothing serious on any screen, in any theme or in a session", as
     await app.screenshot("m15-session-settings");
     await app.goTo("plan");
     await app.screenshot("m15-session-plan");
+    await week("in a session");
     await app.goTo("focus");
     await app.press(" ");
     await app.waitForText("Paused");
