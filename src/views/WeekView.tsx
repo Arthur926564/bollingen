@@ -4,6 +4,7 @@ import type { WeekDay } from "../bindings/WeekDay";
 import { ErrorNote } from "../components/Page";
 import { KIND_CLASS, LOCKED_CLASS } from "../components/plan/kinds";
 import { ViewSwitch } from "../components/plan/ViewSwitch";
+import { WeekExport } from "../components/plan/WeekExport";
 import { api } from "../lib/api";
 import { addDays, isoWeekday, shortDate, weekdayAndDay } from "../lib/dates";
 import { formatMinutes } from "../lib/session";
@@ -59,7 +60,7 @@ export function WeekView({
     };
     const resized = new ResizeObserver(measure);
     resized.observe(main);
-    // It grows when a message shows.
+    // It grows with a message, or the export's question.
     if (header.current) resized.observe(header.current);
     measure();
     return () => resized.disconnect();
@@ -130,6 +131,7 @@ export function WeekView({
             Deep work planned: <strong>{formatMinutes(week.deepMinutes)}</strong>
             {week.targetMinutes !== null && ` of a ${formatMinutes(week.targetMinutes)} target`}
           </p>
+          {!week.days[6]?.past && <WeekExport key={first} date={first} />}
         </div>
         <ErrorNote message={error} />
       </header>

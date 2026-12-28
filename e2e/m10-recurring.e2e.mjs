@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { at, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
@@ -153,6 +156,17 @@ test("the week shows days never opened as they will be, and leads to them (D67)"
     await app.press("w");
     await shows(2, "Thesis, chapter 2, Deep");
     await shows(3, "Thesis, Deep");
+
+    // The same week as a file for another calendar.
+    await app.clickButton("Export week…");
+    await app.waitForText("It is a copy", "[role=alertdialog]");
+    await app.screenshot("m10-export");
+    await app.click("[role=alertdialog] .btn-primary");
+    await app.waitForText("Exported 7 blocks to", "[data-testid=week-exported]");
+    const [file] = readdirSync(process.env.BOLLINGEN_EXPORT_DIR).filter((f) => f.endsWith(".ics"));
+    const ics = readFileSync(join(process.env.BOLLINGEN_EXPORT_DIR, file), "utf8");
+    assert.equal(ics.match(/BEGIN:VEVENT/g).length, 7);
+    assert.match(ics, /SUMMARY:Thesis\\, chapter 2\r\n/);
 
     // It fits the window: the hours fill it to 40 px from its end, and nothing scrolls. In the
     // smallest one the hours keep a size to read, so they scroll; the days still all fit.

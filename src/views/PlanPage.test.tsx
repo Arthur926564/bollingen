@@ -243,6 +243,37 @@ describe("Plan's week", () => {
     expect(title()).toBe("Tuesday 8 December · today");
   });
 
+  it("exports the week once asked, without the titles if you say so", async () => {
+    reply("exportWeek", { blocks: 3, path: "/downloads/bollingen-week-of-2026-12-07.ics" });
+    await open({ initialWeek: true });
+    await click("Export week…");
+    expect(callsTo("exportWeek")).toEqual([]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await click("Export week…");
+    fireEvent.click(screen.getByRole("checkbox"));
+    await click("Export");
+    expect(callsTo("exportWeek")).toEqual([["2026-12-07", true]]);
+    expect(screen.getByTestId("week-exported").textContent).toBe(
+      "Exported 3 blocks to /downloads/bollingen-week-of-2026-12-07.ics",
+    );
+    // What it says is about that week.
+    await press("]");
+    expect(screen.queryByTestId("week-exported")).toBeNull();
+    refuse("exportWeek", "There is nothing to export");
+    await click("Export week…");
+    await click("Export");
+    expect(screen.getByTestId("week-exported").textContent).toBe("There is nothing to export");
+  });
+
+  it("offers no export of a week that is over", async () => {
+    reply("loadWeek", weekPlan("2026-11-30"));
+    await open({ initialWeek: true, initialDate: "2026-12-02" });
+    expect(title()).toBe("Week of Mon 30 Nov");
+    expect(screen.queryByRole("button", { name: "Export week…" })).toBeNull();
+  });
+
   it("keeps the week on screen when a later read fails, and says so", async () => {
     await open({ initialWeek: true });
     refuse("loadWeek", "database is locked");
