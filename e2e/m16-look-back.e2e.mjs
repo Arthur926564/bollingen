@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { DAY, appToday, at, monday, startingAt } from "./clock.mjs";
@@ -7,6 +8,8 @@ import { seedSessions } from "./seed.mjs";
 
 const PAST = "[aria-label='Sessions found']";
 const FIND = "input[name=findWork]";
+/** On Windows, Ctrl+Alt would take letters from AltGr (D63). */
+const START_KEYS = process.platform === "win32" ? "Alt+Shift+S" : "Ctrl+Alt+S";
 
 /** A semester: a thesis most days, and what came between. */
 function semester() {
@@ -300,9 +303,14 @@ test("the notebook moves to another computer in one file", async () => {
     await app.clickButton("Export JSON");
     await app.waitForText("Exported to", "[data-testid=data-status]");
     file = (await app.text("[data-testid=data-status]")).replace("Exported to ", "").trim();
+    assert.equal((await app.invoke("get_settings")).hotkeyStart, START_KEYS);
   } finally {
     await app.quit();
   }
+  // As a file from Linux has it.
+  const doc = JSON.parse(readFileSync(file, "utf8"));
+  doc.tables.settings.find((s) => s.key === "hotkeyStart").value = '"Ctrl+Alt+S"';
+  writeFileSync(file, JSON.stringify(doc));
 
   app = await launch({ dataDir: freshDataDir() });
   try {
@@ -312,6 +320,7 @@ test("the notebook moves to another computer in one file", async () => {
     await app.upload("input[name=importFile]", file);
     await app.clickButton("Replace my data");
     await app.waitForText("Imported", "[data-testid=data-status]");
+    assert.equal((await app.invoke("get_settings")).hotkeyStart, START_KEYS);
     await app.goTo("focus");
     await app.waitForText("Thesis", "[aria-label='Recent sessions']");
   } finally {

@@ -101,6 +101,12 @@ export function appPid(dataDir, binary = BINARY) {
 export const xkey = (...keys) =>
   execFileSync("python3", ["-I", join(root, "e2e/xkey.py"), ...keys], { timeout: 5_000 });
 
+/** Ask the X window titled `title` of process `pid` to close, as its close button would. */
+export const xclose = (pid, title) =>
+  execFileSync("python3", ["-I", join(root, "e2e/xclose.py"), String(pid), title], {
+    timeout: 5_000,
+  });
+
 /** Start a notification daemon on the test bus; `read()` returns what was shown. */
 export async function notificationHost() {
   const out = join(process.env.E2E_TMP, `notify-${randomUUID()}.jsonl`);
@@ -519,10 +525,7 @@ export async function launch({
       writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(png, "base64"));
     },
     /** Close the main window as its close button would (WebDriver's close destroys it). */
-    closeMain: (title = "Bollingen (dev)") =>
-      execFileSync("python3", ["-I", join(root, "e2e/xclose.py"), String(appPid(dataDir)), title], {
-        timeout: 5_000,
-      }),
+    closeMain: (title = "Bollingen (dev)") => xclose(appPid(dataDir), title),
     quit: async () => {
       await call("DELETE", s).catch(() => {});
       await stop();

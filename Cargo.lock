@@ -317,6 +317,7 @@ dependencies = [
  "bollingen-blockproto",
  "bollingen-core",
  "chrono",
+ "gtk",
  "libc",
  "quote",
  "serde",

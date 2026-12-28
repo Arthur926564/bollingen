@@ -45,7 +45,11 @@ pub fn show_window(app: &AppHandle) {
 }
 
 pub fn run(app: &AppHandle, action: Action) {
-    let state = app.state::<AppState>();
+    // Still starting, or telling why it can't: nothing to act on yet. On Windows a second launch
+    // is heard that early, and a panic there would end the first one.
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
     let now = now_ms();
     match action {
         Action::Show => show_window(app),
