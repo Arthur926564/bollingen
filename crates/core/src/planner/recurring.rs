@@ -195,10 +195,9 @@ pub fn list(db: &Db) -> Result<Vec<Recurring>> {
     rules(db.conn(), "1 ORDER BY start_min, created_at")
 }
 
-/// Plan an unplanned day (today or later) from the imported timetable and the rules, in one
-/// step. Commitments may overlap anything; when two other rules collide, the older one wins.
-/// Does nothing when no event or rule applies. Whether it wrote.
-pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<bool> {
+/// What the imported timetable and the rules give an unplanned day. Commitments may overlap
+/// anything; when two other rules collide, the older one wins.
+pub(super) fn drafts_for(conn: &Connection, day: NaiveDate, c: &Clock) -> Result<Vec<Draft>> {
     let mut drafts: Vec<Draft> = super::events::drafts_on(conn, day, c.window)?;
     let mut applying: Vec<Recurring> = rules(conn, "1 ORDER BY created_at, id")?
         .into_iter()
@@ -211,6 +210,13 @@ pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Re
             drafts.push(d);
         }
     }
+    Ok(drafts)
+}
+
+/// Plan an unplanned day (today or later) with `drafts_for`, in one step. Does nothing when no
+/// event or rule applies. Whether it wrote.
+pub(super) fn fill(conn: &Connection, day: NaiveDate, c: &Clock, now: i64) -> Result<bool> {
+    let drafts = drafts_for(conn, day, c)?;
     if drafts.is_empty() {
         return Ok(false);
     }
