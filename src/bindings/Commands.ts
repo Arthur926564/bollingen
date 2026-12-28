@@ -25,6 +25,7 @@ import type { ReviewInput } from "./ReviewInput";
 import type { SavedSettings } from "./SavedSettings";
 import type { Scoreboard } from "./Scoreboard";
 import type { Session } from "./Session";
+import type { SessionByHand } from "./SessionByHand";
 import type { SessionLog } from "./SessionLog";
 import type { Settings } from "./Settings";
 import type { ShutdownItem } from "./ShutdownItem";
@@ -64,6 +65,10 @@ calendar_preview: { args: { content: string, fileName: string, calendarId?: stri
  * Undo a shutdown pressed by mistake, in its first 30 seconds.
  */
 shutdown_undo: { args: Record<symbol, never>, result: null, }, shutdown_set_items: { args: { items: Array<ItemText>, }, result: Array<ShutdownItem>, }, review_load: { args: Record<symbol, never>, result: ReviewData, }, review_save: { args: { input: ReviewInput, complete: boolean, }, result: WeeklyReview, }, session_current: { args: Record<symbol, never>, result: OpenSession | null, }, session_start: { args: { session: NewSession, }, result: OpenSession, }, session_pause: { args: Record<symbol, never>, result: OpenSession, }, session_resume: { args: Record<symbol, never>, result: OpenSession, }, session_end: { args: { abandoned: boolean, }, result: EndedSession, }, session_log: { args: { id: string, entry: SessionLog, }, result: Session, }, 
+/**
+ * Add a session no timer measured.
+ */
+session_add_by_hand: { args: { session: SessionByHand, }, result: Session, }, 
 /**
  * One ended session, to correct its log.
  */

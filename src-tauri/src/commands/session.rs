@@ -6,7 +6,7 @@ use crate::state::{now_ms, tz, AppState};
 use bollingen_core::focus::{self, FocusContext};
 use bollingen_core::scoreboard::{self, Goal, Scoreboard, WeekTarget};
 use bollingen_core::sessions::{
-    self, EndedSession, LookBack, NewSession, OpenSession, Session, SessionLog,
+    self, EndedSession, LookBack, NewSession, OpenSession, Session, SessionByHand, SessionLog,
 };
 use tauri::{AppHandle, State};
 
@@ -58,6 +58,18 @@ pub fn session_log(
 ) -> CommandResult<Session> {
     Ok(state.write(&app, &[Topic::Sessions], |db| {
         sessions::log(db, &id, entry, now_ms())
+    })?)
+}
+
+/// Add a session no timer measured.
+#[tauri::command]
+pub fn session_add_by_hand(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session: SessionByHand,
+) -> CommandResult<Session> {
+    Ok(state.write(&app, &[Topic::Sessions], |db| {
+        sessions::add_by_hand(db, session, now_ms(), &tz())
     })?)
 }
 
