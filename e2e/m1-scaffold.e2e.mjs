@@ -82,12 +82,9 @@ test("data that can't be opened: the app says so in a box, then ends", async (t)
   // Someone starts it again: the app has no data to act on, and must not end over that.
   runCli(dataDir, "--toggle");
   if (desk) {
-    // In front, or the key would go to another window.
-    const box = await desk.window("Bollingen");
-    await desk.click(box.x + 8, box.y + 8);
-    await waitFor(async () => (await desk.front()) === "Bollingen", "the box in front");
     await desk.shot("m1-cannot-open");
-    await desk.type("{ENTER}");
+    // Not with a key: the machine's own console can come forward at any time and take it.
+    await waitFor(() => desk.close("Bollingen"), "a box to close");
   } else {
     await waitFor(() => xclose(app.pid, "Bollingen"), "a box to close");
   }

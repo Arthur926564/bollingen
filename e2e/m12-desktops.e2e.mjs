@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { appPid, freshDataDir, launch, runCli, trayHost, waitFor } from "./harness.mjs";
+import {
+  appPid,
+  desktopPortal,
+  freshDataDir,
+  launch,
+  runCli,
+  trayHost,
+  waitFor,
+} from "./harness.mjs";
 
 // The app still runs on the test's X server; only what it reads about the session changes.
 const GNOME = { XDG_SESSION_TYPE: "wayland", XDG_CURRENT_DESKTOP: "ubuntu:GNOME" };
@@ -110,6 +120,65 @@ test("with a tray on Wayland, closing still hides to the tray", async (t) => {
     assert.ok(appPid(dataDir), "still running");
     runCli(dataDir, "--show");
     await waitFor(async () => !(await hidden()), "shown again");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("lists and menus follow the theme in Settings; System follows the desktop", async (t) => {
+  // Dark in GTK's own file, as on Hyprland or Sway; the desktop itself has no preference.
+  const config = freshDataDir();
+  mkdirSync(join(config, "gtk-3.0"));
+  writeFileSync(
+    join(config, "gtk-3.0/settings.ini"),
+    "[Settings]\ngtk-application-prefer-dark-theme=1\n",
+  );
+  const desktop = await desktopPortal("none");
+  t.after(() => desktop.stop());
+  const start = (dataDir) => launch({ dataDir, env: { XDG_CONFIG_HOME: config } });
+  let app = await start();
+  const restart = async () => {
+    await app.quit();
+    app = await start(app.dataDir);
+  };
+  // What GTK draws in, which is also what the page sees as the system's; then the page's own.
+  const shows = (gtk, page) =>
+    waitFor(async () => {
+      const now = await app.execute(
+        `return [matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+                 document.documentElement.dataset.theme]`,
+      );
+      if (now.join() === [gtk, page].join()) return true;
+      throw new Error(`GTK ${now[0]}, page ${now[1]}`);
+    }, `GTK ${gtk}, page ${page}`);
+  const choose = async (theme) => {
+    await app.goTo("settings");
+    await app.click(`input[name=theme][value=${theme}] + *`);
+  };
+  try {
+    await shows("dark", "dark");
+    await choose("light");
+    await shows("light", "light");
+    desktop.prefer("dark");
+    await sleep(500); // It must stay as it is.
+    await shows("light", "light");
+    await choose("system");
+    await shows("dark", "dark");
+    desktop.prefer("light");
+    await shows("light", "light");
+    await choose("dark");
+    await shows("dark", "dark");
+    desktop.prefer("dark");
+    desktop.prefer("light");
+    await sleep(500);
+    await shows("dark", "dark");
+    await restart();
+    await shows("dark", "dark");
+    await choose("system");
+    await shows("light", "light");
+    // The desktop now asks for light, unlike the file.
+    await restart();
+    await shows("light", "light");
   } finally {
     await app.quit();
   }

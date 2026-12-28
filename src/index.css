@@ -43,18 +43,18 @@
   --paper: #edf1f2;
   --sheet: #f9fbfb;
   --ink: #152732;
-  --muted: #566a76;
-  --rule: #d2dbde;
+  --muted: #4e626d;
+  --rule: #bfcbd0;
   --deep: #1c5273;
   --on-deep: #f4fafc;
-  --wash: #dde9ee;
+  --wash: #cddfe7;
   --shallow: #8fb2bf;
   --rest: #a9c09a;
   --admin: #cbb58d;
   --alert: #a3402d;
   /* Sequential ramp for logged deep time: one hue, light to dark. */
-  --heat-0: #dfe7ea;
-  --heat-1: #b3d0dc;
+  --heat-0: #d6e0e4;
+  --heat-1: #a9cad8;
   --heat-2: #78a9c0;
   --heat-3: #3d7798;
   --heat-4: #164867;

@@ -58,6 +58,8 @@ export function desktop() {
     typed: () => (existsSync(typed) ? readFileSync(typed, "utf8") : ""),
     front: () => ask({ do: "front" }),
     window: (title) => ask({ do: "window", title }),
+    /** As its X does, also when another window covers it. Whether it was there. */
+    close: (title) => ask({ do: "close", title }),
     area: () => ask({ do: "area" }),
     /** Minimise what is open: the machine's own console comes forward when an app closes. */
     clear: () => ask({ do: "clear" }),

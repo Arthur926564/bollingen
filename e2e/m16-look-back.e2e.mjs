@@ -192,6 +192,11 @@ test("among sessions with the same words, the one you pressed is the one you see
   app = await launch({ dataDir });
   try {
     await app.waitForText("Thesis", "[aria-label='Recent sessions']");
+    // The start form takes the focus when it opens, a moment before or after the list is there.
+    await waitFor(
+      () => app.execute("return document.activeElement?.name === 'intention'"),
+      "the page settled",
+    );
     await app.execute(
       "document.querySelectorAll(`[aria-label='Recent sessions'] button`)[6].click()",
     );

@@ -70,6 +70,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D63** On Windows, shortcuts use Alt+Shift
 - **D64** An app that can't open its data says so, and never starts empty next to a copy
 - **D65** A weekly target holds until the next one you set
+- **D66** On Linux, lists and menus follow the theme chosen in Settings
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1271,6 +1272,20 @@ set on Saturday turned back on Monday.
 - **A review not completed yet stores a target only if you changed it,** or it would bring back the one it was opened with. A target set on the
   Scoreboard meanwhile clears it.
 - **A completed review shows the target in force,** not the one it chose, if the Scoreboard changed it since.
+
+## D66 — On Linux, lists and menus follow the theme chosen in Settings (2026-12-28)
+
+The page has its own colours (D23), but GTK draws the lists and right-click menus that open over it, light or dark as the desktop asks. With
+the light theme on a dark desktop, a black list opened on a pale page.
+
+- **The app tells GTK which theme you chose,** at the start, when the setting changes, and again when the desktop changes its own, since Tauri then
+  sets GTK to the desktop's.
+- **"System" is dark if the desktop or GTK's own settings file asks for dark.** Tauri takes a desktop without a preference for a light one, so on
+  Hyprland or Sway a dark set only in that file was lost. A desktop that does ask for light is believed over the file.
+- **Not covered:** during a session the page is dark in every theme, but its lists keep the theme's colour (only three lists, all in Settings).
+  Turning GTK dark for the length of a session would make "System" take the desktop for a dark one. Nor can a GTK theme that is dark by name (`Adwaita-dark`) be made light.
+- **The light palette's quiet colours are a little darker:** lines, the selected page, empty days on the Scoreboard, and the grey text to go with them.
+  They stood out from the page less than in the dark theme (1.24:1 against 1.52:1 for lines).
 
 ## Open questions for me
 
