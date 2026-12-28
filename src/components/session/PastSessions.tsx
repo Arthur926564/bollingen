@@ -1,14 +1,17 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Session } from "../../bindings/Session";
+import type { SessionByHand } from "../../bindings/SessionByHand";
 import { api } from "../../lib/api";
 import { shortDateYear } from "../../lib/dates";
-import { countedLine, feltLabel, foundLine } from "../../lib/session";
+import { focusHeading } from "../../lib/nav";
+import { countedLine, dayAndMinutes, feltLabel, foundLine } from "../../lib/session";
 import { useChanged } from "../../lib/useChanged";
 import { useQuery } from "../../lib/useQuery";
 import { useRun } from "../../lib/useRun";
 import { LinkButton } from "../LinkButton";
 import { ErrorNote } from "../Page";
+import { ByHandForm } from "./ByHandForm";
 import { LogForm } from "./LogForm";
 import { RecentSessions } from "./RecentSessions";
 
@@ -21,9 +24,16 @@ export const PAST_TITLE = "past-heading";
 /** The latest sessions, and the way back to all the others: your own words find them. */
 export function PastSessions({
   recent,
+  today,
+  dayStartHour,
+  onAdd,
   onDelete,
 }: {
   recent: Session[];
+  /** Undefined until it is known. */
+  today: string | undefined;
+  dayStartHour: number;
+  onAdd: (session: SessionByHand) => Promise<Session>;
   /** Whether it was deleted. */
   onDelete: (session: Session) => Promise<boolean>;
 }) {
@@ -31,6 +41,8 @@ export function PastSessions({
   const [all, setAll] = useState(false);
   // The recent session that was pressed: the list opens at it, however many share its words.
   const [pressed, setPressed] = useState<string>();
+  // The form for a session the timer missed is open, or what it added.
+  const [byHand, setByHand] = useState<"form" | Session>();
   // Once per press: a list that loads again must not take the focus from what you do meanwhile.
   const arrived = useRef(false);
   const arrive = (entry: HTMLElement | null) => {
@@ -44,6 +56,8 @@ export function PastSessions({
   const field = useRef<HTMLInputElement>(null);
   // With the last session deleted there is nothing to look through, nor a way back from it.
   const looking = recent.length > 0 && (all || words.trim() !== "");
+  // One thing at a time: a search closes the form, which keeps what you typed.
+  if (looking && byHand) setByHand(undefined);
   const result = useQuery(look, looking, words.trim());
   useChanged(["sessions"], result.reload);
   const found = looking && !result.error ? result.data : null;
@@ -86,7 +100,9 @@ export function PastSessions({
       </div>
       {/* Always there, so that a screen reader hears what it says next. */}
       <p className="text-muted" role="status" data-testid="found">
-        {found && foundLine(found)}
+        {found
+          ? foundLine(found)
+          : typeof byHand === "object" && `Added “${byHand.intention}” (${dayAndMinutes(byHand)}).`}
       </p>
       {looking ? (
         <>
@@ -108,17 +124,43 @@ export function PastSessions({
           )}
         </>
       ) : (
-        <RecentSessions
-          sessions={recent}
-          onOpen={(s) => {
-            // One line, as the field shows it.
-            setWords(s.intention.replace(/\s+/g, " "));
-            setPressed(s.id);
-            arrived.current = false;
-            // The button goes. The list takes the focus from here, if it loads.
-            field.current?.focus();
-          }}
-        />
+        <>
+          <RecentSessions
+            sessions={recent}
+            onOpen={(s) => {
+              // One line, as the field shows it.
+              setWords(s.intention.replace(/\s+/g, " "));
+              setPressed(s.id);
+              arrived.current = false;
+              // The button goes. The list takes the focus from here, if it loads.
+              field.current?.focus();
+            }}
+          />
+          {byHand === "form" && today ? (
+            <ByHandForm
+              today={today}
+              dayStartHour={dayStartHour}
+              onAdd={async (session) => {
+                setByHand(await onAdd(session));
+                focusHeading(PAST_TITLE);
+              }}
+              onCancel={() => {
+                setByHand(undefined);
+                focusHeading(PAST_TITLE);
+              }}
+            />
+          ) : (
+            recent.length > 0 &&
+            today && (
+              <p className="text-muted mt-3 text-sm">
+                Forgot the timer?{" "}
+                <LinkButton tone="ink" onClick={() => setByHand("form")}>
+                  Add a session by hand
+                </LinkButton>
+              </p>
+            )
+          )}
+        </>
       )}
     </section>
   );
@@ -201,6 +243,7 @@ function Entries({
           ) : (
             <>
               {s.accomplished && <p className="mt-1 whitespace-pre-line">{s.accomplished}</p>}
+              {s.noTimerReason && <p className="text-muted mt-1">No timer: {s.noTimerReason}</p>}
               {s.nextStep && (
                 <p className="text-muted mt-1 whitespace-pre-line">Next: {s.nextStep}</p>
               )}

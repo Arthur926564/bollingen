@@ -88,6 +88,8 @@ export function useDeleteSession(sessionOpen: boolean) {
   return {
     remove,
     putBack,
+    /** Its time may have gone to another since. */
+    forget: () => forget(),
     /** The session that can still be put back. */
     deleted: deleted?.session,
     /** Why it couldn't be, for as long as that matters. */

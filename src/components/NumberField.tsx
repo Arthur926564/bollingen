@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from "re
 import { numberProblem, parseNumberField } from "../lib/numberField";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
-  value: number;
+  /** Undefined: nothing entered yet. */
+  value: number | undefined;
   /** Called with each valid number as it is typed; never with a half-typed one. */
   onChange: (value: number) => void;
   /** What is wrong with the text on screen (undefined when nothing is), for a page that
@@ -12,6 +13,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | 
   max?: number;
   step?: number;
 };
+
+const shownAs = (value: number | undefined) => (value === undefined ? "" : String(value));
 
 /**
  * A number input that keeps what you type: clearing it to type anew no longer jumps to 0
@@ -28,13 +31,13 @@ export function NumberField({
   className,
   ...rest
 }: Props) {
-  const [text, setText] = useState(String(value));
+  const [text, setText] = useState(shownAs(value));
   const [seen, setSeen] = useState(value);
   const [shown, setShown] = useState(false);
   // Changed from outside (a preset button, a reload): show it, unless it is what we typed.
   if (seen !== value) {
     setSeen(value);
-    if (parseNumberField(text, { min, max, step }) !== value) setText(String(value));
+    if (parseNumberField(text, { min, max, step }) !== value) setText(shownAs(value));
   }
   const problem = numberProblem(text, { min, max, step });
   const invalid = shown && problem !== undefined;

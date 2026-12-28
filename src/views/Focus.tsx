@@ -103,6 +103,13 @@ export function Focus({
       )}
       <PastSessions
         recent={recent.data ?? []}
+        today={context.data?.today}
+        dayStartHour={settings.data.dayStartHour}
+        onAdd={async (session) => {
+          const added = await api.addSessionByHand(session);
+          deletion.forget();
+          return added;
+        }}
         onDelete={(session) => deletion.remove(session, PAST_TITLE)}
       />
       <UndoNote
