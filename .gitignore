@@ -12,5 +12,6 @@ packaging/arch/src/
 packaging/arch/pkg/
 packaging/arch/*.pkg.tar.*
 
-# Private notes for the next session
+# Private: notes for the next session, and ideas
 /HANDOFF.md
+/THOUGHTS.md

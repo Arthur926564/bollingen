@@ -7,6 +7,8 @@ before 1.0, a minor version may change things in ways you notice.
 
 - **See the whole week in Plan.** Press **Week**, or `W`: seven days side by side with their deep hours, next to your weekly target if you set one. Press a
   day or a block to open that day and change it. The week fills the window, whatever its size. The last step of the weekly review leads there too.
+- **Copy a week into another calendar.** **Export week…** saves your blocks as a file that Google Calendar, Outlook and others can import, with or
+  without their titles. It is a copy: later changes here don't follow.
 - **On Linux, lists and menus have Bollingen's theme.** With the light theme on a dark desktop, a black list opened on a pale page, and the other way round.
 - **"System" finds a dark theme set only in GTK's settings file,** as is usual on Hyprland and Sway.
 - **The light theme is easier to read:** borders, the page you are on, and empty days on the Scoreboard stand out more.
