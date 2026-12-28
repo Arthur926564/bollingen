@@ -128,6 +128,20 @@ it("tells of a damaged database, until dismissed", async () => {
   expect(callsTo("recoverySeen")).toHaveLength(1);
 });
 
+it("tells of a database that was gone", async () => {
+  reply("shutdownState", shutdownState());
+  reply("appInfo", {
+    ...({ version: "1", dataDir: "/data", dev: false, store: false } as AppInfo),
+    recovered: { day: "2026-12-07", damaged: null },
+  });
+  render(<App />);
+  await settle();
+  expect(screen.getByRole("alert").textContent).toBe(
+    "The file with your data was gone, so Bollingen opened its copy of Monday 7 December. " +
+      "Anything you added after that copy was made is missing.",
+  );
+});
+
 it("keeps the undo of a deleted session while you look at another page", async () => {
   reply("shutdownState", shutdownState());
   reply("recentSessions", []);

@@ -115,9 +115,10 @@ export function App() {
               api.recoverySeen().catch(() => {});
             }}
           >
-            The file with your data was damaged, so Bollingen opened its copy of{" "}
-            {longDate(recovered.day)}. Anything you added after that copy was made is missing. The
-            damaged file is kept: {recovered.damaged}
+            The file with your data was {recovered.damaged ? "damaged" : "gone"}, so Bollingen
+            opened its copy of {longDate(recovered.day)}. Anything you added after that copy was
+            made is missing.
+            {recovered.damaged && ` The damaged file is kept: ${recovered.damaged}`}
           </Notice>
         )}
         {lost && <Notice onDismiss={() => setLost(undefined)}>{lost}</Notice>}

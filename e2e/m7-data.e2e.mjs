@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { DAY, appToday } from "./clock.mjs";
@@ -199,5 +199,15 @@ test("a damaged database: the day's copy is opened, and the damaged file kept", 
     await waitFor(async () => (await app.invoke("app_info")).recovered === null, "it seen");
   } finally {
     await app.quit();
+  }
+
+  // The same if the file is gone: never an empty notebook next to a copy of a full one.
+  rmSync(db);
+  const missing = await launch({ dataDir });
+  try {
+    await missing.waitForText("The file with your data was gone");
+    await missing.waitForText("Lemma 4");
+  } finally {
+    await missing.quit();
   }
 });
