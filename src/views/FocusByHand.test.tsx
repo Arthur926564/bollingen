@@ -147,7 +147,7 @@ it("says what a time before the day starts means, and refuses what isn't a time"
   expect(screen.queryByText(/^In the night/)).toBeNull();
   type("byHandStart", "afternoon");
   await submit();
-  expect(screen.getByRole("alert").textContent).toBe("Use a time like 14:00.");
+  expect(field("byHandStart").validationMessage).toBe("Use a time like 14:00.");
   expect(callsTo("addSessionByHand")).toEqual([]);
 });
 

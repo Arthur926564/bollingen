@@ -58,17 +58,26 @@ export function ByHandForm({
     focusHeading(TITLE);
     form.current?.scrollIntoView({ block: "start" });
   }, []);
+  // The form is long: what it says at its end could be out of sight.
+  useEffect(() => {
+    if (error) form.current?.scrollIntoView({ block: "end" });
+  }, [error]);
   const startMin = parseClock(startedAt, { start: 0, end: 1439 });
+  const start = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    start.current?.setCustomValidity(startMin === undefined ? "Use a time like 14:00." : "");
+  }, [startMin]);
 
   return (
     <form
       ref={form}
       aria-labelledby={TITLE}
-      className="border-rule mt-6 grid scroll-mt-6 gap-5 border-t pt-6"
+      className="border-rule mt-6 grid scroll-my-6 gap-5 border-t pt-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (startMin === undefined) return setError("Use a time like 14:00.");
-        if (minutes === undefined) return;
+        // A submit checked both.
+        if (startMin === undefined || minutes === undefined) return;
+        setError(undefined);
         const log = { minutes, quality, accomplished, distractionNotes: "" };
         const session = { intention, date, startMin, noTimerReason, log };
         void run(onAdd(session).then(() => typed.saved(typed.value)));
@@ -116,6 +125,7 @@ export function ByHandForm({
         <label className="grid content-start gap-1.5">
           Started at
           <input
+            ref={start}
             name="byHandStart"
             className="field"
             placeholder="14:00"
