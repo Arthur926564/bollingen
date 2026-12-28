@@ -2,6 +2,7 @@
 //!
 //! Ending a session and logging it are separate steps. Only logged minutes ever count.
 
+mod by_hand;
 pub mod clock;
 pub mod history;
 mod look_back;
@@ -15,6 +16,7 @@ use crate::db::Db;
 use crate::repo::{self, entity, sql_enum, Meta};
 use crate::{settings, time, Error, Result};
 
+pub use by_hand::{add_by_hand, SessionByHand, REASON_MAX_CHARS};
 pub use look_back::{look_back, LookBack};
 
 sql_enum! {
@@ -42,7 +44,7 @@ entity! {
         /// Set when the app auto-paused because it lost track of time.
         pub interrupted: bool,
         pub end_notified_at: Option<i64>,
-        /// Measured focus, fixed when the session ends.
+        /// Measured focus, fixed when the session ends. None if no timer ran.
         pub focused_ms: Option<i64>,
         pub logged_at: Option<i64>,
         pub logged_minutes: Option<i64>,
@@ -53,6 +55,16 @@ entity! {
         pub plan_block_key: Option<String>,
         /// Where you stopped and what comes next, written when logging.
         pub next_step: String,
+        /// Why no timer ran: only a session added by hand has it.
+        pub no_timer_reason: Option<String>,
+    }
+}
+
+impl Session {
+    /// Added by hand, not measured by the timer.
+    #[must_use]
+    pub fn is_by_hand(&self) -> bool {
+        self.no_timer_reason.is_some()
     }
 }
 
@@ -287,6 +299,7 @@ pub fn start<Tz: TimeZone>(db: &mut Db, new: NewSession, now: i64, tz: &Tz) -> R
             distraction_notes: String::new(),
             plan_block_key: new.plan_block_key,
             next_step: String::new(),
+            no_timer_reason: None,
         };
         repo::insert(conn, &session)?;
         view(conn, session, now)
@@ -451,31 +464,44 @@ fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
 /// # Errors
 ///
 /// `NotFound` for an unknown session; `Conflict` if it hasn't ended; `Invalid` for minutes
-/// beyond its length or a quality outside 1–5; `Storage` if the database fails.
+/// beyond its length, a quality outside 1–5, or one added by hand without what got done;
+/// `Storage` if the database fails.
 pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session> {
     db.transaction(|conn| {
         let mut session: Session = repo::get(conn, id)?;
-        let Some(ended_at) = session.ended_at else {
-            return Err(Error::conflict("End the session before logging it."));
-        };
-        let max = clock::loggable_minutes(session.started_at, ended_at);
-        if !(0..=max).contains(&entry.minutes) {
-            return Err(Error::invalid(format!(
-                "Minutes must be between 0 and {max}, the length of the session."
-            )));
-        }
-        if !(1..=5).contains(&entry.quality) {
-            return Err(Error::invalid("Rate the quality from 1 to 5."));
-        }
-        session.logged_minutes = Some(entry.minutes);
-        session.quality = Some(entry.quality);
-        session.accomplished = entry.accomplished.trim().to_owned();
-        session.distraction_notes = entry.distraction_notes.trim().to_owned();
-        session.next_step = next_step_text(entry.next_step.as_deref().unwrap_or_default())?;
-        session.logged_at = session.logged_at.or(Some(now));
+        write_log(&mut session, entry, now)?;
         repo::update(conn, &mut session, now)?;
         Ok(session)
     })
+}
+
+/// Check `entry` against its session and write it there. Doesn't store it.
+fn write_log(session: &mut Session, entry: SessionLog, now: i64) -> Result<()> {
+    let Some(ended_at) = session.ended_at else {
+        return Err(Error::conflict("End the session before logging it."));
+    };
+    let max = clock::loggable_minutes(session.started_at, ended_at);
+    if !(0..=max).contains(&entry.minutes) {
+        return Err(Error::invalid(format!(
+            "Minutes must be between 0 and {max}, the length of the session."
+        )));
+    }
+    if !(1..=5).contains(&entry.quality) {
+        return Err(Error::invalid("Rate the quality from 1 to 5."));
+    }
+    let accomplished = entry.accomplished.trim().to_owned();
+    if session.is_by_hand() && accomplished.is_empty() {
+        return Err(Error::invalid(
+            "Write down what got done: no timer measured this session.",
+        ));
+    }
+    session.logged_minutes = Some(entry.minutes);
+    session.quality = Some(entry.quality);
+    session.accomplished = accomplished;
+    session.distraction_notes = entry.distraction_notes.trim().to_owned();
+    session.next_step = next_step_text(entry.next_step.as_deref().unwrap_or_default())?;
+    session.logged_at = session.logged_at.or(Some(now));
+    Ok(())
 }
 
 /// One ended session, with what its log form needs, to correct it.
@@ -547,13 +573,22 @@ pub fn delete(db: &mut Db, id: &str, now: i64) -> Result<()> {
 ///
 /// # Errors
 ///
-/// `NotFound` for an unknown session; `Storage` if the database fails.
+/// `NotFound` for an unknown session; `Conflict` if its time was given to one added by hand
+/// since; `Storage` if the database fails.
 pub fn restore(db: &mut Db, id: &str, now: i64) -> Result<()> {
     db.transaction(|conn| {
         let deleted = repo::find_deleted::<Session>(conn, "id = ?1", &[&id])?.pop();
         // `NotFound` if there never was one.
         if !repo::restore::<Session>(conn, id, now)? {
             return Ok(());
+        }
+        if let Some(s) = &deleted {
+            if let Some(other) = by_hand::same_time(conn, s, now)? {
+                return Err(Error::conflict(format!(
+                    "“{}” has part of its time now. The same minutes can't count twice.",
+                    other.intention
+                )));
+            }
         }
         // Deleted in one go, they carry the same moment.
         let at = deleted.and_then(|s| s.meta.deleted_at);

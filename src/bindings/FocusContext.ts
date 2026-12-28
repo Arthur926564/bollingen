@@ -5,7 +5,11 @@ import type { LengthHistory } from "./LengthHistory";
 import type { PickUp } from "./PickUp";
 import type { WelcomeBack } from "./WelcomeBack";
 
-export type FocusContext = { welcomeBack: WelcomeBack | null, 
+export type FocusContext = { 
+/**
+ * The day now, by the app's day start: a session added by hand names its day.
+ */
+today: string, welcomeBack: WelcomeBack | null, 
 /**
  * Planned against timer lengths of recent sessions planned here.
  */

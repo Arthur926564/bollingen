@@ -7,7 +7,7 @@ export type Session = { intention: string, location: string, rules: string, plan
  */
 interrupted: boolean, endNotifiedAt: number | null, 
 /**
- * Measured focus, fixed when the session ends.
+ * Measured focus, fixed when the session ends. None if no timer ran.
  */
 focusedMs: number | null, loggedAt: number | null, loggedMinutes: number | null, quality: number | null, accomplished: string, distractionNotes: string, 
 /**
@@ -17,4 +17,8 @@ planBlockKey: string | null,
 /**
  * Where you stopped and what comes next, written when logging.
  */
-nextStep: string, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };
+nextStep: string, 
+/**
+ * Why no timer ran: only a session added by hand has it.
+ */
+noTimerReason: string | null, id: string, createdAt: number, updatedAt: number, deletedAt: number | null, };

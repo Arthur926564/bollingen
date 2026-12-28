@@ -5,7 +5,7 @@ import { useDeleteSession } from "../components/session/useDeleteSession";
 import { clearDrafts } from "../lib/drafts";
 import { useSessionState } from "../lib/useSessionState";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
-import { endedSession, openSession, session, settings } from "../test/fixtures";
+import { endedSession, focusContext, openSession, session, settings } from "../test/fixtures";
 import { Focus } from "./Focus";
 
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
@@ -128,13 +128,8 @@ describe("Focus", () => {
   });
 
   it("starts at once where the last session stopped, or fills the form with it", async () => {
-    reply("focusContext", {
-      welcomeBack: null,
-      lengthHistory: null,
-      plan: null,
-      pickUp: { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" },
-      lines: ["pickUp"],
-    });
+    const pickUp = { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" };
+    reply("focusContext", focusContext({ pickUp, lines: ["pickUp"] }));
     render(<Page />);
     await settle();
     type("intention", "Something else");

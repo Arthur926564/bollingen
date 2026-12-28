@@ -18,6 +18,7 @@ const MIGRATIONS: &[M<'static>] = &[
     M::up(include_str!("../migrations/0009_review_plan.sql")),
     M::up(include_str!("../migrations/0010_next_step.sql")),
     M::up(include_str!("../migrations/0011_indexes.sql")),
+    M::up(include_str!("../migrations/0012_by_hand.sql")),
 ];
 
 #[must_use]
@@ -271,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn sessions_and_pauses_keep_their_rows_through_the_next_step_migration() {
+    fn sessions_and_pauses_keep_their_rows_through_the_later_migrations() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("deepwork.db");
         old_database(&path, 9);
@@ -288,13 +289,19 @@ mod tests {
             )
             .unwrap();
         let db = Db::open(&path, NOW).unwrap();
-        let session: (String, String) = db
+        let session: (String, String, Option<String>) = db
             .conn
-            .query_row("SELECT accomplished, next_step FROM sessions", [], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
+            .query_row(
+                "SELECT accomplished, next_step, no_timer_reason FROM sessions",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
             .unwrap();
-        assert_eq!(session, ("Done".into(), String::new()));
+        assert_eq!(
+            session,
+            ("Done".into(), String::new(), None),
+            "none of them was added by hand"
+        );
         let pause: String = db
             .conn
             .query_row("SELECT next_step FROM session_pauses", [], |r| r.get(0))
