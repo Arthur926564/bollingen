@@ -7,6 +7,7 @@
 pub mod events;
 pub mod plan;
 pub mod recurring;
+pub mod week;
 
 use chrono::{NaiveDate, TimeZone, Timelike};
 use rusqlite::Connection;
