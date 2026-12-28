@@ -1,7 +1,7 @@
 # Maintainer: Arthur926564
 # Repackages the .deb from the GitHub release: the app and its optional site-blocking helper.
 pkgname=bollingen-bin
-pkgver=0.3.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="A notebook for deep work: time blocks, long focused sessions, an honest log, site blocking and a shutdown ritual"
 arch=('x86_64')
@@ -18,7 +18,7 @@ replaces=('cloister' 'cloister-bin' 'deepwork')
 options=('!strip' '!debug')
 install=bollingen-bin.install
 source=("$url/releases/download/v$pkgver/Bollingen_${pkgver}_amd64.deb")
-sha256sums=('e8bb2a78ff43d3acf328284bc0ecf887d55e484b829772394119c357c153201a')
+sha256sums=('1289c79d32e1fbc751a18f6749ef1904eb001e9edebe2d9bac7b9ef5e438f6c1')
 
 package() {
   bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"

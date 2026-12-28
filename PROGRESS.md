@@ -5,14 +5,14 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Where things stand (2026-12-28)
 
-| Part               | State                                                                                                                                                                                                                                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux app          | v0.3.0 is public. 0.4.1 is ready to tag, with all of 0.4.0, which was never tagged: sessions can be deleted (D60) or added by hand (D62), a shutdown is final (D61), what nine reviews found is fixed (D63 to D65), menus follow the theme (D66), Plan shows the week (D67) and can export it (D68) |
-| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Windows: 0.2.0 is in the Microsoft Store for testers only (D54), and installs on a real computer; 0.3.0 sent on 2026-12-25. macOS: no download yet                                                        |
-| Landing page       | Online since 2026-12-25: https://arthurherbette.ch/bollingen/ (D51). It changes only when someone runs the Site workflow                                                                                                                                                                            |
-| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                                                                                                                     |
-| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                                                                                                                                                         |
-| Your installed app | `bollingen 0.1.0.r308` (5a5e562), since 2026-12-24                                                                                                                                                                                                                                                  |
+| Part               | State                                                                                                                                                                                                                                                                                         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux app          | v0.4.1 is public since 2026-12-28, with all of 0.4.0, which was never tagged: sessions can be deleted (D60) or added by hand (D62), a shutdown is final (D61), what nine reviews found is fixed (D63 to D65), menus follow the theme (D66), Plan shows the week (D67) and can export it (D68) |
+| macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Windows: 0.2.0 is in the Microsoft Store for testers only (D54), and installs on a real computer; 0.3.0 sent on 2026-12-25, 0.4.1 still to send. macOS: no download yet                             |
+| Landing page       | Online since 2026-12-25: https://arthurherbette.ch/bollingen/ (D51). It changes only when someone runs the Site workflow                                                                                                                                                                      |
+| Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                                                                                                               |
+| Research           | The first five ideas from [the evidence review](docs/research/README.md) built (D36 to D39)                                                                                                                                                                                                   |
+| Your installed app | `bollingen 0.4.1.r542` (671cd8d), since 2026-12-28                                                                                                                                                                                                                                            |
 
 ## You need to do
 
@@ -25,13 +25,12 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
-- **0.4.1:** tag it, publish the draft release, then send its package to the Microsoft Store, for testers (`docs/store-page.md`, step 6). Tagging
-  0.4.0 on its own isn't needed.
+- **0.4.1 for Windows:** run Previews on the tag `v0.4.1`, then send its package to the Microsoft Store, for testers (`docs/store-page.md`, step 6).
 - **A calendar Bollingen reads from a link,** its first internet request: planned, waits for someone who needs it (D68).
 - **Windows through the Microsoft Store (D54):** 0.3.0 was sent on 2026-12-25, for testers. Once its page is public
   (`docs/store-page.md`, step 7), the landing page, which says there is no Windows version, and the README, which only knows Linux,
   change: that is ready on the branch `feat/windows-public`, but for the link to the Store.
-- **The AUR package** (`packaging/aur/`) builds from the 0.3.0 release; publishing it takes an AUR account.
+- **The AUR package** (`packaging/aur/`) builds from the 0.4.1 release; publishing it takes an AUR account.
 - **macOS:** waits for Apple's paid membership (D53, [docs/cross-platform-plan.md](docs/cross-platform-plan.md)).
 - Ideas, not planned: a browser extension for a friendlier "blocked" page
   (`docs/blocking-research.md`, option 4); an import that merges, the first step towards sync.

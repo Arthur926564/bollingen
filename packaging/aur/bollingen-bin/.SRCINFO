@@ -1,6 +1,6 @@
 pkgbase = bollingen-bin
 	pkgdesc = A notebook for deep work: time blocks, long focused sessions, an honest log, site blocking and a shutdown ritual
-	pkgver = 0.3.0
+	pkgver = 0.4.1
 	pkgrel = 1
 	url = https://github.com/Arthur926564/bollingen
 	install = bollingen-bin.install
@@ -28,7 +28,7 @@ pkgbase = bollingen-bin
 	replaces = deepwork
 	options = !strip
 	options = !debug
-	source = https://github.com/Arthur926564/bollingen/releases/download/v0.3.0/Bollingen_0.3.0_amd64.deb
-	sha256sums = e8bb2a78ff43d3acf328284bc0ecf887d55e484b829772394119c357c153201a
+	source = https://github.com/Arthur926564/bollingen/releases/download/v0.4.1/Bollingen_0.4.1_amd64.deb
+	sha256sums = 1289c79d32e1fbc751a18f6749ef1904eb001e9edebe2d9bac7b9ef5e438f6c1
 
 pkgname = bollingen-bin
