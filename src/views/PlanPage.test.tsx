@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Draft } from "../bindings/Draft";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
@@ -16,16 +16,22 @@ const draft = (title: string, startMin: number, endMin: number, over: Partial<Dr
 });
 const WED = "2026-12-09";
 
+/** Where the page was scrolled to: jsdom has no layout, so it only takes note. */
+let scrolledTo: (number | undefined)[];
+
 beforeEach(() => {
-  Element.prototype.scrollTo ??= () => {};
+  scrolledTo = [];
+  Element.prototype.scrollTo = (to?: ScrollToOptions | number) => {
+    scrolledTo.push((to as ScrollToOptions).top);
+  };
   reply("recurringList", []);
   reply("loadPlan", (date) =>
     dayPlan(
       // A day planned by opening it: its blocks have an id only here.
       date === WED
         ? [
-            block("w1", "Lecture", 555, 660, { kind: "commitment" }),
-            block("w2", "Thesis", 780, 840),
+            block("w1", "Lecture", 555, 660, { kind: "commitment", eventId: "e1" }),
+            block("w2", "Thesis", 780, 840, { recurringId: "r1" }),
           ]
         : [block("a", "Write chapter", 540, 660)],
       { date: date ?? "2026-12-08" },
@@ -36,7 +42,10 @@ beforeEach(() => {
       ? weekPlan("2026-12-14")
       : weekPlan("2026-12-07", {
           "2026-12-08": [draft("Write chapter", 540, 660, { id: "a" })],
-          [WED]: [draft("Lecture", 555, 660, { kind: "commitment" }), draft("Thesis", 780, 840)],
+          [WED]: [
+            draft("Lecture", 555, 660, { kind: "commitment", eventId: "e1" }),
+            draft("Thesis", 780, 840, { recurringId: "r1" }),
+          ],
         }),
   );
 });
@@ -47,15 +56,17 @@ afterEach(() => {
 
 async function open(over: Partial<React.ComponentProps<typeof PlanPage>> = {}) {
   render(
-    <PlanPage
-      hasOpenSession={false}
-      onSessionStarted={() => {}}
-      onOpenTimetable={() => {}}
-      leftAlone={[]}
-      onLeaveAlone={() => {}}
-      onLost={() => {}}
-      {...over}
-    />,
+    <main>
+      <PlanPage
+        hasOpenSession={false}
+        onSessionStarted={() => {}}
+        onOpenTimetable={() => {}}
+        leftAlone={[]}
+        onLeaveAlone={() => {}}
+        onLost={() => {}}
+        {...over}
+      />
+    </main>,
   );
   await settle();
 }
@@ -119,13 +130,74 @@ describe("Plan's week", () => {
     await click("Thesis, Deep, 13:00 to 14:00");
     expect(callsTo("loadPlan").at(-1)).toEqual([WED, undefined]);
     expect(screen.getByTestId("selected-block").textContent).toBe("Thesis, Deep, 13:00 to 14:00");
+    // In view: the timeline starts at 04:00, draws 1.2 px a minute, and shows what comes before.
+    expect(scrolledTo.at(-1)).toBeCloseTo((780 - 240 - 90) * 1.2);
     // Another day has nothing selected.
     await press("]");
     expect(screen.getByTestId("selected-block").textContent).toBe("");
   });
 
-  it("opens today as today: it moves on by itself at midnight", async () => {
+  it("tells two events of the same name and hour apart", async () => {
+    const exams = [
+      draft("Exam", 540, 600, { kind: "commitment", eventId: "e1" }),
+      draft("Exam", 540, 660, { kind: "commitment", eventId: "e2" }),
+    ];
+    reply("loadWeek", weekPlan("2026-12-07", { [WED]: exams }));
+    const stored = exams.map((e, i) =>
+      block(`x${i}`, e.title, e.startMin, e.endMin, { kind: e.kind, eventId: e.eventId }),
+    );
+    reply("loadPlan", dayPlan(stored, { date: WED }));
     await open({ initialWeek: true });
+    await click("Exam, Commitment, 09:00 to 11:00");
+    expect(screen.getByTestId("selected-block").textContent).toContain("09:00 to 11:00");
+  });
+
+  it("puts the focus on the title when you switch, so you know where you are", async () => {
+    await open();
+    expect(document.activeElement).toBe(document.body);
+    const heading = () => screen.getByRole("heading", { level: 1 });
+    screen.getByRole("button", { name: "Week" }).focus();
+    await click("Week");
+    expect(document.activeElement).toBe(heading());
+    expect(title()).toContain("Week of");
+    screen.getByRole("button", { name: /^Thu 10 Dec/ }).focus();
+    await click(/^Thu 10 Dec/);
+    expect(document.activeElement).toBe(heading());
+    expect(title()).toContain("Thursday");
+  });
+
+  it("goes back to the right week even before the day has loaded", async () => {
+    await open({ initialWeek: true, initialDate: "2026-12-16" });
+    reply("loadPlan", () => new Promise(() => {}));
+    await press("w");
+    await press("w");
+    expect(callsTo("loadWeek").at(-1)).toEqual(["2026-12-16"]);
+  });
+
+  it("fades the days that are over, and follows the clock", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const write = [draft("Write", 540, 600)];
+      reply("loadWeek", weekPlan("2026-12-07", { "2026-12-07": write, "2026-12-08": write }));
+      await open({ initialWeek: true });
+      const faded = (day: string) =>
+        column(day)
+          .getByRole("button", { name: /^Write/ })
+          .className.includes("kind-locked");
+      expect([faded("Mon 7 Dec"), faded("Tue 8 Dec")]).toEqual([true, false]);
+      const before = callsTo("loadWeek").length;
+      act(() => void vi.advanceTimersByTime(60_000));
+      await settle();
+      expect(callsTo("loadWeek").length).toBe(before + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens today as today: it moves on by itself at midnight", async () => {
+    await open();
+    await press("w");
+    expect(callsTo("loadWeek").at(-1)).toEqual([undefined]);
     await click("Write chapter, Deep, 09:00 to 11:00");
     expect(callsTo("loadPlan").at(-1)).toEqual([undefined, undefined]);
     expect(screen.getByTestId("selected-block").textContent).toContain("Write chapter");

@@ -124,7 +124,7 @@ export const SHORTCUTS = {
     deselect: { show: "Esc", label: "Back to the day's summary", keys: [k("escape")] },
   },
   week: {
-    day: { show: "W", label: "Back to the day", keys: [k("w")] },
+    day: { show: "W", label: "Open the day", keys: [k("w")] },
     previousWeek: {
       show: "[ ] .",
       label: "Previous, next, this week",

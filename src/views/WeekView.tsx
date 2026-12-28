@@ -11,14 +11,18 @@ import { useShortcuts } from "../lib/shortcuts";
 import { KIND_LABEL, clockLabel, duration, layout, type Bounds } from "../lib/timeline";
 import { useChanged } from "../lib/useChanged";
 import { useEveryMinute } from "../lib/useEveryMinute";
+import { useFocusHeading } from "../lib/useFocusHeading";
 import { useQuery } from "../lib/useQuery";
 import { WEEK_PX_PER_MIN, hoursShown, linesIn } from "../lib/week";
 
 /** A week of plans to look at. Changing one happens in its day (D67). */
 export function WeekView({
+  switched = false,
   initialDate,
   onDay,
 }: {
+  /** You came from the day. */
+  switched?: boolean;
   /** A day of the week to show; this week without one. */
   initialDate: string | undefined;
   /** Opens a day, at `block` if one was pressed. No date is today. */
@@ -33,6 +37,7 @@ export function WeekView({
   const shown = week !== undefined;
   // The day may have been scrolled down to its afternoon.
   useEffect(() => page.current?.closest("main")?.scrollTo({ top: 0 }), [shown]);
+  useFocusHeading("plan-title", switched && shown);
 
   const first = week?.days[0]?.date;
   const move = (days: number) => first && setDate(addDays(first, days));
@@ -64,7 +69,7 @@ export function WeekView({
     <section ref={page} className="px-8 pt-8 pb-10">
       <header className="mb-4 pt-1">
         <div className="flex items-baseline justify-between gap-4">
-          <h1 data-testid="plan-week">
+          <h1 id="plan-title" data-testid="plan-week">
             Week of {shortDate(first)}
             {thisWeek && <span className="text-muted"> · this week</span>}
           </h1>
@@ -216,8 +221,10 @@ function DayColumn({
                   </span>
                 )}
                 {lines > 1 && (
-                  // In a narrow column the end goes to a second line, out of sight.
+                  // What doesn't fit goes to a second line, out of sight: the end, then the start,
+                  // which can only do so after another item.
                   <span aria-hidden className="flex h-4 flex-wrap overflow-hidden">
+                    <span />
                     <span>{from}</span>
                     <span>–{to}</span>
                   </span>

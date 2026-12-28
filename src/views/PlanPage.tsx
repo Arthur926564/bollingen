@@ -5,6 +5,8 @@ import { WeekView } from "./WeekView";
 
 /** Where Plan is: a day, perhaps at one of its blocks, or a week. No date means today. */
 interface Place {
+  /** You came from the other view, whose buttons are gone. */
+  switched?: true;
   week: boolean;
   date?: string;
   block?: Draft;
@@ -15,21 +17,23 @@ export function PlanPage({
   initialDate,
   initialWeek = false,
   ...day
-}: Omit<React.ComponentProps<typeof PlanView>, "initialBlock" | "onWeek"> & {
+}: Omit<React.ComponentProps<typeof PlanView>, "initialBlock" | "onWeek" | "switched"> & {
   initialWeek?: boolean;
 }) {
   const [place, setPlace] = useState<Place>({ week: initialWeek, date: initialDate });
   return place.week ? (
     <WeekView
+      switched={place.switched}
       initialDate={place.date}
-      onDay={(date, block) => setPlace({ week: false, date, block })}
+      onDay={(date, block) => setPlace({ switched: true, week: false, date, block })}
     />
   ) : (
     <PlanView
       {...day}
+      switched={place.switched}
       initialDate={place.date}
       initialBlock={place.block}
-      onWeek={(date) => setPlace({ week: true, date })}
+      onWeek={(date) => setPlace({ switched: true, week: true, date })}
     />
   );
 }

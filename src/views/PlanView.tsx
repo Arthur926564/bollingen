@@ -26,6 +26,7 @@ import {
 } from "../lib/timeline";
 import { blockRef, toDraft, usePlan } from "../lib/usePlan";
 import { useChanged } from "../lib/useChanged";
+import { useFocusHeading } from "../lib/useFocusHeading";
 import { useQuery } from "../lib/useQuery";
 
 export function PlanView({
@@ -34,6 +35,7 @@ export function PlanView({
   onOpenTimetable,
   initialDate,
   initialBlock,
+  switched = false,
   onWeek,
   leftAlone,
   onLeaveAlone,
@@ -46,6 +48,8 @@ export function PlanView({
   initialDate?: string;
   /** The block of that day to select. */
   initialBlock?: Draft;
+  /** You came from the week. */
+  switched?: boolean;
   /** Shows the week of the day on screen. */
   onWeek: (date: string | undefined) => void;
   /** Keys of the blocks you said not to move, until you quit the app. */
@@ -77,6 +81,7 @@ export function PlanView({
   const titleRef = useRef<HTMLInputElement>(null);
   const [focusTitle, setFocusTitle] = useState(0);
 
+  useFocusHeading("plan-title", switched && plan !== undefined);
   useEffect(() => {
     if (focusTitle) titleRef.current?.focus();
   }, [focusTitle]);
@@ -91,14 +96,15 @@ export function PlanView({
     }
   }
   // The block pressed in the week. Its day may have been planned just now, by opening it: the
-  // block has an id only since then, so it is known by what it is.
+  // block has an id only since then, so it is known by the rule or the event it comes from.
   const [opening, setOpening] = useState(initialBlock);
   if (plan && opening) {
     setOpening(undefined);
     const same = (d: Draft) =>
       opening.id
         ? d.id === opening.id
-        : d.startMin === opening.startMin && d.kind === opening.kind && d.title === opening.title;
+        : // `==`: one of them is null, or left out.
+          d.recurringId == opening.recurringId && d.eventId == opening.eventId;
     setSelected(plan.blocks.map(toDraft).find(same)?.id);
   }
   // A new block is selected by its client key until the backend gives it an id.
@@ -208,7 +214,7 @@ export function PlanView({
     addDeep(gap);
   };
 
-  const showWeek = () => onWeek(isToday ? undefined : plan?.date);
+  const showWeek = () => onWeek(isToday ? undefined : (plan?.date ?? date));
   const editable = Boolean(plan?.editable && sel && !info?.locked);
   const step = (by: number) => {
     const sorted = [...drafts].sort((a, b) => a.startMin - b.startMin);
@@ -250,7 +256,7 @@ export function PlanView({
       <section className="px-8 pt-8 pb-16">
         <header className="bg-paper sticky top-0 z-20 -mx-8 mb-4 px-8 pt-1 pb-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h1 data-testid="plan-date">
+            <h1 id="plan-title" data-testid="plan-date">
               {longDate(plan.date)}
               {isToday && <span className="text-muted"> · today</span>}
             </h1>
