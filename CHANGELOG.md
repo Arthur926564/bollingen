@@ -3,6 +3,12 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
+## 0.4.1
+
+- **On Linux, lists and menus have Bollingen's theme.** With the light theme on a dark desktop, a black list opened on a pale page, and the other way round.
+- **"System" finds a dark theme set only in GTK's settings file,** as is usual on Hyprland and Sway.
+- **The light theme is easier to read:** borders, the page you are on, and empty days on the Scoreboard stand out more.
+
 ## 0.4.0
 
 What your notebook says is what happened: a slip can be taken back, and forgotten work added.
