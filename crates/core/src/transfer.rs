@@ -786,6 +786,20 @@ mod tests {
     }
 
     #[test]
+    fn swapped_shortcuts_move_to_another_computer() {
+        let mut db = populated();
+        let swapped = settings::Settings {
+            hotkey_start: "Ctrl+Alt+D".into(),
+            hotkey_distraction: "Ctrl+Alt+S".into(),
+            ..settings::load(db.conn()).unwrap()
+        };
+        settings::save(&mut db, &swapped, T).unwrap();
+        let mut other = Db::open_in_memory().unwrap();
+        import_json(&mut other, &export_json(&db, 1).unwrap(), T).unwrap();
+        assert_eq!(settings::load(other.conn()).unwrap(), swapped);
+    }
+
+    #[test]
     fn backup_is_a_complete_database() {
         let db = populated();
         let dir = tempfile::tempdir().unwrap();
