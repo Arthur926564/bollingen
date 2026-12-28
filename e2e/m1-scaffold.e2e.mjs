@@ -66,6 +66,9 @@ test("shell renders, keyboard navigates, settings survive a restart", async () =
 test("data that can't be opened: the app says so in a box, then ends", async (t) => {
   const dataDir = freshDataDir();
   mkdirSync(join(dataDir, "deepwork.db")); // A folder: no database anyone could open.
+  const desk = process.platform === "win32" ? desktop() : undefined;
+  t.after(() => desk?.stop());
+  await desk?.clear();
   const app = spawn(BINARY, [], {
     env: { ...process.env, BOLLINGEN_DATA_DIR: dataDir },
     stdio: ["ignore", "ignore", "pipe"],
@@ -73,20 +76,22 @@ test("data that can't be opened: the app says so in a box, then ends", async (t)
   t.after(() => app.kill("SIGKILL"));
   let said = "";
   app.stderr.on("data", (d) => (said += d));
-  const ended = new Promise((done) => app.on("exit", done));
-  const desk = process.platform === "win32" ? desktop() : undefined;
-  t.after(() => desk?.stop());
 
   if (desk) await waitFor(async () => (await desk.window("Bollingen"))?.visible, "the box", 30_000);
   else await waitFor(() => said.includes("could not open the data"), "the reason", 30_000);
   // Someone starts it again: the app has no data to act on, and must not end over that.
   runCli(dataDir, "--toggle");
   if (desk) {
+    // In front, or the key would go to another window.
+    const box = await desk.window("Bollingen");
+    await desk.click(box.x + 8, box.y + 8);
+    await waitFor(async () => (await desk.front()) === "Bollingen", "the box in front");
     await desk.shot("m1-cannot-open");
     await desk.type("{ENTER}");
   } else {
     await waitFor(() => xclose(app.pid, "Bollingen"), "a box to close");
   }
-  assert.equal(await ended, 1, said);
+  await waitFor(() => app.exitCode !== null, "the app's end");
+  assert.equal(app.exitCode, 1, said);
   assert.doesNotMatch(said, /panicked/);
 });
