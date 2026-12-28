@@ -106,22 +106,32 @@ fn a_university_export_lists_every_lecture_on_its_own() {
 }
 
 #[test]
-fn outlook_windows_zones_are_read_as_local_time_with_a_warning() {
-    let ics = cal("BEGIN:VEVENT\r
+fn outlook_names_zones_as_windows_does() {
+    let weekly = |zone: &str| {
+        parse_zh(&cal(&format!(
+            "BEGIN:VEVENT\r
 UID:ta\r
-DTSTART;TZID=\"W. Europe Standard Time\":20260916T141500\r
-DTEND;TZID=\"W. Europe Standard Time\":20260916T160000\r
+DTSTART;TZID={zone}:20261021T090000\r
+DTEND;TZID={zone}:20261021T100000\r
 RRULE:FREQ=WEEKLY;COUNT=2\r
-SUMMARY:TA CS-200\r
+SUMMARY:TA\r
 END:VEVENT\r
-");
-    let p = parse_zh(&ics);
-    assert_eq!(
-        starts(&p),
-        vec!["Wed 16 Sep 14:15 TA CS-200", "Wed 23 Sep 14:15 TA CS-200"]
-    );
+"
+        )))
+    };
+    let p = weekly("Pacific Standard Time");
+    // Europe leaves summer time a week before California: an hour nearer for that week.
+    assert_eq!(starts(&p), ["Wed 21 Oct 18:00 TA", "Wed 28 Oct 17:00 TA"]);
+    crate::assert_none(p.warnings);
+    let p = weekly("\"W. Europe Standard Time\"");
+    assert_eq!(starts(&p), ["Wed 21 Oct 09:00 TA", "Wed 28 Oct 09:00 TA"]);
+    crate::assert_none(p.warnings);
+
+    // One made up in Outlook has rules, but no name anyone else knows.
+    let p = weekly("Customized Time Zone");
+    assert_eq!(starts(&p), ["Wed 21 Oct 09:00 TA", "Wed 28 Oct 09:00 TA"]);
     assert_eq!(p.warnings.len(), 1);
-    assert!(p.warnings[0].contains("W. Europe Standard Time"));
+    assert!(p.warnings[0].contains("Customized Time Zone"));
 }
 
 #[test]
