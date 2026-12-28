@@ -104,6 +104,8 @@ export const api = {
   removeBlockEntry: (id: string) => call("blocklist_remove", { id }),
   exportJson: () => call("data_export_json"),
   exportCsv: () => call("data_export_csv"),
+  /** The week `date` is in, for another calendar. */
+  exportWeek: (date: string, hideTitles: boolean) => call("data_export_week", { date, hideTitles }),
   importJson: (content: string) => call("data_import_json", { content }),
   /** Which window this page runs in: "main" or "mini". */
   windowLabel: () => getCurrentWindow().label,
