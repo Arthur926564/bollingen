@@ -3,17 +3,20 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
-## Unreleased
+## 0.4.0
 
+What your notebook says is what happened: a slip can be taken back, and forgotten work added.
+
+- **Add a session you forgot to time.** Under your recent sessions, **Add a session by hand** takes today's or yesterday's work. It asks what got
+  done, why the timer didn't run, and for your word that you really did it. It always shows as added by hand, and the weekly review says how much of
+  your week no timer measured. The same minutes can't count twice.
 - **Take back a session.** Started or logged one by mistake? Press **Delete this session** on the log form, or press the session in
   your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session or add one by hand. A session you
   hadn't logged yet fills the start form in again, so a wrong length costs no retyping.
 - **Press a recent session and you see that one,** marked, also among many with the same words.
 - **A shutdown is final.** After _Shutdown complete_, Bollingen stays closed until the next day; you can no longer reopen the workday in the
   evening, and no reminder comes after it. Pressed by mistake? **Undo** is there for 30 seconds.
-- **Add a session you forgot to time.** Under your recent sessions, **Add a session by hand** takes today's or yesterday's work. It asks what got
-  done, why the timer didn't run, and for your word that you really did it. It always shows as added by hand, and the weekly review says how much of
-  your week no timer measured. The same minutes can't count twice.
+- **Moving to another computer** takes one file: export JSON on the old one, import it on the new one. Settings and the guide now say so.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
 - **Notifications on Linux can't be cut off by a bad message.** One from another program could have silenced them until you restarted Bollingen.

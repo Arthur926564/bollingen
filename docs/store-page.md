@@ -57,17 +57,19 @@ blocking and no start at login yet: nothing here may promise them.
 - Light and dark
 - Export everything as JSON or CSV
 
-**What's new** (0.3.0)
+**What's new** (0.4.0)
 
-> The mini window goes where you put it: drag it by its text, and it is there again next time. It has a button to hide it.
+> Forgot the timer? Add a session of today or yesterday by hand. It always shows that no timer measured it.
 >
-> Find past work: type a few words and see every session that mentions them, and the hours they add up to.
+> Take back a session you started or logged by mistake. You have 30 seconds to undo that.
 >
-> Correct a saved log when you made a typo or entered a wrong number.
+> Press a recent session to read it, correct it or delete it.
 >
-> Bollingen keeps a copy of your notes for each of the last five days it ran, and opens the newest good one if the file is ever damaged.
+> A shutdown is final: once your workday is over, Bollingen stays closed until the next day. Pressed by mistake? Undo is there for 30 seconds.
 >
-> Short blocks in the plan can be read and moved.
+> Moving to another computer takes one file: export it on the old one, import it on the new one. Settings says how.
+>
+> "Abandon" is now "End early", which is what it does: the session is kept.
 
 ## Pictures
 
