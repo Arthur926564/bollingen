@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Draft } from "../bindings/Draft";
-import { hoursShown, linesIn } from "./week";
+import { hoursShown, linesIn, pxPerMin } from "./week";
 
 const day = (...times: [number, number][]) => ({
   blocks: times.map(([startMin, endMin]): Draft => ({ kind: "deep", title: "", startMin, endMin })),
@@ -18,8 +18,17 @@ describe("hoursShown", () => {
   });
 });
 
+describe("pxPerMin", () => {
+  it("fills the window, and never gets too small to read", () => {
+    const hours = { start: 480, end: 1080 };
+    expect(pxPerMin(hours, 900)).toBe(1.5);
+    expect(pxPerMin(hours, 300)).toBe(0.8);
+    expect(pxPerMin(hours, -20)).toBe(0.8);
+  });
+});
+
 describe("linesIn", () => {
-  it("gives the title half an hour, and the times an hour", () => {
-    expect([15, 20, 25, 30, 45, 50, 60].map(linesIn)).toEqual([0, 0, 1, 1, 1, 2, 2]);
+  it("gives the title one line, then the times another", () => {
+    expect([10, 15, 16, 35, 36, 200].map(linesIn)).toEqual([0, 0, 1, 1, 2, 2]);
   });
 });

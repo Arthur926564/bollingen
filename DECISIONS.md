@@ -1297,8 +1297,9 @@ Asked for: the whole week at once, not one day after the other. Chosen by the us
 - **Pressing a day or a block opens that day,** at that block. One place to edit keeps one set of rules: what is locked, what may overlap, undo.
 - **Looking stores nothing.** A day you haven't opened shows what its weekly rules and your timetable would give it, worked out each time. Were it
   stored, changing a rule or a timetable would find weeks of days planned only because you looked at them. A past day that was never opened stays empty.
-- **08:00 to 18:00, wider when a block needs it,** so a week fits a window without scrolling. A block too short for its title still says it when
-  pointed at, and to a screen reader.
+- **The week takes the size of the window,** in width and in height, so a large one leaves nothing empty and most need no scrolling. It shows 08:00 to
+  18:00, and more when a block needs it. Hours never get too small to read a title in: then the page scrolls. A block too short for its title still
+  says it when pointed at, and to a screen reader.
 - **With the keyboard, the day's heading opens it;** blocks aren't tab stops, or crossing a full week would take dozens of presses.
 
 ## Open questions for me

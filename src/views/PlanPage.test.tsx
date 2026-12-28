@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Draft } from "../bindings/Draft";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
 import { block, dayPlan, weekPlan } from "../test/fixtures";
+import { stubLayout } from "../test/layout";
 import { PlanPage } from "./PlanPage";
 
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
@@ -19,7 +20,10 @@ const WED = "2026-12-09";
 /** Where the page was scrolled to: jsdom has no layout, so it only takes note. */
 let scrolledTo: (number | undefined)[];
 
+let layout: ReturnType<typeof stubLayout>;
+
 beforeEach(() => {
+  layout = stubLayout();
   scrolledTo = [];
   Element.prototype.scrollTo = (to?: ScrollToOptions | number) => {
     scrolledTo.push((to as ScrollToOptions).top);
@@ -51,6 +55,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   resetApi();
 });
 
@@ -105,6 +111,15 @@ describe("Plan's week", () => {
     expect(column("Tue 8 Dec").getByTestId("now-line")).toBeTruthy();
     expect(screen.getAllByTestId("now-line")).toHaveLength(1);
     expect(screen.getByTestId("week-deep").textContent).toBe("Deep work planned: 3 h");
+  });
+
+  it("fills the height of the window, and scrolls only when an hour would get too small", async () => {
+    await open({ initialWeek: true });
+    const height = () => document.querySelector<HTMLElement>("[data-day] ul")!.style.height;
+    act(() => layout.resize(940));
+    expect(height()).toBe("900px");
+    act(() => layout.resize(400));
+    expect(height()).toBe("480px");
   });
 
   it("compares the week with a target only when there is one", async () => {

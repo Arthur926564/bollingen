@@ -154,15 +154,27 @@ test("the week shows days never opened as they will be, and leads to them (D67)"
     await shows(2, "Thesis, chapter 2, Deep");
     await shows(3, "Thesis, Deep");
 
-    // The smallest window: seven columns fit, nothing to scroll sideways.
-    await app.resize(820, 560);
-    await waitFor(
-      () =>
-        app.execute(
-          "const m = document.querySelector('main'); return innerWidth === 820 && m.scrollWidth === m.clientWidth",
-        ),
-      "all seven days in view",
-    );
+    // It fits the window: the hours fill it to 40 px from its end, and nothing scrolls. In the
+    // smallest one the hours keep a size to read, so they scroll; the days still all fit.
+    for (const [width, height, scrolls] of [
+      [1120, 780, false],
+      [1600, 1000, false],
+      [820, 560, true],
+    ]) {
+      await app.resize(width, height);
+      await waitFor(async () => {
+        const now = await app.execute(
+          `const m = document.querySelector('main');
+           const end = document.querySelector('[data-day] ul').getBoundingClientRect().bottom;
+           return [innerWidth, m.scrollWidth - m.clientWidth, m.scrollHeight - m.clientHeight, innerHeight - end]`,
+        );
+        const [w, sideways, down, below] = now;
+        if (w === width && sideways === 0 && (scrolls ? down > 0 : down === 0 && below < 42))
+          return true;
+        throw new Error(JSON.stringify(now));
+      }, `the week in a window of ${width} by ${height}`);
+      if (width === 1600) await app.screenshot("m10-week-large");
+    }
   } finally {
     await app.quit();
   }

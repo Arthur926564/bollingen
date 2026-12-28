@@ -4,6 +4,7 @@ import { App } from "./App";
 import type { AppInfo } from "./bindings/AppInfo";
 import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
+import { stubLayout } from "./test/layout";
 import {
   block,
   dayPlan,
@@ -44,6 +45,7 @@ it("opens no help from the calm screen, then or later", async () => {
 });
 
 it("opens the week from the weekly review's last step", async () => {
+  stubLayout();
   Element.prototype.scrollTo ??= () => {};
   reply("shutdownState", shutdownState());
   reply("review", reviewData());

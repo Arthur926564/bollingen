@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Draft } from "../bindings/Draft";
 import type { WeekDay } from "../bindings/WeekDay";
 import { ErrorNote } from "../components/Page";
@@ -13,7 +13,10 @@ import { useChanged } from "../lib/useChanged";
 import { useEveryMinute } from "../lib/useEveryMinute";
 import { useFocusHeading } from "../lib/useFocusHeading";
 import { useQuery } from "../lib/useQuery";
-import { WEEK_PX_PER_MIN, hoursShown, linesIn } from "../lib/week";
+import { hoursShown, linesIn, pxPerMin } from "../lib/week";
+
+/** Kept free below the last hour. */
+const BELOW = 40;
 
 /** A week of plans to look at. Changing one happens in its day (D67). */
 export function WeekView({
@@ -39,6 +42,23 @@ export function WeekView({
   useEffect(() => page.current?.closest("main")?.scrollTo({ top: 0 }), [shown]);
   useFocusHeading("plan-title", switched && shown);
 
+  // What the window leaves for the hours, below their headings.
+  const hoursArea = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const main = page.current?.closest("main");
+    if (!main) return;
+    const measure = () => {
+      const top = hoursArea.current?.getBoundingClientRect().top ?? 0;
+      const above = top - main.getBoundingClientRect().top + main.scrollTop;
+      setRoom(Math.floor(main.clientHeight - above - BELOW));
+    };
+    const resized = new ResizeObserver(measure);
+    resized.observe(main);
+    measure();
+    return () => resized.disconnect();
+  }, [shown]);
+
   const first = week?.days[0]?.date;
   const move = (days: number) => first && setDate(addDays(first, days));
   const openDay = (day: string, block?: Draft) =>
@@ -60,8 +80,9 @@ export function WeekView({
   if (!week || !first) return <ErrorNote message={error} />;
   const thisWeek = week.days.some((d) => d.date === week.today);
   const bounds = hoursShown(week.days);
-  const height = (bounds.end - bounds.start) * WEEK_PX_PER_MIN;
-  const y = (min: number) => (min - bounds.start) * WEEK_PX_PER_MIN;
+  const scale = pxPerMin(bounds, room);
+  const height = (bounds.end - bounds.start) * scale;
+  const y = (min: number) => (min - bounds.start) * scale;
   const hours: number[] = [];
   for (let m = bounds.start; m <= bounds.end; m += 60) hours.push(m);
 
@@ -109,7 +130,7 @@ export function WeekView({
       <div className="grid grid-cols-[3rem_repeat(7,minmax(0,1fr))]">
         <div aria-hidden>
           <div className="bg-paper sticky top-0 z-20 h-16" />
-          <div className="relative" style={{ height }}>
+          <div ref={hoursArea} className="relative" style={{ height }}>
             {hours.map((m) => (
               <span
                 key={m}
@@ -129,6 +150,7 @@ export function WeekView({
             nowMin={day.date === week.today ? week.nowMin : undefined}
             bounds={bounds}
             hours={hours}
+            scale={scale}
             onOpen={(block) => openDay(day.date, block)}
           />
         ))}
@@ -142,6 +164,7 @@ function DayColumn({
   nowMin,
   bounds,
   hours,
+  scale,
   onOpen,
 }: {
   day: WeekDay;
@@ -149,11 +172,13 @@ function DayColumn({
   nowMin: number | undefined;
   bounds: Bounds;
   hours: number[];
+  /** Pixels a minute. */
+  scale: number;
   onOpen: (block?: Draft) => void;
 }) {
   const today = nowMin !== undefined;
   const deep = day.deepMinutes > 0 ? formatMinutes(day.deepMinutes) : undefined;
-  const y = (min: number) => (min - bounds.start) * WEEK_PX_PER_MIN;
+  const y = (min: number) => (min - bounds.start) * scale;
   const ref = (b: Draft) => String(day.blocks.indexOf(b));
   const columns = layout(day.blocks, ref);
   return (
@@ -176,7 +201,7 @@ function DayColumn({
       </button>
       <ul
         className={`border-rule relative border-l ${today ? "bg-wash/40" : ""}`}
-        style={{ height: (bounds.end - bounds.start) * WEEK_PX_PER_MIN }}
+        style={{ height: (bounds.end - bounds.start) * scale }}
       >
         {hours.map((m) => (
           <li
@@ -188,7 +213,8 @@ function DayColumn({
         ))}
         {day.blocks.map((b) => {
           const { col, cols } = columns.get(ref(b)) ?? { col: 0, cols: 1 };
-          const lines = linesIn(duration(b));
+          const height = duration(b) * scale - 2;
+          const lines = linesIn(height);
           const title = b.title || "Untitled";
           const [from, to] = [clockLabel(b.startMin), clockLabel(b.endMin)];
           // Said in full, however little of it fits.
@@ -199,7 +225,7 @@ function DayColumn({
               className="absolute"
               style={{
                 top: y(b.startMin) + 1,
-                height: duration(b) * WEEK_PX_PER_MIN - 2,
+                height,
                 left: `calc(3px + (100% - 6px) * ${col / cols})`,
                 width: `calc((100% - 6px) / ${cols} - ${cols > 1 ? 2 : 0}px)`,
               }}
@@ -222,9 +248,9 @@ function DayColumn({
                 )}
                 {lines > 1 && (
                   // What doesn't fit goes to a second line, out of sight: the end, then the start,
-                  // which can only do so after another item.
+                  // which can only do so after another item, as high as a line.
                   <span aria-hidden className="flex h-4 flex-wrap overflow-hidden">
-                    <span />
+                    <span className="h-4" />
                     <span>{from}</span>
                     <span>–{to}</span>
                   </span>
