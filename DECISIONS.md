@@ -15,7 +15,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D8** GUI verification under Xvfb + WebDriver → _the variable is now `BOLLINGEN_DATA_DIR`_
 - **D9** Cargo MSRV-aware resolver; Tauri held at 2.12 → _the Rust version is now pinned, D44_
 - **D10** Global shortcuts: X11 grabs plus a CLI for Wayland → _Wayland instructions in Settings: D30_
-- **D11** Session timing: pauses as rows, heartbeat, honest recovery
+- **D11** Session timing: pauses as rows, heartbeat, honest recovery → _a session without a timer since D62_
 - **D12** Closing the window hides it to the tray → _without a tray: D30_
 - **D13** Real tray and shortcut checks in e2e
 - **D14** Scoreboard rules → _the streak replaced by D36_
@@ -66,6 +66,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D59** The landing page opens with the author's own day
 - **D60** A session can be taken back
 - **D61** A shutdown is final
+- **D62** A forgotten session can be added by hand, and says so
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1210,6 +1211,26 @@ an app that reopens whenever you feel like it keeps the day open in your head. T
 - **Nothing calls you back:** no reminder after the shutdown, so none for the weekly review either. On its day the Shutdown page says it still waits.
 - **A clock that ran ahead** when you shut down closes no day to come: that shutdown is cleared once the clock is right.
 - **A day that an older version reopened stays open:** its record is read as before, but no new one is written.
+
+## D62 — A forgotten session can be added by hand, and says so (2026-12-28)
+
+The owner sometimes works without starting the timer. Until now those hours were lost, and a record with holes is untrue too. But hours typed in
+later are easy to invent, and one invented hour makes the others doubtful. So it is possible, on terms the owner chose.
+
+- **Today and yesterday only,** as the app counts days: a time before the day starts is the night after that day. After a shutdown
+  (D61) the app is closed; the next morning "yesterday" is still there.
+- **It asks for more than a log does:** what got done and why no timer ran can't be left empty, and a box, "I really did this
+  work", is ticked each time. No time or length is suggested. A plain warning says what an invented hour costs. The box is the page's alone: it isn't stored, since nobody could check it.
+- **Marked for good.** "Added by hand" shows wherever sessions are listed, in the correction too, and the weekly review says how much of the week no timer
+  measured. The mark is the reason itself (`sessions.no_timer_reason`), so neither can be there without the other.
+- **No timer minutes, rather than minutes that look like it** (`focused_ms` stays empty). So it is never "adjusted from the timer", and
+  stays out of planned against timer (D37). Its hours are left out of urges per deep hour: no urge could be counted in them.
+- **The same minutes never count twice.** What counts is the time the other session measured: its pauses are free, or one left paused overnight would
+  leave no room for a whole evening. Undoing a delete follows the same rule; adding a session ends the undo, as starting one does.
+  Someone who counts a pause in a timed session's log (D11) can still add work in it: that log already shows "counted · timer".
+- **Correct can lower its minutes, not raise them** (D56). To change its times, delete it and add it again.
+- **Not offered before the first session** (D50): "Forgot the timer?" says nothing to someone who has never used it.
+- **Not built:** older days, linking it to a planned block, a shortcut, urges and a next step in its form (Correct has them).
 
 ## Open questions for me
 

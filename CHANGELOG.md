@@ -11,6 +11,9 @@ before 1.0, a minor version may change things in ways you notice.
 - **Press a recent session and you see that one,** marked, also among many with the same words.
 - **A shutdown is final.** After _Shutdown complete_, Bollingen stays closed until the next day; you can no longer reopen the workday in the
   evening, and no reminder comes after it. Pressed by mistake? **Undo** is there for 30 seconds.
+- **Add a session you forgot to time.** Under your recent sessions, **Add a session by hand** takes today's or yesterday's work. It asks what got
+  done, why the timer didn't run, and for your word that you really did it. It always shows as added by hand, and the weekly review says how much of
+  your week no timer measured. The same minutes can't count twice.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
 
