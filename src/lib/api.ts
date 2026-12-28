@@ -57,6 +57,8 @@ export const api = {
 
   loadPlan: (date?: string, revision?: number) =>
     call("plan_load", { date: date ?? null, revision: revision ?? null }),
+  /** The week `date` (default today) is in. */
+  loadWeek: (date?: string) => call("plan_load_week", { date: date ?? null }),
   savePlan: (date: string, blocks: Draft[]) => call("plan_save", { date, blocks }),
   replan: () => call("plan_replan"),
   startBlock: (blockId: string) => call("plan_start_block", { blockId }),

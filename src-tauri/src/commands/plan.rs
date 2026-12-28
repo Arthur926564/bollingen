@@ -5,6 +5,7 @@ use crate::events::Topic;
 use crate::state::{now_ms, tz, AppState};
 use bollingen_core::calendar;
 use bollingen_core::planner::recurring::{self, Recurring, RecurringChange, Repeat};
+use bollingen_core::planner::week::{self, WeekPlan};
 use bollingen_core::planner::{self, DayPlan, Draft};
 use bollingen_core::sessions::OpenSession;
 use bollingen_core::settings;
@@ -28,6 +29,17 @@ pub fn plan_load(
         revision,
         now,
         &tz,
+    )?)
+}
+
+/// The week `date` is in. Only looks: its unopened days stay unplanned (D67).
+#[tauri::command]
+pub fn plan_load_week(state: State<'_, AppState>, date: Option<String>) -> CommandResult<WeekPlan> {
+    Ok(week::load_week(
+        &state.db(),
+        date.as_deref(),
+        now_ms(),
+        &tz(),
     )?)
 }
 
