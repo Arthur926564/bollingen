@@ -486,7 +486,9 @@ pub fn save<Tz: TimeZone>(
     };
     db.transaction(|conn| {
         let daily = scoreboard::daily_minutes(conn)?;
-        let target = score::target_for(start, &scoreboard::targets(conn)?);
+        let targets = scoreboard::targets(conn)?;
+        let target = score::target_for(start, &targets);
+        let next = start + Days::new(7);
         let existing: Option<WeeklyReview> =
             repo::find_one(conn, "week_start = ?1", &[&input.week_start])?;
         let exists = existing.is_some();
@@ -508,7 +510,12 @@ pub fn save<Tz: TimeZone>(
         r.target_minutes = target;
         r.went_well = input.went_well.trim().to_owned();
         r.to_change = to_change;
-        r.next_target_minutes = input.next_target_minutes;
+        // A draft whose target is the one already in force says nothing about it: kept, it would
+        // come back over one set on the Scoreboard before the review is completed.
+        let draft = !complete && r.completed_at.is_none();
+        r.next_target_minutes = input
+            .next_target_minutes
+            .filter(|m| !(draft && *m == score::target_for(next, &targets)));
         r.plan_if = plan_if;
         r.plan_then = plan_then;
         r.previous_plan_outcome = input.previous_plan_outcome;
@@ -521,7 +528,7 @@ pub fn save<Tz: TimeZone>(
             repo::insert(conn, &r)?;
         }
         if let (true, Some(m)) = (complete, input.next_target_minutes) {
-            scoreboard::put_target(conn, m, Some(start + Days::new(7)), now, tz)?;
+            scoreboard::put_target(conn, m, Some(next), now, tz)?;
         }
         Ok(r)
     })
@@ -839,6 +846,32 @@ mod tests {
         let r = load(&db, T0, &Utc).unwrap();
         assert_eq!(r.history.len(), 1);
         assert_eq!(r.review.unwrap().to_change, "Phone out of the room");
+    }
+
+    #[test]
+    fn a_draft_keeps_only_a_target_you_changed() {
+        let mut db = Db::open_in_memory().unwrap();
+        let input = |target| ReviewInput {
+            week_start: "2026-11-30".into(),
+            went_well: String::new(),
+            change: ReviewChange::FreeText {
+                text: String::new(),
+            },
+            next_target_minutes: Some(target),
+            previous_plan_outcome: None,
+        };
+        let draft = |db: &mut Db, target| {
+            let r = save(db, input(target), false, T0, &Utc).unwrap();
+            r.next_target_minutes
+        };
+        assert_eq!(draft(&mut db, score::DEFAULT_TARGET_MINUTES), None);
+        assert_eq!(draft(&mut db, 720), Some(720));
+        scoreboard::set_target(&mut db, 900, None, T0, &Utc).unwrap();
+        assert_eq!(draft(&mut db, 900), None);
+        assert_eq!(load(&db, T0, &Utc).unwrap().next_week_target, 900);
+        // A completed one keeps what it chose, for the record.
+        save(&mut db, input(900), true, T0, &Utc).unwrap();
+        assert_eq!(draft(&mut db, 900), Some(900));
     }
 
     #[test]

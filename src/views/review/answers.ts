@@ -15,6 +15,8 @@ export interface Answers {
 }
 
 export function asStored({ review, change, nextWeekTarget }: ReviewData): Answers {
+  // Once completed, its target is in force, or a newer one from the Scoreboard is.
+  const draftTarget = review?.completedAt == null ? review?.nextTargetMinutes : undefined;
   return {
     wentWell: review?.wentWell ?? "",
     freeText: change?.kind === "freeText",
@@ -22,6 +24,6 @@ export function asStored({ review, change, nextWeekTarget }: ReviewData): Answer
     planIf: change?.kind === "plan" ? change.planIf : "",
     planThen: change?.kind === "plan" ? change.planThen : "",
     outcome: review?.previousPlanOutcome ?? null,
-    hours: targetHours(review?.nextTargetMinutes ?? nextWeekTarget),
+    hours: targetHours(draftTarget ?? nextWeekTarget),
   };
 }

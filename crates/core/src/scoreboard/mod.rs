@@ -241,7 +241,9 @@ pub fn set_target<Tz: TimeZone>(
     db.transaction(|conn| put_target(conn, minutes, week_of, now, tz))
 }
 
-/// `set_target` within a transaction that writes more (a completed review).
+/// `set_target` within a transaction that writes more (a completed review). It holds from its
+/// week on, so one set earlier for a later week goes: Friday's review sets next week's, and a
+/// target chosen on Saturday must not turn back on Monday.
 pub(crate) fn put_target<Tz: TimeZone>(
     conn: &Connection,
     minutes: i64,
@@ -274,6 +276,9 @@ pub(crate) fn put_target<Tz: TimeZone>(
         }
     }
     let key = start.to_string();
+    for later in repo::find::<WeekTarget>(conn, "week_start > ?1", &[&key])? {
+        repo::soft_delete::<WeekTarget>(conn, &later.meta.id, now)?;
+    }
     let row = if let Some(mut row) = repo::find_one::<WeekTarget>(conn, "week_start = ?1", &[&key])?
     {
         row.target_minutes = minutes;
@@ -382,6 +387,20 @@ mod tests {
             (300, 900)
         );
         assert!(set_target(&mut db, 0, None, noon(7), &Utc).is_err());
+    }
+
+    #[test]
+    fn a_target_holds_from_its_week_on() {
+        let mut db = Db::open_in_memory().unwrap();
+        // Friday's review sets next week's; on Saturday the Scoreboard sets this week's.
+        let monday = Some("2026-12-07".parse().unwrap());
+        set_target(&mut db, 600, monday, noon(-1), &Utc).unwrap();
+        set_target(&mut db, 900, None, noon(0), &Utc).unwrap();
+        let target = |db: &Db, day| load(db, noon(day), &Utc).unwrap().this_week.target_minutes;
+        assert_eq!((target(&db, 0), target(&db, 7)), (900, 900));
+        // The other way round, next week's is the newer one.
+        set_target(&mut db, 600, monday, noon(1), &Utc).unwrap();
+        assert_eq!((target(&db, 1), target(&db, 7)), (900, 600));
     }
 
     #[test]
