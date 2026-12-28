@@ -148,7 +148,8 @@ fn validate(conn: &Connection) -> Result<()> {
         } else if long(&s.next_step, NEXT_STEP_MAX_CHARS) {
             Some("its next step is too long")
         } else if s.no_timer_reason.as_ref().is_some_and(|r| {
-            r.trim().is_empty() || long(r, REASON_MAX_CHARS) || s.focused_ms.is_some()
+            let as_written = !r.trim().is_empty() && !long(r, REASON_MAX_CHARS);
+            !as_written || s.focused_ms.is_some() || s.logged_at.is_none()
         }) {
             Some("why no timer ran is not as the app writes it")
         } else {
@@ -584,13 +585,6 @@ mod tests {
                 json!(0),
                 "ends before it starts",
             ),
-            (
-                "blank reason",
-                "sessions",
-                "no_timer_reason",
-                json!(" "),
-                "why no timer ran",
-            ),
             // The first session has a timer.
             (
                 "reason beside a timer",
@@ -692,6 +686,19 @@ mod tests {
             row(&mut doc, table, col, value);
             let e = import_json(&mut target, &doc, T).expect_err(what);
             assert!(e.to_string().contains(says), "{what}: {e}");
+        }
+        // The session added by hand: its reason, and the log it was added with.
+        for (col, value) in [
+            ("no_timer_reason", json!(" ")),
+            ("no_timer_reason", json!("x".repeat(REASON_MAX_CHARS + 1))),
+            ("logged_at", Value::Null),
+        ] {
+            let mut doc = good.clone();
+            let rows = doc["tables"]["sessions"].as_array_mut().unwrap();
+            let mut by_hand = rows.iter_mut().filter(|r| !r["no_timer_reason"].is_null());
+            by_hand.next().unwrap()[col] = value;
+            let e = import_json(&mut target, &doc, T).expect_err(col);
+            assert!(e.to_string().contains("why no timer ran"), "{col}: {e}");
         }
         let mut doc = good.clone();
         doc["tables"]["settings"] = json!([{

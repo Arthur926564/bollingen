@@ -162,7 +162,8 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
         length_history: history::length_history(
             &repo::find::<Session>(
                 conn,
-                "ended_at IS NOT NULL AND plan_block_key IS NULL ORDER BY started_at DESC LIMIT 30",
+                "ended_at IS NOT NULL AND plan_block_key IS NULL AND no_timer_reason IS NULL
+                 ORDER BY started_at DESC LIMIT 30",
                 &[],
             )?,
             history::LENGTH_HISTORY_MIN,

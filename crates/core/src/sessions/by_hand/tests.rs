@@ -108,7 +108,9 @@ fn it_is_kept_as_a_logged_session_without_a_timer() {
 fn it_says_what_got_done_and_why_no_timer_ran() {
     let mut db = db();
     let mut refused = |change: fn(&mut SessionByHand)| {
+        // On Monday: none of these would end later than now, a reason of its own.
         let mut new = by_hand();
+        new.date = "2026-12-07".into();
         change(&mut new);
         assert!(matches!(
             add(&mut db, new, tuesday("18:00")),
@@ -149,7 +151,7 @@ fn it_has_to_be_over() {
     let early = add(&mut db, by_hand(), tuesday("15:29"));
     assert_eq!(
         message(early),
-        "That would end at 15:30, which is still to come. Check the day and the time."
+        "That would end on Tuesday at 15:30, which is still to come. Check the day and the time."
     );
     add(&mut db, by_hand(), tuesday("15:30")).unwrap();
 }
@@ -166,7 +168,8 @@ fn a_time_before_the_day_starts_is_that_night() {
     let last_night = add(&mut db, one("2026-12-07"), tuesday("10:00")).unwrap();
     assert_eq!(last_night.started_at, tuesday("01:00"));
     assert_eq!(last_night.local_date, "2026-12-07");
-    assert!(add(&mut db, one("2026-12-08"), tuesday("10:00")).is_err());
+    let to_come = message(add(&mut db, one("2026-12-08"), tuesday("10:00")));
+    assert!(to_come.contains("on Wednesday at 02:30,"), "{to_come}");
 
     // With days that start at midnight, 01:00 is simply early that day.
     let midnight = settings::Settings {
@@ -230,7 +233,7 @@ fn the_same_minutes_never_count_twice() {
     assert_eq!(
         message(twice),
         "“Read the Pottier paper”, from 14:00 to 15:30, already has part of that time. \
-         The same minutes can't count twice."
+         The same time can't belong to two sessions."
     );
     let mut longer = by_hand();
     longer.start_min = 15 * 60 + 30;
@@ -266,6 +269,45 @@ fn a_session_left_paused_leaves_its_pause_free() {
 }
 
 #[test]
+fn a_session_still_paused_leaves_its_pause_free() {
+    let mut db = db();
+    let new = NewSession {
+        intention: "Thesis".into(),
+        planned_minutes: 60,
+        ..NewSession::default()
+    };
+    // The laptop slept from 10:01, which reads as a pause, and nobody resumed it yet.
+    start(&mut db, new, tuesday("10:00"), &Zurich).unwrap();
+    tick(&mut db, tuesday("10:01")).unwrap();
+    tick(&mut db, tuesday("18:00")).unwrap();
+    add(&mut db, by_hand(), tuesday("18:00")).unwrap();
+}
+
+#[test]
+fn a_session_that_counts_nothing_leaves_its_time_free() {
+    let mut db = db();
+    // The timer was left running all day, then taken out of the sums (D56).
+    let id = timed(&mut db, tuesday("09:00"), tuesday("17:00"), &[]);
+    let counting = |minutes| SessionLog {
+        minutes,
+        ..by_hand().log
+    };
+    let now = tuesday("18:00");
+    assert!(add(&mut db, by_hand(), now).is_err());
+    log(&mut db, &id, counting(0), now).unwrap();
+    let added = add(&mut db, by_hand(), now).unwrap();
+    delete(&mut db, &id, now).unwrap();
+    restore(&mut db, &id, now).unwrap();
+
+    // It can't take back the time given to the other.
+    log(&mut db, &id, counting(0), now).unwrap();
+    let again = message(log(&mut db, &id, counting(60), now));
+    assert!(again.starts_with("“Read the Pottier paper” has part of its time now."));
+    delete(&mut db, &added.meta.id, now).unwrap();
+    log(&mut db, &id, counting(60), now).unwrap();
+}
+
+#[test]
 fn the_open_session_has_its_time_too() {
     let mut db = db();
     let new = NewSession {
@@ -292,7 +334,8 @@ fn undoing_a_delete_never_takes_back_time_given_to_another() {
     let added = add(&mut db, by_hand(), tuesday("18:00")).unwrap();
     assert_eq!(
         message(restore(&mut db, &first, tuesday("18:00"))),
-        "“Read the Pottier paper” has part of its time now. The same minutes can't count twice."
+        "“Read the Pottier paper” has part of its time now. \
+         The same time can't belong to two sessions."
     );
     assert!(
         repo::get::<Session>(db.conn(), &first).is_err(),
@@ -356,12 +399,18 @@ fn a_later_one_means_the_work_moved_on() {
 #[test]
 fn it_says_nothing_about_how_long_timed_sessions_run() {
     let mut db = db();
-    for i in 0..6 {
+    let context = |db: &Db| focus::context(db, tuesday("18:00"), &Utc).unwrap();
+    for i in 0..40 {
         let mut new = by_hand();
-        new.start_min = (8 + i) * 60;
-        new.log.minutes = 50;
+        new.start_min = 8 * 60 + i * 5;
+        new.log.minutes = 5;
         add_by_hand(&mut db, new, tuesday("18:00"), &Utc).unwrap();
     }
-    let context = focus::context(&db, tuesday("18:00"), &Utc).unwrap();
-    assert_eq!(context.length_history, None);
+    assert_eq!(context(&db).length_history, None);
+    // However many there are, they don't push out the timed ones.
+    for i in 0..6 {
+        let from = tuesday("01:00") + i * 600_000;
+        timed(&mut db, from, from + 300_000, &[]);
+    }
+    assert_eq!(context(&db).length_history.map(|h| h.count), Some(6));
 }

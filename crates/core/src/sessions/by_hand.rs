@@ -71,8 +71,8 @@ pub fn add_by_hand<Tz: TimeZone>(
         let ended_at = started_at + clock::minutes_ms(minutes);
         if ended_at > now {
             return Err(Error::invalid(format!(
-                "That would end at {}, which is still to come. Check the day and the time.",
-                hour(ended_at, tz)
+                "That would end on {}, which is still to come. Check the day and the time.",
+                clock_at(ended_at, tz, "%A at %H:%M")
             )));
         }
         let mut session = Session {
@@ -100,11 +100,13 @@ pub fn add_by_hand<Tz: TimeZone>(
         };
         write_log(&mut session, new.log, now)?;
         if let Some(other) = same_time(conn, &session, now)? {
-            let until = other.ended_at.map_or("now".into(), |at| hour(at, tz));
+            let until = other
+                .ended_at
+                .map_or("now".into(), |at| clock_at(at, tz, "%H:%M"));
             return Err(Error::conflict(format!(
-                "“{}”, from {} to {until}, already has part of that time. The same minutes can't count twice.",
+                "“{}”, from {} to {until}, already has part of that time. The same time can't belong to two sessions.",
                 other.intention,
-                hour(other.started_at, tz),
+                clock_at(other.started_at, tz, "%H:%M"),
             )));
         }
         repo::insert(conn, &session)?;
@@ -126,23 +128,38 @@ fn instant<Tz: TimeZone>(date: NaiveDate, min: i64, day_start: u32, tz: &Tz) -> 
         .ok_or_else(|| Error::invalid("The clocks went forward then: that time didn't exist."))
 }
 
-fn hour<Tz: TimeZone>(at: i64, tz: &Tz) -> String {
+fn clock_at<Tz: TimeZone>(at: i64, tz: &Tz, format: &str) -> String {
     let utc = chrono::DateTime::from_timestamp_millis(at).unwrap_or_default();
     utc.with_timezone(tz)
         .naive_local()
-        .format("%H:%M")
+        .format(format)
         .to_string()
+}
+
+/// Refuse a `session` that would count again although its time was given to another since.
+pub(super) fn check_time_is_free(conn: &Connection, session: &Session, now: i64) -> Result<()> {
+    same_time(conn, session, now)?.map_or(Ok(()), |other| {
+        Err(Error::conflict(format!(
+            "“{}” has part of its time now. The same time can't belong to two sessions.",
+            other.intention
+        )))
+    })
 }
 
 /// Another session with a minute or more of the same work time as `session`, if either was added
 /// by hand: those minutes would count twice. Pauses are free, or a session left paused overnight
-/// would leave no room for a whole evening. Two timed sessions never run at once; a clock set
-/// back can make it look so, and that is no reason to refuse one.
-pub(super) fn same_time(conn: &Connection, session: &Session, now: i64) -> Result<Option<Session>> {
+/// would leave no room for a whole evening; so is a session that counts 0 minutes. Two timed
+/// sessions never run at once; a clock set back can make it look so, and that is no reason to
+/// refuse one.
+fn same_time(conn: &Connection, session: &Session, now: i64) -> Result<Option<Session>> {
+    if session.logged_minutes == Some(0) {
+        return Ok(None);
+    }
     let end = session.ended_at.unwrap_or(now);
     let others = repo::find::<Session>(
         conn,
-        "id <> ?1 AND started_at < ?2 AND (ended_at IS NULL OR ended_at > ?3) ORDER BY started_at",
+        "id <> ?1 AND started_at < ?2 AND (ended_at IS NULL OR ended_at > ?3)
+         AND logged_minutes IS NOT 0 ORDER BY started_at",
         &[&session.meta.id, &end, &session.started_at],
     )?;
     let paused = pauses(conn, &session.meta.id)?;

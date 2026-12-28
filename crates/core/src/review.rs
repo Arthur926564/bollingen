@@ -390,7 +390,7 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
         .filter(|s| s.is_by_hand())
         .filter_map(|s| s.logged_minutes)
         .sum::<i64>();
-    // No urge could be noted during a session added by hand: its time would dilute the rate.
+    // Urges are noted while a timer runs: hours added by hand would only dilute the rate.
     let timed = week.total_minutes - by_hand_minutes;
     Ok(ReviewData {
         distractions: distraction_pattern(&distractions, start, timed, tz),

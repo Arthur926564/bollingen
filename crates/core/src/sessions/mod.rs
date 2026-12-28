@@ -463,13 +463,17 @@ fn ended_view(conn: &Connection, session: Session) -> Result<EndedSession> {
 ///
 /// # Errors
 ///
-/// `NotFound` for an unknown session; `Conflict` if it hasn't ended; `Invalid` for minutes
-/// beyond its length, a quality outside 1–5, or one added by hand without what got done;
-/// `Storage` if the database fails.
+/// `NotFound` for an unknown session; `Conflict` if it hasn't ended, or counted 0 minutes and its
+/// time was given to another since; `Invalid` for minutes beyond its length, a quality outside
+/// 1–5, or one added by hand without what got done; `Storage` if the database fails.
 pub fn log(db: &mut Db, id: &str, entry: SessionLog, now: i64) -> Result<Session> {
     db.transaction(|conn| {
         let mut session: Session = repo::get(conn, id)?;
+        let left_its_time_free = session.logged_minutes == Some(0);
         write_log(&mut session, entry, now)?;
+        if left_its_time_free {
+            by_hand::check_time_is_free(conn, &session, now)?;
+        }
         repo::update(conn, &mut session, now)?;
         Ok(session)
     })
@@ -577,21 +581,14 @@ pub fn delete(db: &mut Db, id: &str, now: i64) -> Result<()> {
 /// since; `Storage` if the database fails.
 pub fn restore(db: &mut Db, id: &str, now: i64) -> Result<()> {
     db.transaction(|conn| {
-        let deleted = repo::find_deleted::<Session>(conn, "id = ?1", &[&id])?.pop();
-        // `NotFound` if there never was one.
-        if !repo::restore::<Session>(conn, id, now)? {
-            return Ok(());
-        }
-        if let Some(s) = &deleted {
-            if let Some(other) = by_hand::same_time(conn, s, now)? {
-                return Err(Error::conflict(format!(
-                    "“{}” has part of its time now. The same minutes can't count twice.",
-                    other.intention
-                )));
-            }
-        }
+        let Some(deleted) = repo::find_deleted::<Session>(conn, "id = ?1", &[&id])?.pop() else {
+            // `NotFound` if there never was one.
+            return repo::get::<Session>(conn, id).map(|_| ());
+        };
+        by_hand::check_time_is_free(conn, &deleted, now)?;
+        repo::restore::<Session>(conn, id, now)?;
         // Deleted in one go, they carry the same moment.
-        let at = deleted.and_then(|s| s.meta.deleted_at);
+        let at = deleted.meta.deleted_at;
         let with_it = "session_id = ?1 AND deleted_at = ?2";
         for urge in repo::find_deleted::<Distraction>(conn, with_it, &[&id, &at])? {
             repo::restore::<Distraction>(conn, &urge.meta.id, now)?;
