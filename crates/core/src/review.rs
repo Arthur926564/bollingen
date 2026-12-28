@@ -867,8 +867,11 @@ mod tests {
         assert_eq!(draft(&mut db, score::DEFAULT_TARGET_MINUTES), None);
         assert_eq!(draft(&mut db, 720), Some(720));
         scoreboard::set_target(&mut db, 900, None, T0, &Utc).unwrap();
+        let shown = load(&db, T0, &Utc).unwrap();
+        assert_eq!(shown.next_week_target, 900);
+        let kept = shown.review.unwrap().next_target_minutes;
+        assert_eq!(kept, None, "the 720 typed before it is older");
         assert_eq!(draft(&mut db, 900), None);
-        assert_eq!(load(&db, T0, &Utc).unwrap().next_week_target, 900);
         // A completed one keeps what it chose, for the record.
         save(&mut db, input(900), true, T0, &Utc).unwrap();
         assert_eq!(draft(&mut db, 900), Some(900));

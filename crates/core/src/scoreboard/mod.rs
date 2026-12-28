@@ -12,6 +12,7 @@ use ts_rs::TS;
 
 use crate::db::Db;
 use crate::repo::{self, entity, Meta};
+use crate::review::WeeklyReview;
 use crate::time::{self, week_start, weekday_from_number};
 use crate::{settings, Error, Result};
 use score::DailyMinutes;
@@ -238,7 +239,15 @@ pub fn set_target<Tz: TimeZone>(
     now: i64,
     tz: &Tz,
 ) -> Result<WeekTarget> {
-    db.transaction(|conn| put_target(conn, minutes, week_of, now, tz))
+    db.transaction(|conn| {
+        // The one typed in a review that isn't completed yet is older than this one.
+        let draft = "completed_at IS NULL AND next_target_minutes IS NOT NULL";
+        for mut review in repo::find::<WeeklyReview>(conn, draft, &[])? {
+            review.next_target_minutes = None;
+            repo::update(conn, &mut review, now)?;
+        }
+        put_target(conn, minutes, week_of, now, tz)
+    })
 }
 
 /// `set_target` within a transaction that writes more (a completed review). It holds from its
