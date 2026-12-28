@@ -7,7 +7,6 @@ import { useDraft } from "../lib/drafts";
 import { WEEKDAYS, shortDate } from "../lib/dates";
 import { REVIEW_STEPS, outcomeLine, planSentence } from "../lib/review";
 import { formatMinutes } from "../lib/session";
-import { focusHeading } from "../lib/nav";
 import { keyLabel } from "../lib/platform";
 import { useSubmitKey } from "../lib/shortcuts";
 import { useChanged } from "../lib/useChanged";
@@ -22,8 +21,6 @@ import { PlanStep } from "./review/PlanStep";
 import { ReflectStep } from "./review/ReflectStep";
 import { SessionsStep } from "./review/SessionsStep";
 import { TargetStep } from "./review/TargetStep";
-
-const TITLE = "review-heading";
 
 export function ReviewView() {
   // Another week's review replaces this one only once you have finished typing.
@@ -91,13 +88,14 @@ function Review({ data }: { data: ReviewData }) {
     setStep(to);
     return true;
   };
+  const buttons = useRef<HTMLDivElement>(null);
   const id = REVIEW_STEPS[step]?.id;
   const last = step === REVIEW_STEPS.length - 1;
   // Completing is a click: on the last step the key only adds the block being typed.
   useSubmitKey(() => last || go(step + 1));
 
   return (
-    <Page title={`Week of ${shortDate(data.week.start)}`} titleId={TITLE} why={EVIDENCE.review}>
+    <Page title={`Week of ${shortDate(data.week.start)}`} why={EVIDENCE.review}>
       <p className="text-muted -mt-5 mb-6">
         {completed
           ? "Reviewed. You can still change it."
@@ -130,7 +128,13 @@ function Review({ data }: { data: ReviewData }) {
       </div>
 
       <ErrorNote message={error} />
-      <div className="border-rule mt-8 flex items-center gap-3 border-t pt-5">
+      <div
+        ref={buttons}
+        tabIndex={-1}
+        role="group"
+        aria-label={`Step ${step + 1} of ${REVIEW_STEPS.length}: ${REVIEW_STEPS[step]?.label}`}
+        className="border-rule mt-8 flex items-center gap-3 border-t pt-5"
+      >
         {step > 0 && (
           <button type="button" className="btn" onClick={() => go(step - 1)}>
             Back
@@ -153,8 +157,9 @@ function Review({ data }: { data: ReviewData }) {
             type="button"
             className="btn btn-primary"
             onClick={() => {
-              // The last step has no Next: the focus on it would go nowhere.
-              if (go(step + 1) && step + 2 === REVIEW_STEPS.length) focusHeading(TITLE);
+              // The last step has no Next: the focus stays beside where it was, on no button.
+              if (go(step + 1) && step + 2 === REVIEW_STEPS.length)
+                buttons.current?.focus({ preventScroll: true });
             }}
           >
             Next <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
