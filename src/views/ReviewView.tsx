@@ -60,7 +60,7 @@ function Review({ data }: { data: ReviewData }) {
   });
   // Completing puts the target in force, so a completed review whose target you change is
   // completed again. Only then: the Scoreboard may have set another one since.
-  const retarget = completed && Math.round(hours * 60) !== data.review?.nextTargetMinutes;
+  const retarget = completed && Math.round(hours * 60) !== data.nextWeekTarget;
   const store = (complete: boolean) =>
     api.saveReview(input(), complete).then(() => draft.saved(draft.value));
   const save = (complete: boolean) => run(store(complete));
@@ -132,8 +132,11 @@ function Review({ data }: { data: ReviewData }) {
             Back
           </button>
         )}
+        {/* Distinct keys: the focus on Next never carries over, so Enter pressed twice there
+            doesn't complete the review. */}
         {last ? (
           <button
+            key="complete"
             type="button"
             className="btn btn-primary"
             onClick={() => refuse() || void save(!completed || retarget)}
@@ -141,7 +144,7 @@ function Review({ data }: { data: ReviewData }) {
             {completed ? "Save review" : "Complete review"}
           </button>
         ) : (
-          <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
+          <button key="next" type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
             Next <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
           </button>
         )}

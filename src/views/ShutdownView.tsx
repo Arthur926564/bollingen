@@ -32,8 +32,9 @@ export function ShutdownView({
   // The checklist being edited, null while it isn't; a kept draft opens the editor again.
   const editing = useDraft<ItemText[] | null>("checklist", null);
   const { error, run } = useRun();
+  const complete = () => run(api.shutdownComplete());
   // While the checklist is being edited, the key saves it from its own form and does nothing else.
-  useSubmitKey(() => state && !editing.value && run(api.shutdownComplete()));
+  useSubmitKey(() => state && !editing.value && complete());
   if (!state) return <ErrorNote message={loadError} />;
   const left = state.items.length - state.checked.length;
 
@@ -59,13 +60,8 @@ export function ShutdownView({
           onDone={() => editing.set((now) => (now === editing.value ? null : now))}
         />
       ) : (
-        <form
-          aria-label="Shutdown ritual"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(api.shutdownComplete());
-          }}
-        >
+        // Not a form: Enter on a step would submit it, and end the day.
+        <div>
           <ul className="grid gap-1">
             {state.items.map((item) => {
               const checked = state.checked.includes(item.id);
@@ -148,7 +144,7 @@ export function ShutdownView({
             After this, Bollingen stays closed until {opensAgain(state)}.
           </p>
           <div className="mt-3 flex items-center gap-4">
-            <button type="submit" className="btn btn-primary">
+            <button type="button" className="btn btn-primary" onClick={() => void complete()}>
               Shutdown complete
             </button>
             <span className="text-muted text-sm">
@@ -156,7 +152,7 @@ export function ShutdownView({
               <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
             </span>
           </div>
-        </form>
+        </div>
       )}
     </Page>
   );
