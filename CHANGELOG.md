@@ -25,7 +25,7 @@ What your notebook says is what happened: a slip can be taken back, and forgotte
 - **On Windows, shortcuts start as `Alt+Shift+S`, `D` and `O`.** `Ctrl+Alt` is also AltGr there, so the old ones took letters such as ś and ó from every
   app. Importing a file from Linux changes them too, and says so. An installed copy keeps its own: change them in Settings.
 - **If Bollingen can't open your notebook, it says why,** and in which folder your data is. Before, it just didn't start.
-- **On Windows, starting Bollingen twice in quick succession** could end it before its window appeared.
+- **On Windows, starting Bollingen twice in quick succession** no longer ends it before its window appears.
 - **If the file with your data is gone, its newest daily copy is opened,** as when it is damaged. Bollingen used to start empty, and in time replaced the copies.
 - **A weekly target set on the Scoreboard after the weekly review holds.** On Monday, the review's target came back.
 - **Outlook calendars from another time zone** come in at the right hour. Import the file again to correct them.

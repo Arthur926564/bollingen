@@ -1241,10 +1241,10 @@ later are easy to invent, and one invented hour makes the others doubtful. So it
 ## D63 — On Windows, shortcuts use Alt+Shift (2026-12-28)
 
 Windows treats AltGr as `Ctrl+Alt`, and a global shortcut takes its keys from every app. So with `Ctrl+Alt+S`, `D` and `O` (D10), a
-Polish keyboard could no longer type ś and ó anywhere, nor a Croatian one đ.
+Polish keyboard could no longer type ś and ó anywhere.
 
 - **`Alt+Shift+S`, `D` and `O` on a new Windows install.** Windows' own apps prefer `Ctrl+Shift`, but `Ctrl+Shift+S` is "Save as" in many apps,
-  and it would be taken from all of them. Not tried yet on a real computer with two keyboard layouts, where `Alt+Shift` alone switches between them.
+  and it would be taken from all of them. `Alt+Shift+D` is taken from Word, where it writes the date. Not tried yet on a real computer with two keyboard layouts, where `Alt+Shift` alone switches between them.
 - **A file from Linux or a Mac brings its `Ctrl+Alt` shortcuts,** so importing it on Windows changes them the same way, your own too, and says which.
 - **An installed copy keeps its shortcuts,** as with any default (plan 3.9): they may be a choice. The changelog says where to change them.
 - **`Ctrl+Alt` with a function key stays:** those type nothing.
@@ -1254,7 +1254,8 @@ Polish keyboard could no longer type ś and ó anywhere, nor a Croatian one đ.
 A review found two silent ways to lose sight of a notebook. When the database couldn't be opened, the app ended without a window or a word. When
 the file was gone, it started empty, ignored the daily copies (D57), and replaced them one by one once there was new work.
 
-- **A box of the system's own** (`src-tauri/src/alert.rs`) gives the reason and the folder, then the app ends. Not a page: the pages can do nothing
+- **A box of the system's own** (`src-tauri/src/alert.rs`) gives the reason and the folder, then the app ends. On a full disk SQLite only says "disk I/O error", so the box adds
+  that the disk may be full. Not a page: the pages can do nothing
   without the data. It uses what is there already: GTK, Win32, and `osascript` on a Mac.
 - **The main window is created once the data is open.** Its page asks for it at once, and on Windows creating a window lets a second launch in: it
   found no data and ended the first one.
