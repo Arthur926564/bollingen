@@ -28,7 +28,7 @@ What your notebook says is what happened: a slip can be taken back, and forgotte
 - **On Windows, starting Bollingen twice in quick succession** no longer ends it before its window appears.
 - **If the file with your data is gone, its newest daily copy is opened,** as when it is damaged. Bollingen used to start empty, and in time replaced the copies.
 - **A weekly target set on the Scoreboard after the weekly review holds.** On Monday, the review's target came back.
-- **Outlook calendars from another time zone** come in at the right hour. Import the file again to correct them.
+- **Outlook calendars from another time zone** come in at the right hour. To correct one you already have, choose **Update from file…** under Timetable in Settings: importing it anew would add it twice.
 - **A key held down counts once.** Holding `D` logged many urges, and holding `R` re-planned the day many times.
 - **`Enter` no longer ends more than you meant:** on a step of the shutdown checklist it ended the day, and pressed twice on **Next** it completed the weekly review.
 - **During a session, the Scoreboard's colours** no longer run backwards in the light theme.

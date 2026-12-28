@@ -1247,7 +1247,7 @@ Polish keyboard could no longer type ś and ó anywhere.
   and it would be taken from all of them. `Alt+Shift+D` is taken from Word, where it writes the date. Not tried yet on a real computer with two keyboard layouts, where `Alt+Shift` alone switches between them.
 - **A file from Linux or a Mac brings its `Ctrl+Alt` shortcuts,** so importing it on Windows changes them the same way, your own too, and says which.
 - **An installed copy keeps its shortcuts,** as with any default (plan 3.9): they may be a choice. The changelog says where to change them.
-- **`Ctrl+Alt` with a function key stays:** those type nothing.
+- **`Ctrl+Alt` with a function key stays:** those type nothing. So does a longer one you chose yourself, such as `Ctrl+Alt+Shift+S`, though that types Ś.
 
 ## D64 — An app that can't open its data says so, and never starts empty next to a copy (2026-12-28)
 
@@ -1260,7 +1260,7 @@ the file was gone, it started empty, ignored the daily copies (D57), and replace
 - **The main window is created once the data is open.** Its page asks for it at once, and on Windows creating a window lets a second launch in: it
   found no data and ended the first one.
 - **A missing database counts as a damaged one:** the newest good daily copy is opened, and the notice says the file was gone. To start over on purpose, remove the
-  `backups` folder too.
+  `backups` folder too. A link to a disk that isn't connected is not missing: the box says so, or the copy would hide the real file for good.
 
 ## D65 — A weekly target holds until the next one you set (2026-12-28)
 
@@ -1268,7 +1268,8 @@ The weekly review sets next week's target, the Scoreboard this week's "from this
 set on Saturday turned back on Monday.
 
 - **Setting a target removes those set earlier for later weeks.** The last one you set is the one that counts, whichever page it came from.
-- **A review not completed yet stores a target only if you changed it,** or it would bring back the one it was opened with.
+- **A review not completed yet stores a target only if you changed it,** or it would bring back the one it was opened with. A target set on the
+  Scoreboard meanwhile clears it.
 - **A completed review shows the target in force,** not the one it chose, if the Scoreboard changed it since.
 
 ## Open questions for me
