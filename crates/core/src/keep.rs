@@ -90,12 +90,15 @@ fn is_blank(conn: &Connection) -> Result<bool> {
 /// file is then still there, to try again.
 pub fn open(path: &Path, now: i64) -> Result<(Db, Option<Recovered>)> {
     let dir = path.parent().unwrap_or(Path::new("."));
-    let restoring = dir.join(RESTORING);
-    let recovered = if !path.exists() && restoring.is_file() && !is_damaged(&restoring) {
-        // The power went between the two renames of `recover`. Its note is written.
-        fs::rename(&restoring, path).map_err(in_place)?;
-        unseen(dir)
-    } else if !path.exists() || is_damaged(path) {
+    let gone = !path.exists();
+    if gone && fs::symlink_metadata(path).is_ok() {
+        // Not gone: on a disk that isn't there now. A copy in its place would hide it for good.
+        return Err(Error::io(format!(
+            "{} leads to a place that isn't there. Is its disk connected?",
+            path.display()
+        )));
+    }
+    let recovered = if gone || is_damaged(path) {
         recover(path, dir, now)?
     } else {
         None
@@ -129,6 +132,8 @@ pub fn seen(dir: &Path) -> Result<()> {
 fn recover(path: &Path, dir: &Path, now: i64) -> Result<Option<Recovered>> {
     let restoring = dir.join(RESTORING);
     let gone = !path.exists();
+    // A notice nobody has read yet.
+    let untold = unseen(dir);
     // A day ahead of UTC, as some time zones are.
     let today = DateTime::from_timestamp_millis(now)
         .unwrap_or_default()
@@ -149,19 +154,24 @@ fn recover(path: &Path, dir: &Path, now: i64) -> Result<Option<Recovered>> {
             continue;
         }
         let aside = unused(dir, now);
-        let recovered = Recovered {
-            day,
-            damaged: (!gone).then(|| aside.display().to_string()),
+        let damaged = if gone {
+            // Put aside just before the power went, say: where it is must still be told.
+            untold.as_ref().and_then(|r| r.damaged.clone())
+        } else {
+            Some(aside.display().to_string())
         };
+        let recovered = Recovered { day, damaged };
         // First, so that no copy is ever opened without a word.
         let note = serde_json::to_vec(&recovered)?;
         let placed =
             write_whole(&dir.join(NOTE), &note).and_then(|()| swap(path, &aside, &restoring));
         if let Err(e) = placed {
-            // Nothing left behind for a later start to take up. If the file went from `path`
-            // only now, both stay: the next start finishes, and tells.
+            // Nothing changed, so nothing to tell. If the file did go from `path`, the note stays:
+            // the next start finds it gone, and tells where it is.
             if gone || path.exists() {
-                let _ = seen(dir);
+                if untold.is_none() {
+                    let _ = seen(dir);
+                }
                 let _ = fs::remove_file(&restoring);
             }
             return Err(in_place(e));
@@ -181,7 +191,7 @@ fn swap(path: &Path, aside: &Path, restoring: &Path) -> std::io::Result<()> {
         }
     }
     // A second name for the file, so that there is a database at `path` at every moment. Some
-    // disks (FAT) have no second names: `open` then finishes what a power cut interrupts here.
+    // disks (FAT) have no second names: after a power cut here, `open` finds the file gone.
     if path.exists() {
         fs::hard_link(path, aside).or_else(|_| fs::rename(path, aside))?;
     }
@@ -458,6 +468,56 @@ mod tests {
         assert!(!home.files().contains(&RESTORING.to_owned()));
         drop(db);
         assert_eq!(open(&home.db(), NOW).unwrap().1, None);
+    }
+
+    #[test]
+    fn a_power_cut_while_a_missing_database_is_replaced_hides_nothing() {
+        // The copy is written, but not the notice.
+        let home = Home::new();
+        two_days(&home);
+        fs::remove_file(home.db()).unwrap();
+        fs::copy(home.copy("2026-12-24"), home.dir.path().join(RESTORING)).unwrap();
+        let (_, recovered) = open(&home.db(), NOW).unwrap();
+        assert_eq!(recovered.unwrap().day, "2026-12-24");
+
+        // Both are, but the log of the file that is gone is still there: a real one, which
+        // SQLite would apply to the copy.
+        let home = Home::new();
+        two_days(&home);
+        let wal = with_end(&home.db(), "-wal");
+        let mut db = Db::open(&home.db(), NOW).unwrap();
+        work(&mut db, "Only in the log", NOW + 1_800_000);
+        let left = fs::read(&wal).unwrap();
+        drop(db);
+        fs::remove_file(home.db()).unwrap();
+        fs::write(&wal, left).unwrap();
+        let dir = home.dir.path();
+        fs::copy(home.copy("2026-12-24"), dir.join(RESTORING)).unwrap();
+        let note = Recovered {
+            day: "2026-12-24".into(),
+            damaged: None,
+        };
+        fs::write(dir.join(NOTE), serde_json::to_vec(&note).unwrap()).unwrap();
+        let (db, recovered) = open(&home.db(), NOW).unwrap();
+        assert_eq!(recovered, Some(note));
+        assert_eq!(intentions(&db), ["Lemma 4", "Lemma 5"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_a_disk_that_is_away_is_left_alone() {
+        let (home, disk) = (Home::new(), Home::new());
+        two_days(&home);
+        fs::rename(home.db(), disk.db()).unwrap();
+        std::os::unix::fs::symlink(disk.db(), home.db()).unwrap();
+        let away = disk.dir.path().join("away.db");
+        fs::rename(disk.db(), &away).unwrap();
+        let why = open(&home.db(), NOW).err().unwrap().to_string();
+        assert!(why.contains("Is its disk connected?"), "{why}");
+        assert!(!disk.db().exists(), "no empty one there either");
+        fs::rename(&away, disk.db()).unwrap();
+        let (db, recovered) = open(&home.db(), NOW).unwrap();
+        assert_eq!((intentions(&db).len(), recovered), (3, None));
     }
 
     #[test]

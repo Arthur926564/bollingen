@@ -116,7 +116,10 @@ mod tests {
     #[test]
     fn a_disk_that_may_be_full_is_told_from_other_trouble() {
         let sqlite = |code| rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
-        for code in [rusqlite::ffi::SQLITE_FULL, rusqlite::ffi::SQLITE_IOERR_SHMSIZE] {
+        for code in [
+            rusqlite::ffi::SQLITE_FULL,
+            rusqlite::ffi::SQLITE_IOERR_SHMSIZE,
+        ] {
             assert!(Error::Db(sqlite(code)).maybe_full_disk());
             let query = String::new();
             let err = sqlite(code);
