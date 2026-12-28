@@ -24,6 +24,8 @@ export function WeekView({
   switched = false,
   initialDate,
   onDay,
+  hideTitles,
+  onHideTitles,
 }: {
   /** You came from the day. */
   switched?: boolean;
@@ -31,13 +33,14 @@ export function WeekView({
   initialDate: string | undefined;
   /** Opens a day, at `block` if one was pressed. No date is today. */
   onDay: (date: string | undefined, block?: Draft) => void;
+  /** Whether an export leaves out the titles. */
+  hideTitles: boolean;
+  onHideTitles: (hide: boolean) => void;
 }) {
   const [date, setDate] = useState(initialDate);
   const { data: week, error, reload } = useQuery(api.loadWeek, date);
   useChanged(["plan", "settings", "scoreboard"], reload);
   useEveryMinute(reload);
-
-  const [hideTitles, setHideTitles] = useState(false);
 
   const page = useRef<HTMLElement>(null);
   const shown = week !== undefined;
@@ -138,7 +141,7 @@ export function WeekView({
               key={first}
               date={first}
               hideTitles={hideTitles}
-              onHideTitles={setHideTitles}
+              onHideTitles={onHideTitles}
             />
           )}
         </div>

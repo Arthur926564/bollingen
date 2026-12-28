@@ -3,6 +3,14 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+// React calls what an effect returns when it ends. `scrollTo` returns a promise since Edge 150, and
+// nothing in WebKit: the page broke on Windows only.
+const EFFECT_IN_BRACES = {
+  selector:
+    "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[body.type=/^(Call|Chain|Await|Logical|Conditional)Expression$/]",
+  message: "Give the effect a body in braces, so it returns only a clean-up.",
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -48,16 +56,11 @@ export default tseslint.config(
             "CallExpression[callee.property.name='addEventListener'][arguments.0.value='keydown']",
           message: "Bind shortcuts with useShortcuts (src/lib/shortcuts.ts).",
         },
-        {
-          // React calls what an effect returns when it ends. `scrollTo` returns a promise since
-          // Edge 150, and nothing in WebKit: the page broke on Windows only.
-          selector:
-            "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[body.type=/^(Call|Chain|Await)Expression$/]",
-          message: "Give the effect a body in braces, so it returns only a clean-up.",
-        },
+        EFFECT_IN_BRACES,
       ],
     },
   },
+  { files: ["src/lib/**"], rules: { "no-restricted-syntax": ["error", EFFECT_IN_BRACES] } },
   { files: ["site/**"], languageOptions: { globals: globals.browser } },
   { files: ["e2e/**", "scripts/**", "*.config.*"], languageOptions: { globals: globals.node } },
 );
