@@ -60,6 +60,17 @@ describe("RunningSession keys", () => {
     expect(controls.toggle).toHaveBeenCalledTimes(1);
   });
 
+  it("a key held down counts once", () => {
+    const controls = setup();
+    for (const repeat of [false, true, true]) {
+      fireEvent.keyDown(document.body, { key: "d", repeat });
+      // Handled all the same: the page must not scroll.
+      expect(fireEvent.keyDown(document.body, { key: " ", repeat })).toBe(false);
+    }
+    expect(controls.distraction).toHaveBeenCalledTimes(1);
+    expect(controls.toggle).toHaveBeenCalledTimes(1);
+  });
+
   it("Enter on a keyboard-focused Keep going keeps going, and never ends the session", () => {
     const controls = setup();
     fireEvent.keyDown(document.body, { key: "e" });

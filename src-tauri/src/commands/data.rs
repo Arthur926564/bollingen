@@ -81,7 +81,13 @@ pub fn data_import_json(
     // Everything may have changed.
     let done = state.write(&app, Topic::ALL, |db| {
         transfer::backup(db, &backup)?;
-        transfer::import_json(db, &doc, now_ms())
+        let mut done = transfer::import_json(db, &doc, now_ms())?;
+        if cfg!(windows) {
+            // The data is in by now: at worst, the shortcuts stay as the file has them.
+            let said = settings::leave_alt_gr(db, now_ms()).unwrap_or_default();
+            done.notes.extend(said);
+        }
+        Ok::<_, bollingen_core::Error>(done)
     })?;
     if let Some(dir) = backup.parent() {
         // Today's copy is of what was replaced. Never fail an import that worked.

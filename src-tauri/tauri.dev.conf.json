@@ -6,6 +6,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Bollingen (dev)",
         "width": 1120,
         "height": 780,

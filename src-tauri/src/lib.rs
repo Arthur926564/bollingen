@@ -1,4 +1,5 @@
 mod actions;
+mod alert;
 mod autostart;
 mod blocker;
 mod commands;
@@ -20,7 +21,7 @@ mod tray;
 #[cfg(windows)]
 mod webview;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Manager, WebviewWindowBuilder, WindowEvent};
 
 use actions::Action;
 
@@ -39,6 +40,23 @@ fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri::plugin::Builder::new("platform")
         .js_init_script(format!("window.__BOLLINGEN_PLATFORM__ = {platform:?};"))
         .build()
+}
+
+/// What the person reads when the database, or the folder it is in, can't be opened.
+fn cannot_open(why: &(dyn std::error::Error + 'static), app: &tauri::AppHandle) -> String {
+    let folder = state::data_dir(app).map_or_else(|e| e.to_string(), |d| d.display().to_string());
+    let full = why
+        .downcast_ref::<bollingen_core::Error>()
+        .is_some_and(bollingen_core::Error::maybe_full_disk);
+    let advice = if full {
+        "The disk may be full: make some room, then start Bollingen again.\n\n"
+    } else {
+        ""
+    };
+    format!(
+        "Bollingen can't open your notebook, so it didn't start.\n\n\
+         {why}\n\n{advice}Your data is in this folder:\n{folder}"
+    )
 }
 
 pub fn run() {
@@ -69,9 +87,22 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .setup(move |app| {
-            let state = state::AppState::open(app.handle(), desktop)?;
+            let state = match state::AppState::open(app.handle(), desktop) {
+                Ok(state) => state,
+                Err(e) => {
+                    // Handed to Tauri, the error would end in a panic that nobody sees.
+                    log::error(&format!("could not open the data: {e}"));
+                    alert::error(&cannot_open(e.as_ref(), app.handle()));
+                    std::process::exit(1);
+                }
+            };
             let settings = bollingen_core::settings::load(state.db().conn())?;
             app.manage(state);
+            // Only now (`"create": false` in tauri.conf.json): its page asks for the data at
+            // once, and on Windows creating it already lets a second launch in.
+            for window in app.config().app.windows.clone() {
+                WebviewWindowBuilder::from_config(app.handle(), &window)?.build()?;
+            }
             // Recover a session interrupted by a crash before anything is displayed.
             ticker::step(app.handle());
             for failure in hotkeys::apply(app.handle(), &settings) {

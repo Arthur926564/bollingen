@@ -3,20 +3,35 @@
 All notable changes to Bollingen. Versions follow [semantic versioning](https://semver.org/);
 before 1.0, a minor version may change things in ways you notice.
 
-## Unreleased
+## 0.4.0
 
+What your notebook says is what happened: a slip can be taken back, and forgotten work added.
+
+- **Add a session you forgot to time.** Under your recent sessions, **Add a session by hand** takes today's or yesterday's work. It asks what got
+  done, why the timer didn't run, and for your word that you really did it. It always shows as added by hand, and the weekly review says how much of
+  your week no timer measured. The same minutes can't count twice.
 - **Take back a session.** Started or logged one by mistake? Press **Delete this session** on the log form, or press the session in
   your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session or add one by hand. A session you
   hadn't logged yet fills the start form in again, so a wrong length costs no retyping.
 - **Press a recent session and you see that one,** marked, also among many with the same words.
 - **A shutdown is final.** After _Shutdown complete_, Bollingen stays closed until the next day; you can no longer reopen the workday in the
   evening, and no reminder comes after it. Pressed by mistake? **Undo** is there for 30 seconds.
-- **Add a session you forgot to time.** Under your recent sessions, **Add a session by hand** takes today's or yesterday's work. It asks what got
-  done, why the timer didn't run, and for your word that you really did it. It always shows as added by hand, and the weekly review says how much of
-  your week no timer measured. The same minutes can't count twice.
+- **Moving to another computer** takes one file: export JSON on the old one, import it on the new one. Settings and the guide now say so.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
+- **`Ctrl+Enter` pressed twice** when you correct a log no longer reaches the form above, where it could start or log another session.
 - **Notifications on Linux can't be cut off by a bad message.** One from another program could have silenced them until you restarted Bollingen.
+- **An export with swapped shortcuts can be imported.** If one of your shortcuts used the keys another one starts with, the new computer refused the file.
+- **On Windows, shortcuts start as `Alt+Shift+S`, `D` and `O`.** `Ctrl+Alt` is also AltGr there, so the old ones took letters such as ś and ó from every
+  app. Importing a file from Linux changes them too, and says so. An installed copy keeps its own: change them in Settings.
+- **If Bollingen can't open your notebook, it says why,** and in which folder your data is. Before, it just didn't start.
+- **On Windows, starting Bollingen twice in quick succession** no longer ends it before its window appears.
+- **If the file with your data is gone, its newest daily copy is opened,** as when it is damaged. Bollingen used to start empty, and in time replaced the copies.
+- **A weekly target set on the Scoreboard after the weekly review holds.** On Monday, the review's target came back.
+- **Outlook calendars from another time zone** come in at the right hour. To correct one you already have, choose **Update from file…** under Timetable in Settings: importing it anew would add it twice.
+- **A key held down counts once.** Holding `D` logged many urges, and holding `R` re-planned the day many times.
+- **`Enter` no longer ends more than you meant:** on a step of the shutdown checklist it ended the day, and pressed twice on **Next** it completed the weekly review.
+- **During a session, the Scoreboard's colours** no longer run backwards in the light theme.
 
 ## 0.3.0
 

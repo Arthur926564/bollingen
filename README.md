@@ -7,11 +7,10 @@ The name comes from the opening of _Deep Work_: the stone tower Carl Jung built 
 on Lake Zurich, to think without interruption. The app was called Cloister until 0.1.0.
 
 Bollingen brings the practices from Cal Newport's book _Deep Work_ together in one quiet Linux
-app. It is not a Pomodoro timer: a session lasts as long as the work needs, nothing tells you
-to take a break, and the timer shows minutes, not ticking seconds. What it keeps is an honest
-record of how you actually work: what you set out to produce, how long you really focused,
-how good that focus was, and what pulled you away. Site and app blocking and the shutdown
-ritual make the habit easier to keep.
+app. It is not a Pomodoro timer: a session lasts as long as the work needs, and nothing tells
+you to take a break. What it keeps is an honest record of how you actually work: what you set
+out to produce, how long you really focused, how good that focus was, and what pulled you
+away. Site and app blocking and the shutdown ritual make the habit easier to keep.
 
 **It shows its evidence.** Most screens have a small _Why?_: what studies found about the practice, how
 sure they let us be, and what they don't show. Some of it is strong, some thin, and nobody has
@@ -211,7 +210,7 @@ Everything lives in one SQLite file (its path is shown in Settings). **Settings 
 exports all of it to JSON (every table and row, lossless, re-importable) or to one CSV file
 per table. Importing replaces everything after saving a backup of the current database.
 Bollingen also keeps a copy of the file for each of the last five days it ran, in the `backups` folder beside
-it. If the file is ever damaged, it opens the newest good copy, says so, and keeps the damaged file. The copies are
+it. If the file is ever damaged or gone, it opens the newest good copy, says so, and keeps the damaged file. The copies are
 on the same disk: for a disk that fails or a lost computer, back up that folder or export now and then.
 Nothing ever leaves your computer.
 

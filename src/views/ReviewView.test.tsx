@@ -168,6 +168,35 @@ describe("Weekly review", () => {
     expect(saved().at(-1)).toMatchObject([{ nextTargetMinutes: 720 }, true]);
   });
 
+  it("shows a completed review the target in force, set on the Scoreboard since", async () => {
+    const { review } = reviewData();
+    const done = { ...review, completedAt: 1, nextTargetMinutes: 600 } as ReviewData["review"];
+    reply("review", reviewData({ review: done, nextWeekTarget: 900 }));
+    render(<ReviewView />);
+    await settle();
+    await goTo("Next target");
+    expect(field("nextTarget").value).toBe("15");
+    await goTo("Plan deep blocks");
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    await settle();
+    // Not completed again: that would set a target nobody changed.
+    expect(saved().every(([, complete]) => !complete)).toBe(true);
+  });
+
+  it("doesn't pass the focus from the last Next to Complete review", async () => {
+    render(<ReviewView />);
+    await settle();
+    await goTo("Next target");
+    const next = screen.getByRole("button", { name: /^Next/ });
+    next.focus();
+    fireEvent.click(next);
+    await settle();
+    expect(screen.getByRole("button", { name: "Complete review" })).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: "Step 6 of 6: Plan deep blocks" }),
+    );
+  });
+
   it("plans a 50-minute block, with Ctrl Enter from its own row", async () => {
     render(<ReviewView />);
     await settle();

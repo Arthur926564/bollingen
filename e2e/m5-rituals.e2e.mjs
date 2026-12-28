@@ -36,6 +36,9 @@ test("shutdown ritual: edit, review tomorrow, complete, calm until morning", asy
     await app.execute("document.querySelectorAll('input[type=checkbox]')[0].click()");
     await app.execute("document.querySelectorAll('input[type=checkbox]')[1].click()");
     await app.waitForText("4 steps unticked");
+    // Enter on a step you just ticked doesn't end the day: the next lines need the page.
+    await app.execute("document.querySelectorAll('input[type=checkbox]')[1].focus()");
+    await app.press("Enter");
 
     // Review tomorrow: nothing yet, so plan its first block from here.
     await app.waitForText("Nothing planned yet");
@@ -162,7 +165,14 @@ test("weekly review: numbers, best and worst, distractions, target, next week's 
     await app.type("input[name=planThen]", "close it and press D");
     await app.clickButton("Next");
     await app.type("input[name=nextTarget]", "12");
-    await app.clickButton("Next");
+    // Enter once too often on Next doesn't complete the review.
+    await app.execute(
+      `[...document.querySelectorAll("button")].find((b) => b.innerText.startsWith("Next")).focus()`,
+    );
+    await app.press("Enter");
+    await app.waitForText("Complete review");
+    await app.press("Enter");
+    assert.equal((await app.invoke("review_load")).review.completedAt, null);
 
     const nextMonday = iso(week + 7 * DAY);
     const form = `form[aria-label^='Add a deep block'][aria-label$='${new Date(week + 7 * DAY).getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][new Date(week + 7 * DAY).getUTCMonth()]}']`;

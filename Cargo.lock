@@ -312,11 +312,12 @@ dependencies = [
 
 [[package]]
 name = "bollingen"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bollingen-blockproto",
  "bollingen-core",
  "chrono",
+ "gtk",
  "libc",
  "quote",
  "serde",
@@ -336,7 +337,7 @@ dependencies = [
 
 [[package]]
 name = "bollingen-blockd"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bollingen-blockproto",
  "libc",
@@ -346,7 +347,7 @@ dependencies = [
 
 [[package]]
 name = "bollingen-blockproto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -354,7 +355,7 @@ dependencies = [
 
 [[package]]
 name = "bollingen-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bollingen-blockproto",
  "chrono",

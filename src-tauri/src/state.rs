@@ -32,16 +32,20 @@ pub struct AppState {
     pub mini: Mutex<Mini>,
 }
 
+/// `BOLLINGEN_DATA_DIR` overrides the platform data directory (used by tests). On Windows
+/// that is Local AppData, not the roaming profile: a SQLite file shouldn't follow the user
+/// between machines (D34).
+pub fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    match crate::env::data_dir() {
+        Some(dir) => Ok(dir),
+        None if cfg!(windows) => app.path().app_local_data_dir(),
+        None => app.path().app_data_dir(),
+    }
+}
+
 impl AppState {
-    /// `BOLLINGEN_DATA_DIR` overrides the platform data directory (used by tests). On Windows
-    /// that is Local AppData, not the roaming profile: a SQLite file shouldn't follow the user
-    /// between machines (D34).
     pub fn open(app: &AppHandle, desktop: Desktop) -> Result<Self, Box<dyn std::error::Error>> {
-        let data_dir = match crate::env::data_dir() {
-            Some(dir) => dir,
-            None if cfg!(windows) => app.path().app_local_data_dir()?,
-            None => app.path().app_data_dir()?,
-        };
+        let data_dir = data_dir(app)?;
         std::fs::create_dir_all(&data_dir)?;
         // Only this account may read the database, its backups and logs.
         bollingen_core::db::make_private(&data_dir)?;
@@ -50,22 +54,24 @@ impl AppState {
         let fresh = !path.exists();
         let (mut db, recovered) = keep::open(&path, now_ms())?;
         if let Some(r) = &recovered {
-            crate::log::error(&format!(
-                "database damaged: opened the copy of {}, kept the file as {}",
-                r.day, r.damaged
-            ));
+            let what = match &r.damaged {
+                Some(kept) => format!("damaged, kept as {kept}"),
+                None => "gone".into(),
+            };
+            crate::log::error(&format!("database {what}: opened the copy of {}", r.day));
         }
+        let fresh = fresh && recovered.is_none();
         // Every setting gets a row with the value it starts at (plan 3.9): a default changed in
         // a later version then reaches new installs only. A new database starts with the mini
-        // window as this desktop wants it (D30); an existing one keeps what it showed.
-        let defaults = Settings {
-            mini_window: if fresh {
-                desktop.mini_on_by_default()
-            } else {
-                Settings::default().mini_window
-            },
-            ..Settings::default()
-        };
+        // window (D30) and the shortcuts (D63) as this desktop wants them; an existing one keeps
+        // what it showed.
+        let mut defaults = Settings::default();
+        if fresh {
+            defaults.mini_window = desktop.mini_on_by_default();
+            if cfg!(windows) {
+                defaults = defaults.without_alt_gr();
+            }
+        }
         let now = now_ms();
         db.transaction(|conn| settings::fill_missing(conn, &defaults, now))?;
         // `load` (every second) leaves out rows it can't use without a word: say so once.

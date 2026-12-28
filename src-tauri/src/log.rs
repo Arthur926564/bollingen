@@ -30,8 +30,8 @@ pub fn error(message: &str) {
     }
 }
 
-/// Panics go to the file too: a failed start (the database won't open) ends in one, and
-/// is the case the file is most needed for. stderr still gets the usual message.
+/// Panics go to the file too: one while starting is the case the file is most needed for.
+/// stderr still gets the usual message.
 pub fn log_panics() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {

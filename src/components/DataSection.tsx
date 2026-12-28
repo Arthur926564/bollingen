@@ -20,8 +20,9 @@ export function DataSection({ store = false }: { store?: boolean }) {
       <div>
         <h2 id="data-heading">Your data</h2>
         <p className="text-muted mt-1 text-sm">
-          Exports go to your Downloads folder. JSON holds everything and can be imported again; CSV
-          gives one file per table for spreadsheets.
+          Exports go to your Downloads folder. JSON holds everything. To move to another computer,
+          export it here and import it there: it replaces what is there. CSV gives one file per
+          table for spreadsheets.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">

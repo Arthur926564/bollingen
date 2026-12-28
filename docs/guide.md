@@ -6,8 +6,8 @@ the day. This guide maps each practice to the screen that holds it, then shows a
 and week. You don't need the book to use the app, but the app follows it closely.
 
 Bollingen is not a Pomodoro timer. A session lasts as long as the work needs (90 minutes by
-default), nothing tells you to take a break, and there are no ticking seconds. Pausing is
-there for real interruptions, not as a rhythm.
+default), and nothing tells you to take a break. Pausing is there for real interruptions, not
+as a rhythm. The mini window shows only the minutes left, if a clock with seconds distracts you.
 
 ## The practices and where they live
 
@@ -114,3 +114,19 @@ add time another session already has. Its pauses are free, and so is a session t
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.
+
+### Moving to another computer
+
+From Linux to Windows, for example, or back:
+
+1. On the old computer, end any running session, then **Settings → Your data → Export JSON**. The file is in your Downloads folder.
+2. Bring it to the new computer, on a USB stick for example. It is your whole notebook in plain text, so keep it private.
+3. On the new computer: **Settings → Your data → Import JSON…**, then **Replace my data**.
+
+Do this before _Shutdown complete_: after it, Bollingen is closed until the next day on that computer, Settings too.
+
+Sessions, plans, reviews, goals, timetable, lists and settings all come along. Start at login and the site-blocking helper, both on Linux only for now, are set up on each computer. If the mini
+window doesn't show there, turn it on in Settings.
+
+An import replaces what is there and never merges, so if you go back and forth, always export from the computer you used last. The new computer needs the same version
+of Bollingen or a newer one; the Microsoft Store can be some days behind.

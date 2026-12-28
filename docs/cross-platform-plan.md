@@ -139,7 +139,7 @@ CI as above; release smoke launch (BOLLINGEN_DATA_DIR, alive after 15 s, `deepwo
 
 - Q1 Apple membership before announcing macOS.
 - Q2 Windows signing: Store spike first (free, no SmartScreen; costs: data deleted on uninstall, Store review); sole-proprietorship Artifact Signing only if the Store fails.
-- Q3 Shortcuts: Windows AltGr = Ctrl+Alt (Polish ś); propose Alt+Shift+S/D/O for new Windows DBs (unverified, test in VM); macOS keep Control+Option, never Option-only.
+- Q3 Shortcuts: Windows AltGr = Ctrl+Alt (Polish ś): Alt+Shift+S/D/O for new Windows DBs (D63; still to try on a real computer); macOS keep Control+Option, never Option-only.
 - Q4 Windows LocalAppData — recommended.
 - Q5 Updater — no; Releases link.
 - Q6 Windows app blocking — hard kill, with unsaved-work wording.

@@ -18,7 +18,7 @@ syn = { version = "3", features = ["full"] }
 
 [dependencies]
 chrono = "0.4.45"
-bollingen-blockproto = { version = "0.3.0", path = "../crates/blockproto" }
+bollingen-blockproto = { version = "0.4.0", path = "../crates/blockproto" }
 bollingen-core = { path = "../crates/core" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -30,13 +30,15 @@ ts-rs = "12.0.1"
 
 # The blocking helper, SIGTERM and the StatusNotifier check exist on Linux only (D32).
 [target.'cfg(target_os = "linux")'.dependencies]
+# The box that says why the app can't start (`alert.rs`). Tauri's own GTK.
+gtk = "0.18"
 libc = "0.2.191"
 zbus = "5"
 
 # Notifications of the Store's copy (`events::notify`); the notification plugin uses it too.
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.8"
-# The message box when WebView2 is missing (`webview.rs`).
+# The boxes shown when the app can't start (`alert.rs`).
 windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 
 

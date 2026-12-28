@@ -60,6 +60,11 @@ describe.each(PALETTES)("contrast, %s", (_, tokens) => {
     expect(contrast(colour(text), colour(on))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("makes a day stand out more, the more was logged", () => {
+    const steps = [0, 1, 2, 3, 4].map((n) => contrast(colour(`heat-${n}`), colour("paper")));
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
+
   it.each(MIXED)("%s on %s at %f over %s", (text, over, share, under) => {
     const top = colour(over);
     const mixed = colour(under).map((v, i) => (top[i] ?? 0) * share + v * (1 - share));

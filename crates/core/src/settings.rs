@@ -167,6 +167,39 @@ impl Settings {
     }
 }
 
+impl Settings {
+    /// These settings for Windows, where `Ctrl+Alt` is also what `AltGr` sends (D63). As they are
+    /// if two shortcuts would then be the same.
+    #[must_use]
+    pub fn without_alt_gr(&self) -> Settings {
+        let mut s = self.clone();
+        for keys in [
+            &mut s.hotkey_start,
+            &mut s.hotkey_distraction,
+            &mut s.hotkey_open,
+        ] {
+            if let Some(other) = off_alt_gr(keys) {
+                *keys = other;
+            }
+        }
+        if s.validate().is_ok() {
+            s
+        } else {
+            self.clone()
+        }
+    }
+}
+
+/// `Alt+Shift` and the same key, if `keys` is `Ctrl+Alt` and one that types something: grabbed
+/// from the whole system, `Ctrl+Alt+S` is the ś a Polish keyboard can no longer type.
+fn off_alt_gr(keys: &str) -> Option<String> {
+    let mut parts: Vec<String> = keys.split('+').map(|p| p.trim().to_lowercase()).collect();
+    let key = parts.pop().filter(|k| k.chars().count() == 1)?;
+    let held = |names: [&str; 2]| parts.iter().any(|p| names.contains(&p.as_str()));
+    let alt_gr = parts.len() == 2 && held(["ctrl", "control"]) && held(["alt", "option"]);
+    alt_gr.then(|| format!("Alt+Shift+{}", key.to_uppercase()))
+}
+
 /// Minutes after midnight for "HH:MM".
 #[must_use]
 pub fn parse_hhmm(text: &str) -> Option<u32> {
@@ -186,41 +219,98 @@ fn as_map(settings: &Settings) -> Result<Map<String, Value>> {
 /// a value `validate` refuses (an older version allowed it, or a hand edit): what this returns
 /// is always valid. `ignored_rows` says which rows were left out.
 ///
-/// Read every second: all rows are applied and parsed once. Only when some row doesn't fit
-/// are they tried one by one, to keep the rest.
-///
 /// # Errors
 ///
 /// `Storage` if the database can't be read. Unusable rows are left out, never an error.
 pub fn load(conn: &Connection) -> Result<Settings> {
-    let defaults = as_map(&Settings::default())?;
-    let rows: Vec<(String, Value)> = repo::find::<SettingRow>(conn, "", &[])?
-        .into_iter()
-        .filter(|r| defaults.contains_key(&r.key))
-        .filter_map(|r| Some((r.key, serde_json::from_str(&r.value).ok()?)))
-        .collect();
-    let mut all = defaults.clone();
-    all.extend(rows.iter().cloned());
-    if let Ok(settings) = serde_json::from_value::<Settings>(Value::Object(all)) {
-        if settings.validate().is_ok() {
-            return Ok(settings);
-        }
-    }
-    let mut map = defaults;
-    for (key, value) in rows {
-        let mut candidate = map.clone();
-        candidate.insert(key, value);
-        if fits(&candidate) {
-            map = candidate;
-        }
-    }
-    Ok(serde_json::from_value(Value::Object(map))?)
+    Ok(read(conn)?.0)
 }
 
-/// Whether these fields make valid settings.
-fn fits(map: &Map<String, Value>) -> bool {
+/// A value `load` leaves out.
+struct LeftOut {
+    /// Which, and why.
+    what: String,
+    /// Its key is a setting; if not, an older version may have written it.
+    known: bool,
+}
+
+/// The settings, and what is left out of them.
+///
+/// Read every second: all rows are applied and parsed once. Only when some row doesn't fit
+/// are they tried one by one, to keep the rest.
+fn read(conn: &Connection) -> Result<(Settings, Vec<LeftOut>)> {
+    let defaults = as_map(&Settings::default())?;
+    let mut out = Vec::new();
+    let mut rows: Vec<(String, Value)> = Vec::new();
+    for row in repo::find::<SettingRow>(conn, "", &[])? {
+        let known = defaults.contains_key(&row.key);
+        match serde_json::from_str(&row.value) {
+            Ok(value) if known => rows.push((row.key, value)),
+            Ok(_) => out.push(LeftOut {
+                what: format!("{} (no such setting)", row.key),
+                known,
+            }),
+            Err(_) => out.push(LeftOut {
+                what: format!("{} (not JSON: {})", row.key, row.value),
+                known,
+            }),
+        }
+    }
+    let mut all = defaults.clone();
+    all.extend(rows.iter().cloned());
+    if let Some(settings) = valid(&all) {
+        return Ok((settings, out));
+    }
+
+    // One by one. The shortcuts must differ from each other, not from a default the next row
+    // replaces (two of them swapped), so they start empty.
+    let mut map = defaults.clone();
+    for key in SHORTCUTS {
+        map.insert(key.into(), "".into());
+    }
+    let mut used = Vec::new();
+    for (key, value) in rows {
+        let what = format!("{key} (not a value it can take: {value})");
+        if add_if_valid(&mut map, &key, value) {
+            used.push(key);
+        } else {
+            out.push(LeftOut { what, known: true });
+        }
+    }
+    // One without a usable row has its default, unless another took those keys.
+    for key in SHORTCUTS {
+        if !used.iter().any(|u| u == key) && !add_if_valid(&mut map, key, defaults[key].clone()) {
+            out.push(LeftOut {
+                what: format!(
+                    "{key} (another shortcut has its default, {})",
+                    defaults[key]
+                ),
+                known: true,
+            });
+        }
+    }
+    Ok((serde_json::from_value(Value::Object(map))?, out))
+}
+
+/// The fields that must differ from each other.
+const SHORTCUTS: [&str; 3] = ["hotkeyStart", "hotkeyDistraction", "hotkeyOpen"];
+
+/// Set `key`, unless that makes the settings invalid. Whether it did.
+fn add_if_valid(map: &mut Map<String, Value>, key: &str, value: Value) -> bool {
+    let mut candidate = map.clone();
+    candidate.insert(key.into(), value);
+    let ok = valid(&candidate).is_some();
+    if ok {
+        *map = candidate;
+    }
+    ok
+}
+
+/// These fields as settings, if they make valid ones.
+fn valid(map: &Map<String, Value>) -> Option<Settings> {
     serde_json::from_value::<Settings>(Value::Object(map.clone()))
-        .is_ok_and(|s| s.validate().is_ok())
+        .ok()
+        .filter(|s| s.validate().is_ok())
 }
 
 /// The stored rows `load` leaves out, each with the reason: logged at startup, since `load`
@@ -230,59 +320,27 @@ fn fits(map: &Map<String, Value>) -> bool {
 ///
 /// `Storage` if the database can't be read.
 pub fn ignored_rows(conn: &Connection) -> Result<Vec<String>> {
-    Ok(left_out(conn)?.into_iter().map(|(row, _)| row).collect())
+    Ok(read(conn)?.1.into_iter().map(|row| row.what).collect())
 }
 
-/// That every stored row for a known setting is used by `load`: each value fits, and all of
-/// them together pass `validate` (two shortcuts the same, say). An import checks this, so a
-/// file the app would partly ignore is refused instead. Unknown keys pass: an older version
-/// may have written them.
+/// That every stored row for a known setting is used by `load`, over the defaults of those
+/// without one. An import checks this, so a file the app would partly ignore is refused
+/// instead. Unknown keys pass: an older version may have written them.
 ///
 /// # Errors
 ///
-/// `Invalid`, naming the rows `load` would leave out, or saying how the values together fail
-/// `validate`; `Storage` if the database can't be read.
+/// `Invalid`, naming what `load` would leave out; `Storage` if the database can't be read.
 pub fn check_stored(conn: &Connection) -> Result<()> {
-    let unusable: Vec<String> = left_out(conn)?
+    let unusable: Vec<String> = read(conn)?
+        .1
         .into_iter()
-        .filter(|(_, known)| *known)
-        .map(|(row, _)| row)
+        .filter_map(|row| row.known.then_some(row.what))
         .collect();
-    if !unusable.is_empty() {
-        return Err(Error::invalid(unusable.join(", ")));
+    if unusable.is_empty() {
+        Ok(())
+    } else {
+        Err(Error::invalid(unusable.join(", ")))
     }
-    let mut all = as_map(&Settings::default())?;
-    for row in repo::find::<SettingRow>(conn, "", &[])? {
-        if all.contains_key(&row.key) {
-            all.insert(row.key, serde_json::from_str(&row.value)?);
-        }
-    }
-    serde_json::from_value::<Settings>(Value::Object(all))?.validate()
-}
-
-/// Each row `load` leaves out, described, and whether its key is a setting.
-fn left_out(conn: &Connection) -> Result<Vec<(String, bool)>> {
-    let defaults = as_map(&Settings::default())?;
-    let mut out = Vec::new();
-    for row in repo::find::<SettingRow>(conn, "", &[])? {
-        if !defaults.contains_key(&row.key) {
-            out.push((format!("{} (no such setting)", row.key), false));
-            continue;
-        }
-        let Ok(value) = serde_json::from_str::<Value>(&row.value) else {
-            out.push((format!("{} (not JSON: {})", row.key, row.value), true));
-            continue;
-        };
-        let mut candidate = defaults.clone();
-        candidate.insert(row.key.clone(), value);
-        if !fits(&candidate) {
-            out.push((
-                format!("{} (not a value it can take: {})", row.key, row.value),
-                true,
-            ));
-        }
-    }
-    Ok(out)
 }
 
 /// # Errors
@@ -320,6 +378,34 @@ pub fn update(db: &mut Db, patch: &Map<String, Value>, now: i64) -> Result<Setti
         write_changes(conn, &next, now)?;
         Ok(next)
     })
+}
+
+/// After an import on Windows: `without_alt_gr` for the shortcuts the file brought from another
+/// system. What changed, for the person to read.
+///
+/// # Errors
+///
+/// `Storage` if the database fails.
+pub fn leave_alt_gr(db: &mut Db, now: i64) -> Result<Option<String>> {
+    let before = load(db.conn())?;
+    let after = before.without_alt_gr();
+    let changed: Vec<String> = [
+        (&before.hotkey_start, &after.hotkey_start),
+        (&before.hotkey_distraction, &after.hotkey_distraction),
+        (&before.hotkey_open, &after.hotkey_open),
+    ]
+    .into_iter()
+    .filter(|(old, new)| old != new)
+    .map(|(old, new)| format!("{old} is now {new}"))
+    .collect();
+    if changed.is_empty() {
+        return Ok(None);
+    }
+    save(db, &after, now)?;
+    Ok(Some(format!(
+        "On Windows, Ctrl+Alt types letters on some keyboards, so your shortcuts changed: {}.",
+        changed.join(", ")
+    )))
 }
 
 /// Stores a row for each setting that has none, with its value in `defaults`: the values an
@@ -523,6 +609,110 @@ mod tests {
             "no longer logged at start"
         );
         assert_eq!(load(db.conn()).unwrap().day_start_hour, shown);
+    }
+
+    fn row(db: &Db, key: &str, value: &str) {
+        let row = SettingRow {
+            meta: Meta::new(1),
+            key: key.into(),
+            value: value.into(),
+        };
+        repo::insert(db.conn(), &row).unwrap();
+    }
+    fn shortcuts(s: &Settings) -> [&str; 3] {
+        [&s.hotkey_start, &s.hotkey_distraction, &s.hotkey_open]
+    }
+
+    #[test]
+    fn shortcuts_may_take_each_others_defaults() {
+        let mut db = Db::open_in_memory().unwrap();
+        fill(&mut db, &Settings::default(), 1);
+        let swapped = Settings {
+            hotkey_start: "Ctrl+Alt+D".into(),
+            hotkey_distraction: "Ctrl+Alt+S".into(),
+            ..Settings::default()
+        };
+        save(&mut db, &swapped, 2).unwrap();
+        assert_eq!(load(db.conn()).unwrap(), swapped);
+        check_stored(db.conn()).unwrap();
+        crate::assert_none(ignored_rows(db.conn()).unwrap());
+        // Nor does a bad value elsewhere cost you them.
+        db.conn()
+            .execute(
+                "UPDATE settings SET value = '20' WHERE key = 'dayStartHour'",
+                [],
+            )
+            .unwrap();
+        assert_eq!(load(db.conn()).unwrap(), swapped);
+        let out = ignored_rows(db.conn()).unwrap();
+        assert_eq!(out, ["dayStartHour (not a value it can take: 20)"]);
+    }
+
+    #[test]
+    fn two_shortcuts_the_same_are_refused_in_a_file_and_one_wins_in_the_app() {
+        let both = Db::open_in_memory().unwrap();
+        row(&both, "hotkeyStart", "\"Ctrl+Alt+K\"");
+        row(&both, "hotkeyOpen", "\"Ctrl+Alt+K\"");
+        check_stored(both.conn()).unwrap_err();
+        let shown = load(both.conn()).unwrap();
+        let k = shortcuts(&shown)
+            .iter()
+            .filter(|s| **s == "Ctrl+Alt+K")
+            .count();
+        assert_eq!(k, 1, "{shown:?}");
+
+        // The other one has no row, only that default.
+        let default = Db::open_in_memory().unwrap();
+        row(&default, "hotkeyOpen", "\"Ctrl+Alt+S\"");
+        let why = check_stored(default.conn()).unwrap_err().to_string();
+        assert!(why.contains("hotkeyStart (another shortcut has"), "{why}");
+        let shown = load(default.conn()).unwrap();
+        assert_eq!(shortcuts(&shown), ["", "Ctrl+Alt+D", "Ctrl+Alt+S"]);
+    }
+
+    #[test]
+    fn windows_shortcuts_leave_alt_gr_to_the_keyboard() {
+        assert_eq!(off_alt_gr("Ctrl+Alt+S").unwrap(), "Alt+Shift+S");
+        assert_eq!(off_alt_gr("option + control + l").unwrap(), "Alt+Shift+L");
+        for fine in [
+            "",
+            "S",
+            "Ctrl+S",
+            "Ctrl+Alt+F9",
+            "Alt+Shift+S",
+            "Ctrl+Shift+Alt+S",
+        ] {
+            assert_eq!(off_alt_gr(fine), None, "{fine}");
+        }
+        let s = Settings::default().without_alt_gr();
+        assert_eq!(shortcuts(&s), ["Alt+Shift+S", "Alt+Shift+D", "Alt+Shift+O"]);
+        assert!(s.validate().is_ok());
+        let clash = Settings {
+            hotkey_open: "Alt+Shift+S".into(),
+            ..Settings::default()
+        };
+        assert_eq!(clash.without_alt_gr(), clash);
+    }
+
+    #[test]
+    fn an_import_on_windows_says_which_shortcuts_changed() {
+        let mut db = Db::open_in_memory().unwrap();
+        let from_linux = Settings {
+            hotkey_start: String::new(),
+            hotkey_open: "Super+B".into(),
+            theme: Theme::Dark,
+            ..Settings::default()
+        };
+        save(&mut db, &from_linux, 1).unwrap();
+        let said = leave_alt_gr(&mut db, 2).unwrap().unwrap();
+        assert!(
+            said.ends_with("changed: Ctrl+Alt+D is now Alt+Shift+D."),
+            "{said}"
+        );
+        let now = load(db.conn()).unwrap();
+        assert_eq!(shortcuts(&now), ["", "Alt+Shift+D", "Super+B"]);
+        assert_eq!(now.theme, Theme::Dark);
+        assert_eq!(leave_alt_gr(&mut db, 3).unwrap(), None);
     }
 
     fn fill(db: &mut Db, defaults: &Settings, now: i64) -> usize {

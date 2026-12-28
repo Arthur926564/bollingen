@@ -7,7 +7,7 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 | Part               | State                                                                                                                                                                                                                                        |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux app          | v0.3.0 is public. On `main` since, not released: a session can be deleted (D60), a shutdown is final (D61), a forgotten session can be added by hand (D62)                                                                                   |
+| Linux app          | v0.3.0 is public. 0.4.0 is ready to tag: a session can be deleted (D60), a shutdown is final (D61), a forgotten session can be added by hand (D62), and what nine reviews found most pressing is fixed (D63 to D65)                          |
 | macOS and Windows  | Built, installed and opened on GitHub's machines, and tested end to end on Windows (D53). Windows: 0.2.0 is in the Microsoft Store for testers only (D54), and installs on a real computer; 0.3.0 sent on 2026-12-25. macOS: no download yet |
 | Landing page       | Online since 2026-12-25: https://arthurherbette.ch/bollingen/ (D51). It changes only when someone runs the Site workflow                                                                                                                     |
 | Quality plan       | Phases 1 to 7 of [the A+ plan](docs/review/a-plus-plan.md) done (D40 to D47), then a second grading (D48) and the evidence shown in the app (D49); 8 not chosen                                                                              |
@@ -25,7 +25,7 @@ in each version: [CHANGELOG.md](CHANGELOG.md).
 
 - **The data folder's old name** (`local.deepwork.app`): designed in
   [docs/identifier-migration.md](docs/identifier-migration.md), not built (Q19).
-- **The next release:** D60 to D62. Before it, `make screenshots` and `make store-screenshots`: the Focus page has changed.
+- **0.4.0:** tag it, publish the draft release, then send its package to the Microsoft Store (`docs/store-page.md`, step 6).
 - **Windows through the Microsoft Store (D54):** 0.3.0 was sent on 2026-12-25, for testers. Once its page is public
   (`docs/store-page.md`, step 7), the landing page, which says there is no Windows version, and the README, which only knows Linux,
   change: that is ready on the branch `feat/windows-public`, but for the link to the Store.

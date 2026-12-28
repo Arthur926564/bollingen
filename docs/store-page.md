@@ -22,7 +22,7 @@ blocking and no start at login yet: nothing here may promise them.
 > your calendar from a file. When the day changes, plan the rest again from now.
 >
 > Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
-> press D, or Ctrl+Alt+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left, wherever you put it.
+> press D, or Alt+Shift+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left, wherever you put it.
 >
 > Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
 >
@@ -57,17 +57,23 @@ blocking and no start at login yet: nothing here may promise them.
 - Light and dark
 - Export everything as JSON or CSV
 
-**What's new** (0.3.0)
+**What's new** (0.4.0)
 
-> The mini window goes where you put it: drag it by its text, and it is there again next time. It has a button to hide it.
+> Forgot the timer? Add a session of today or yesterday by hand. It always shows that no timer measured it.
 >
-> Find past work: type a few words and see every session that mentions them, and the hours they add up to.
+> Take back a session you started or logged by mistake. You have 30 seconds to undo that.
 >
-> Correct a saved log when you made a typo or entered a wrong number.
+> Press a recent session to read it, correct it or delete it.
 >
-> Bollingen keeps a copy of your notes for each of the last five days it ran, and opens the newest good one if the file is ever damaged.
+> A shutdown is final: once your workday is over, Bollingen stays closed until the next day. Pressed by mistake? Undo is there for 30 seconds.
 >
-> Short blocks in the plan can be read and moved.
+> Moving to another computer takes one file: export it on the old one, import it on the new one. Settings says how.
+>
+> "Abandon" is now "End early", which is what it does: the session is kept.
+>
+> Shortcuts from other apps start as Alt+Shift+S, D and O on a new install: Ctrl+Alt types letters on some keyboards. If yours still use Ctrl+Alt, you can change them in Settings.
+>
+> If Bollingen can't open your notebook, it now tells you why.
 
 ## Pictures
 
@@ -99,12 +105,13 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 ## Steps
 
 1. The release is out and its version is not 0.1.0.
-2. Actions → Previews → Run workflow, on `main`. From the run, download `windows-store-package` and unzip it.
+2. Actions → Previews → Run workflow, on the release's tag (`v0.4.0`), not on `main`. The package is there even when a test
+   failed: only if all three jobs are green, download `windows-store-package` from the run and unzip it.
 3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
 4. In Partner Center, create a known user group with the testers' addresses. Fill in the fields above, choose Private
    audience with that group, and submit. Microsoft reviews it.
 5. Once approved, install it with the testers' link on the computer that refused the installer, signed in with one of
    those accounts. Follow the checklist in [cross-platform-plan.md](cross-platform-plan.md).
 6. **An update:** the same package from steps 1 to 3, in a new submission. Replace the old package, and paste the "What's new"
-   text and whatever changed above.
+   text and whatever changed above, pictures included.
 7. When that went well: a new submission with the audience set to Public.

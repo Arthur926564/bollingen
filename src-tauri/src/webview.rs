@@ -1,11 +1,7 @@
 //! Windows without WebView2, which shows every window of the app (D54). The installer fetches it;
 //! the Store's copy can't, and would otherwise not open and say nothing.
 
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    MessageBoxW, IDYES, MB_ICONINFORMATION, MB_SETFOREGROUND, MB_YESNO,
-};
-
-use crate::releases;
+use crate::{alert, releases};
 
 /// Microsoft's page for people, not developers.
 const DOWNLOAD: &str = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/";
@@ -19,7 +15,7 @@ pub fn ready() -> bool {
         return true;
     };
     eprintln!("no WebView2: {e}");
-    if ask(TEXT) {
+    if alert::ask(TEXT) {
         if let Some(browser) = releases::opener() {
             if let Err(e) = releases::open(browser, DOWNLOAD) {
                 eprintln!("could not open the download page: {e}");
@@ -27,20 +23,4 @@ pub fn ready() -> bool {
         }
     }
     false
-}
-
-/// A plain Windows box with Yes and No: the app has no window of its own to ask in.
-fn ask(text: &str) -> bool {
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let (text, title) = (wide(text), wide("Bollingen"));
-    // SAFETY: both strings end with a zero and outlive the call; no owner window is allowed.
-    let answer = unsafe {
-        MessageBoxW(
-            std::ptr::null_mut(),
-            text.as_ptr(),
-            title.as_ptr(),
-            MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND,
-        )
-    };
-    answer == IDYES
 }

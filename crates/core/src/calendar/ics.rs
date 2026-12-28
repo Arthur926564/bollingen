@@ -13,6 +13,8 @@ use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, 
 use icalendar::parser::{read_calendar, unfold, Component, Property};
 use rrule::{Frequency, RRule, Unvalidated};
 
+mod windows_zones;
+
 /// Most occurrences one file may hold (a term of lectures is a few hundred).
 pub const MAX_OCCURRENCES: usize = 5000;
 
@@ -151,9 +153,11 @@ fn text(c: &Component<'_>, name: &str) -> String {
         .unwrap_or_default()
 }
 
-/// A time zone by name: an IANA name, or one ending in one ("/mozilla.org/…/Europe/Zurich").
+/// A time zone by name: an IANA name, one ending in one ("/mozilla.org/…/Europe/Zurich"), or
+/// Windows' own ("Romance Standard Time"), as Outlook writes.
 fn zone(name: &str) -> Option<chrono_tz::Tz> {
     let name = name.trim().trim_matches('"');
+    let name = windows_zones::iana(name).unwrap_or(name);
     if let Ok(z) = chrono_tz::Tz::from_str(name) {
         return Some(z);
     }
@@ -161,7 +165,7 @@ fn zone(name: &str) -> Option<chrono_tz::Tz> {
     (1..parts.len()).find_map(|i| chrono_tz::Tz::from_str(&parts[i..].join("/")).ok())
 }
 
-/// Reads time values, noting zones it doesn't know (Outlook's Windows names).
+/// Reads time values, noting zones it doesn't know (Outlook's "Customized Time Zone").
 struct Times {
     unknown_zones: BTreeSet<String>,
 }
