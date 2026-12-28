@@ -125,7 +125,7 @@ From Linux to Windows, for example, or back:
 
 Do this before _Shutdown complete_: after it, Bollingen is closed until the next day on that computer, Settings too.
 
-Sessions, plans, reviews, goals, timetable, lists and settings all come along. Start at login and the site-blocking helper are set on each computer. If the mini
+Sessions, plans, reviews, goals, timetable, lists and settings all come along. Start at login and the site-blocking helper, both on Linux only for now, are set up on each computer. If the mini
 window doesn't show there, turn it on in Settings.
 
 An import replaces what is there and never merges, so if you go back and forth, always export from the computer you used last. The new computer needs the same version
