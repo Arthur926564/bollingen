@@ -1281,9 +1281,9 @@ the light theme on a dark desktop, a black list opened on a pale page.
 - **The app tells GTK which theme you chose,** at the start, when the setting changes, and again when the desktop changes its own, since Tauri then
   sets GTK to the desktop's.
 - **"System" is dark if the desktop or GTK's own settings file asks for dark.** Tauri takes a desktop without a preference for a light one, so on
-  Hyprland or Sway a dark set only in that file was lost. A desktop that changes while the app runs is believed over the file.
-- **Not covered:** during a session the page is dark in every theme, but its lists keep the theme's colour. Turning GTK dark for the length of a session would make
-  "System" take the desktop for a dark one. Nor can a GTK theme that is dark by name (`Adwaita-dark`) be made light.
+  Hyprland or Sway a dark set only in that file was lost. A desktop that does ask for light is believed over the file.
+- **Not covered:** during a session the page is dark in every theme, but its lists keep the theme's colour (only three lists, all in Settings).
+  Turning GTK dark for the length of a session would make "System" take the desktop for a dark one. Nor can a GTK theme that is dark by name (`Adwaita-dark`) be made light.
 - **The light palette's quiet colours are a little darker:** lines, the selected page, empty days on the Scoreboard, and the grey text to go with them.
   They stood out from the page less than in the dark theme (1.24:1 against 1.52:1 for lines).
 

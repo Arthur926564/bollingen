@@ -135,7 +135,12 @@ test("lists and menus follow the theme in Settings; System follows the desktop",
   );
   const desktop = await desktopPortal("none");
   t.after(() => desktop.stop());
-  const app = await launch({ env: { XDG_CONFIG_HOME: config } });
+  const start = (dataDir) => launch({ dataDir, env: { XDG_CONFIG_HOME: config } });
+  let app = await start();
+  const restart = async () => {
+    await app.quit();
+    app = await start(app.dataDir);
+  };
   // What GTK draws in, which is also what the page sees as the system's; then the page's own.
   const shows = (gtk, page) =>
     waitFor(async () => {
@@ -167,7 +172,12 @@ test("lists and menus follow the theme in Settings; System follows the desktop",
     desktop.prefer("light");
     await sleep(500);
     await shows("dark", "dark");
+    await restart();
+    await shows("dark", "dark");
     await choose("system");
+    await shows("light", "light");
+    // The desktop now asks for light, unlike the file.
+    await restart();
     await shows("light", "light");
   } finally {
     await app.quit();
