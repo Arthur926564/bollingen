@@ -7,6 +7,7 @@ const GROUPS: [string, Scope[]][] = [
   ["During a session", ["session"]],
   ["Ending a session (after E)", ["ending"]],
   ["Plan", ["plan"]],
+  ["Plan, the whole week", ["week"]],
 ];
 
 /** Every shortcut. */

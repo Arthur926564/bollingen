@@ -49,6 +49,7 @@ async function open() {
         hasOpenSession={false}
         onSessionStarted={() => {}}
         onOpenTimetable={() => {}}
+        onWeek={() => {}}
         leftAlone={leftAlone}
         onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
         onLost={() => {}}

@@ -1,4 +1,5 @@
 import type { DayPlan } from "../bindings/DayPlan";
+import type { Draft } from "../bindings/Draft";
 import type { EndedSession } from "../bindings/EndedSession";
 import type { Enforcement } from "../bindings/Enforcement";
 import type { FocusContext } from "../bindings/FocusContext";
@@ -10,6 +11,7 @@ import type { Session } from "../bindings/Session";
 import type { Settings } from "../bindings/Settings";
 import type { ShutdownState } from "../bindings/ShutdownState";
 import type { Week } from "../bindings/Week";
+import type { WeekPlan } from "../bindings/WeekPlan";
 import { addDays } from "../lib/dates";
 
 const meta = (id: string) => ({ id, createdAt: 0, updatedAt: 0, deletedAt: null });
@@ -121,6 +123,30 @@ export const dayPlan = (blocks: PlanBlock[], over: Partial<DayPlan> = {}): DayPl
   replansWeek: 0,
   ...over,
 });
+
+/** The week from `start`, with these blocks on these days. Today is Tuesday 8 December. */
+export const weekPlan = (
+  start = "2026-12-07",
+  blocks: Record<string, Draft[]> = {},
+  over: Partial<WeekPlan> = {},
+): WeekPlan => {
+  const today = "2026-12-08";
+  const deep = (list: Draft[]) =>
+    list.reduce((sum, b) => sum + (b.kind === "deep" ? b.endMin - b.startMin : 0), 0);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    const its = blocks[date] ?? [];
+    return { date, past: date < today, deepMinutes: deep(its), blocks: its };
+  });
+  return {
+    today,
+    nowMin: 600,
+    days,
+    deepMinutes: days.reduce((sum, d) => sum + d.deepMinutes, 0),
+    targetMinutes: null,
+    ...over,
+  };
+};
 
 export const week = (start = "2026-12-07", over: Partial<Week> = {}): Week => ({
   start,
