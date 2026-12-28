@@ -5,6 +5,7 @@
 //! to the old ones (see `diff`); planned days follow where you haven't changed the copy. The
 //! past never changes. No network: you import a file.
 
+pub mod export;
 pub mod ics;
 
 use std::collections::{BTreeMap, HashMap};

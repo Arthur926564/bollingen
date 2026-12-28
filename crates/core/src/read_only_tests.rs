@@ -52,6 +52,7 @@ fn every_load_works_on_a_database_that_refuses_writes() {
     for day in [Some("2026-12-01"), Some(TODAY), Some(TOMORROW), None] {
         planner::load(&db, day, None, NOW, &Utc).unwrap();
         planner::week::load_week(&db, day, NOW, &Utc).unwrap();
+        calendar::export::week(&db, day, false, NOW, &Utc).unwrap();
     }
     review::load(&db, NOW, &Utc).unwrap();
     let ritual = shutdown::state(&db, NOW, &Utc).unwrap();
