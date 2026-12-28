@@ -1,7 +1,7 @@
 import { vi } from "vitest";
 
 /** jsdom lays nothing out. Every element is `height` pixels high, at the top of the window;
- * `resize` changes that and tells those who watch. */
+ * `resize` changes that and tells those who watch, `set` only changes it. */
 export function stubLayout(height = 0) {
   let now = height;
   const watching = new Set<() => void>();
@@ -14,9 +14,13 @@ export function stubLayout(height = 0) {
     },
   );
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => now);
+  const set = (next: number) => {
+    now = next;
+  };
   return {
+    set,
     resize: (next: number) => {
-      now = next;
+      set(next);
       watching.forEach((told) => told());
     },
   };

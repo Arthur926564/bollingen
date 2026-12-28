@@ -17,7 +17,8 @@ const draft = (title: string, startMin: number, endMin: number, over: Partial<Dr
 });
 const WED = "2026-12-09";
 
-/** Where the page was scrolled to: jsdom has no layout, so it only takes note. */
+/** Where the page was scrolled to: jsdom has no layout, so it only takes note. It answers with
+ * a promise, as Edge does. */
 let scrolledTo: (number | undefined)[];
 
 let layout: ReturnType<typeof stubLayout>;
@@ -27,6 +28,7 @@ beforeEach(() => {
   scrolledTo = [];
   Element.prototype.scrollTo = (to?: ScrollToOptions | number) => {
     scrolledTo.push((to as ScrollToOptions).top);
+    return Promise.resolve();
   };
   reply("recurringList", []);
   reply("loadPlan", (date) =>
@@ -93,7 +95,10 @@ describe("Plan's week", () => {
     expect(title()).toBe("Tuesday 8 December · today");
     await click("Week");
     expect(title()).toBe("Week of Mon 7 Dec · this week");
-    expect(screen.getAllByRole("region").map((d) => d.getAttribute("aria-label"))).toEqual([
+    expect(
+      screen.getAllByRole("region").map((d) => d.getAttribute("aria-label") ?? title()),
+    ).toEqual([
+      "Week of Mon 7 Dec · this week",
       "Mon 7 Dec",
       "Tue 8 Dec",
       "Wed 9 Dec",
@@ -120,6 +125,10 @@ describe("Plan's week", () => {
     expect(height()).toBe("900px");
     act(() => layout.resize(400));
     expect(height()).toBe("480px");
+    // A notice above it went away: the window tells nothing.
+    layout.set(840);
+    await changed("plan");
+    expect(height()).toBe("800px");
   });
 
   it("compares the week with a target only when there is one", async () => {
@@ -186,7 +195,7 @@ describe("Plan's week", () => {
     reply("loadPlan", () => new Promise(() => {}));
     await press("w");
     await press("w");
-    expect(callsTo("loadWeek").at(-1)).toEqual(["2026-12-16"]);
+    expect(callsTo("loadWeek")).toEqual([["2026-12-16"], ["2026-12-16"]]);
   });
 
   it("fades the days that are over, and follows the clock", async () => {

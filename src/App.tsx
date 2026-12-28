@@ -47,16 +47,14 @@ export function App() {
   const [help, setHelp] = useState(false);
   const [startSignal, setStartSignal] = useState(0);
   const [endRequested, setEndRequested] = useState(false);
-  useEffect(
-    () =>
-      api.onRequest((request) => {
-        leaveField();
-        setView("focus");
-        if (request === "focusStart") setStartSignal((n) => n + 1);
-        else setEndRequested(true);
-      }),
-    [],
-  );
+  useEffect(() => {
+    return api.onRequest((request) => {
+      leaveField();
+      setView("focus");
+      if (request === "focusStart") setStartSignal((n) => n + 1);
+      else setEndRequested(true);
+    });
+  }, []);
 
   const goTo = (next: ViewId) => {
     leaveField();

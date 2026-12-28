@@ -39,10 +39,13 @@ export function WeekView({
   const page = useRef<HTMLElement>(null);
   const shown = week !== undefined;
   // The day may have been scrolled down to its afternoon.
-  useEffect(() => page.current?.closest("main")?.scrollTo({ top: 0 }), [shown]);
+  useEffect(() => {
+    page.current?.closest("main")?.scrollTo({ top: 0 });
+  }, [shown]);
   useFocusHeading("plan-title", switched && shown);
 
-  // What the window leaves for the hours, below their headings.
+  // What the window leaves for the hours, below their headings. Measured after every render: a
+  // notice above the week may have come or gone.
   const header = useRef<HTMLElement>(null);
   const hoursArea = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
@@ -60,7 +63,7 @@ export function WeekView({
     if (header.current) resized.observe(header.current);
     measure();
     return () => resized.disconnect();
-  }, [shown]);
+  });
 
   const first = week?.days[0]?.date;
   const move = (days: number) => first && setDate(addDays(first, days));
@@ -90,7 +93,7 @@ export function WeekView({
   for (let m = bounds.start; m <= bounds.end; m += 60) hours.push(m);
 
   return (
-    <section ref={page} className="px-8 pt-8 pb-10">
+    <section ref={page} aria-labelledby="plan-title" className="px-8 pt-8 pb-10">
       <header ref={header} className="mb-4 pt-1">
         <div className="flex items-baseline justify-between gap-4">
           <h1 id="plan-title" data-testid="plan-week">
