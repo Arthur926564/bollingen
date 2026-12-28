@@ -108,5 +108,5 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 5. Once approved, install it with the testers' link on the computer that refused the installer, signed in with one of
    those accounts. Follow the checklist in [cross-platform-plan.md](cross-platform-plan.md).
 6. **An update:** the same package from steps 1 to 3, in a new submission. Replace the old package, and paste the "What's new"
-   text and whatever changed above.
+   text and whatever changed above, pictures included.
 7. When that went well: a new submission with the audience set to Public.

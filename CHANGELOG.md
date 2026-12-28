@@ -19,6 +19,7 @@ What your notebook says is what happened: a slip can be taken back, and forgotte
 - **Moving to another computer** takes one file: export JSON on the old one, import it on the new one. Settings and the guide now say so.
 - **"Abandon" is now "End early"**, which is what it does: the session is kept.
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
+- **`Ctrl+Enter` pressed twice** when you correct a log no longer reaches the form above, where it could start or log another session.
 - **Notifications on Linux can't be cut off by a bad message.** One from another program could have silenced them until you restarted Bollingen.
 
 ## 0.3.0

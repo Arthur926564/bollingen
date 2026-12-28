@@ -296,7 +296,10 @@ test("the notebook moves to another computer in one file", async () => {
   let file;
   try {
     await app.waitForText("Thesis", "[aria-label='Recent sessions']");
-    file = await app.invoke("data_export_json");
+    await app.goTo("settings");
+    await app.clickButton("Export JSON");
+    await app.waitForText("Exported to", "[data-testid=data-status]");
+    file = (await app.text("[data-testid=data-status]")).replace("Exported to ", "").trim();
   } finally {
     await app.quit();
   }

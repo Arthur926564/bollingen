@@ -117,11 +117,16 @@ data** exports all of it to JSON or CSV whenever you want to look at your work a
 
 ### Moving to another computer
 
-Linux, Windows or macOS, in either direction:
+From Linux to Windows, for example, or back:
 
 1. On the old computer, end any running session, then **Settings → Your data → Export JSON**. The file is in your Downloads folder.
 2. Bring it to the new computer, on a USB stick for example. It is your whole notebook in plain text, so keep it private.
 3. On the new computer: **Settings → Your data → Import JSON…**, then **Replace my data**.
 
-Everything comes along: sessions, plans, reviews, goals, timetable, lists and settings. An import replaces what is there and never merges, so if you go back and forth, always
-export from the computer you used last. The new computer needs the same version of Bollingen or a newer one.
+Do this before _Shutdown complete_: after it, Bollingen is closed until the next day on that computer, Settings too.
+
+Sessions, plans, reviews, goals, timetable, lists and settings all come along. Start at login and the site-blocking helper are set on each computer. If the mini
+window doesn't show there, turn it on in Settings.
+
+An import replaces what is there and never merges, so if you go back and forth, always export from the computer you used last. The new computer needs the same version
+of Bollingen or a newer one; the Microsoft Store can be some days behind.
