@@ -243,6 +243,7 @@ test("a forgotten session is added by hand, and says so for good", async () => {
     await app.press("Control", "Enter");
     await sleep(300);
     assert.ok(await app.execute(`return document.querySelector("${FORM}") !== null`));
+    assert.equal(await app.execute(`return document.querySelector("${FORM} [role=alert]")`), null);
     await app.click("input[name=promised]");
     // The timer already has 10:00 to 11:00 today.
     await app.press("Control", "Enter");
@@ -277,7 +278,10 @@ test("a forgotten session is added by hand, and says so for good", async () => {
     await app.screenshot("m16-by-hand-corrected");
     await app.execute(`document.querySelector("${PAST} [aria-label^=Delete]").click()`);
     await app.waitForText("Deleted “Read the Pottier paper”", "[data-testid=undo]");
-    await waitFor(async () => !(await app.text(RECENT))?.includes("by hand"), "it is gone");
+    await waitFor(async () => {
+      const recent = await app.text(RECENT);
+      return recent && !recent.includes("by hand");
+    }, "it is gone from the recent sessions");
   } finally {
     await app.quit();
   }

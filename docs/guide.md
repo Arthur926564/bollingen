@@ -104,13 +104,13 @@ same words, and take some out to see more; **Show all** lists your latest 200 se
 
 Started a session by mistake? End it, then press **Delete this session** instead of writing a log. What you set out to do is back in the start form,
 with its place, rules and length, to correct and start again. A planned block starts again from Plan. One you logged already has **Delete** beside
-**Correct**: press it in your recent sessions first. **Undo**, or `Ctrl+Z`, brings it back for 30 seconds, unless you start another session. Its minutes and urges stop counting, except in
+**Correct**: press it in your recent sessions first. **Undo**, or `Ctrl+Z`, brings it back for 30 seconds, unless you start another session or add one by hand. Its minutes and urges stop counting, except in
 a weekly review you already completed. For work that went badly, keep the session: that is part of the record.
 
 Worked without the timer? Under your recent sessions, **Add a session by hand** takes a session of today or yesterday; later than that, memory is
 too poor a guide. It asks what got done, why the timer didn't run, and for your word that you really did it. Nobody checks: a record is only worth keeping if you can
-trust it. It counts like any other, but it always shows as added by hand, and the weekly review says how much of your week that was. Minutes
-another session already has are refused; the pauses of a session are free. To change its times, delete it and add it again.
+trust it. It counts like any other, but it always shows as added by hand, and the weekly review says how much of your week that was. Time
+another session already has is refused, except its pauses, and except a session that counts 0 minutes. To change its times, delete it and add it again.
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.

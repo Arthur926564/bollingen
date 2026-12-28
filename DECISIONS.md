@@ -1224,11 +1224,14 @@ later are easy to invent, and one invented hour makes the others doubtful. So it
 - **Marked for good.** "Added by hand" shows wherever sessions are listed, in the correction too, and the weekly review says how much of the week no timer
   measured. The mark is the reason itself (`sessions.no_timer_reason`), so neither can be there without the other.
 - **No timer minutes, rather than minutes that look like it** (`focused_ms` stays empty). So it is never "adjusted from the timer", and
-  stays out of planned against timer (D37). Its hours are left out of urges per deep hour: no urge could be counted in them.
+  stays out of planned against timer (D37). Its hours are left out of urges per deep hour: urges are noted while a timer runs, so they would only dilute the rate.
 - **The same minutes never count twice.** What counts is the time the other session measured: its pauses are free, or one left paused overnight would
-  leave no room for a whole evening. Undoing a delete follows the same rule; adding a session ends the undo, as starting one does.
+  leave no room for a whole evening. So is a session that counts 0 minutes (D56), until its time is given to another. A timer left running all day and logged as one
+  hour still holds the day: the app can't know which hour it was. Delete it and add its hour by hand too. Undoing a delete follows the same rule; adding a session ends the undo, as starting one does.
   Someone who counts a pause in a timed session's log (D11) can still add work in it: that log already shows "counted · timer".
 - **Correct can lower its minutes, not raise them** (D56). To change its times, delete it and add it again.
+- **It is a session like any other for what comes next:** if it is the latest, the start form no longer offers the step an earlier one left (D39). Correct can
+  give it a next step.
 - **Not offered before the first session** (D50): "Forgot the timer?" says nothing to someone who has never used it.
 - **Not built:** older days, linking it to a planned block, a shortcut, urges and a next step in its form (Correct has them).
 

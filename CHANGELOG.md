@@ -6,7 +6,7 @@ before 1.0, a minor version may change things in ways you notice.
 ## Unreleased
 
 - **Take back a session.** Started or logged one by mistake? Press **Delete this session** on the log form, or press the session in
-  your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session. A session you
+  your recent sessions, then **Delete**. **Undo** or `Ctrl+Z` brings it back for 30 seconds, unless you start another session or add one by hand. A session you
   hadn't logged yet fills the start form in again, so a wrong length costs no retyping.
 - **Press a recent session and you see that one,** marked, also among many with the same words.
 - **A shutdown is final.** After _Shutdown complete_, Bollingen stays closed until the next day; you can no longer reopen the workday in the
