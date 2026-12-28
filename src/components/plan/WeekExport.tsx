@@ -7,9 +7,17 @@ import { StatusNote, type Status } from "../Status";
 
 /** Saves a week as a file for another calendar: a copy, once (D68). In a wrapping row, the
  * question and the answer take a line of their own. */
-export function WeekExport({ date }: { date: string }) {
+export function WeekExport({
+  date,
+  hideTitles,
+  onHideTitles,
+}: {
+  date: string;
+  /** Kept by the page: for a shared calendar, the next week's titles are as private. */
+  hideTitles: boolean;
+  onHideTitles: (hide: boolean) => void;
+}) {
   const [asking, setAsking] = useState(false);
-  const [hideTitles, setHideTitles] = useState(false);
   const [status, setStatus] = useState<Status>();
   const save = () => {
     setAsking(false);
@@ -52,7 +60,7 @@ export function WeekExport({ date }: { date: string }) {
               the week again may double its events.
             </p>
             <label className="flex items-center gap-2">
-              <Checkbox name="hideTitles" checked={hideTitles} onChange={setHideTitles} />
+              <Checkbox name="hideTitles" checked={hideTitles} onChange={onHideTitles} />
               Leave out the titles: “Deep work” instead of what it is about
             </label>
           </ConfirmPanel>

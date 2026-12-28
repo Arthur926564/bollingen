@@ -258,13 +258,23 @@ describe("Plan's week", () => {
     expect(screen.getByTestId("week-exported").textContent).toBe(
       "Exported 3 blocks to /downloads/bollingen-week-of-2026-12-07.ics",
     );
-    // What it says is about that week.
+    // What it says is about that week; the titles stay out of the next one too.
     await press("]");
     expect(screen.queryByTestId("week-exported")).toBeNull();
     refuse("exportWeek", "There is nothing to export");
     await click("Export week…");
     await click("Export");
+    expect(callsTo("exportWeek").at(-1)).toEqual(["2026-12-14", true]);
     expect(screen.getByTestId("week-exported").textContent).toBe("There is nothing to export");
+  });
+
+  it("closes the export's question when the week changes, and says which week it is", async () => {
+    await open({ initialWeek: true });
+    screen.getByRole("button", { name: "Export week…" }).focus();
+    await click("Export week…");
+    await press("]");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
   });
 
   it("offers no export of a week that is over", async () => {

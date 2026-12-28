@@ -1312,7 +1312,7 @@ service. Chosen by the user: the file.
   imported calendar stays out: it is already there.
 - **A copy, and it says so.** Other calendars take a file as it is that day. Changes made here don't follow, and whether a second import updates or doubles
   events is up to them, so the app promises neither.
-- **Titles can be left out,** as a work calendar is often shared: a block then only says its kind.
+- **Titles can be left out,** as a work calendar is often shared: a block then only says its kind. The tick stays while you look at other weeks.
 - **Nothing is stored about it,** and saving a week plans none of its days (D67). The same week saved again replaces the file.
 - **No sign-in, no internet.** Google allows no app keys in open-source code, and Bollingen makes no request of its own. A link it would read by itself
   waits until someone needs one.

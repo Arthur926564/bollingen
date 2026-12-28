@@ -37,6 +37,8 @@ export function WeekView({
   useChanged(["plan", "settings", "scoreboard"], reload);
   useEveryMinute(reload);
 
+  const [hideTitles, setHideTitles] = useState(false);
+
   const page = useRef<HTMLElement>(null);
   const shown = week !== undefined;
   // The day may have been scrolled down to its afternoon.
@@ -131,7 +133,14 @@ export function WeekView({
             Deep work planned: <strong>{formatMinutes(week.deepMinutes)}</strong>
             {week.targetMinutes !== null && ` of a ${formatMinutes(week.targetMinutes)} target`}
           </p>
-          {!week.days[6]?.past && <WeekExport key={first} date={first} />}
+          {!week.days[6]?.past && (
+            <WeekExport
+              key={first}
+              date={first}
+              hideTitles={hideTitles}
+              onHideTitles={setHideTitles}
+            />
+          )}
         </div>
         <ErrorNote message={error} />
       </header>
