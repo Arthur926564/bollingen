@@ -21,6 +21,17 @@ What your notebook says is what happened: a slip can be taken back, and forgotte
 - **After several sessions without a log,** Bollingen asks first about the one you just ended.
 - **`Ctrl+Enter` pressed twice** when you correct a log no longer reaches the form above, where it could start or log another session.
 - **Notifications on Linux can't be cut off by a bad message.** One from another program could have silenced them until you restarted Bollingen.
+- **An export with swapped shortcuts can be imported.** If one of your shortcuts used the keys another one starts with, the new computer refused the file.
+- **On Windows, shortcuts start as `Alt+Shift+S`, `D` and `O`.** `Ctrl+Alt` is also AltGr there, so the old ones took letters such as ś and ó from every
+  app. Importing a file from Linux changes them too, and says so. An installed copy keeps its own: change them in Settings.
+- **If Bollingen can't open your notebook, it says why,** and in which folder your data is. Before, it just didn't start.
+- **On Windows, starting Bollingen twice in quick succession** could end it before its window appeared.
+- **If the file with your data is gone, its newest daily copy is opened,** as when it is damaged. Bollingen used to start empty, and in time replaced the copies.
+- **A weekly target set on the Scoreboard after the weekly review holds.** On Monday, the review's target came back.
+- **Outlook calendars from another time zone** come in at the right hour. Import the file again to correct them.
+- **A key held down counts once.** Holding `D` logged many urges, and holding `R` re-planned the day many times.
+- **`Enter` no longer ends more than you meant:** on a step of the shutdown checklist it ended the day, and pressed twice on **Next** it completed the weekly review.
+- **During a session, the Scoreboard's colours** no longer run backwards in the light theme.
 
 ## 0.3.0
 

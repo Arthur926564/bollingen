@@ -22,7 +22,7 @@ blocking and no start at login yet: nothing here may promise them.
 > your calendar from a file. When the day changes, plan the rest again from now.
 >
 > Start a session. Say what you want to produce, then begin. When you feel the urge to check something,
-> press D, or Ctrl+Alt+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left, wherever you put it.
+> press D, or Alt+Shift+D from another app. Bollingen counts the urge, and you carry on working. A small window can show the minutes left, wherever you put it.
 >
 > Write down how it went. What you got done, how focused it felt, and where to pick it up next time.
 >
@@ -70,6 +70,10 @@ blocking and no start at login yet: nothing here may promise them.
 > Moving to another computer takes one file: export it on the old one, import it on the new one. Settings says how.
 >
 > "Abandon" is now "End early", which is what it does: the session is kept.
+>
+> Shortcuts from other apps start as Alt+Shift+S, D and O on a new install: Ctrl+Alt types letters on some keyboards. If yours still use Ctrl+Alt, you can change them in Settings.
+>
+> If Bollingen can't open your notebook, it now tells you why.
 
 ## Pictures
 
@@ -101,7 +105,8 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 ## Steps
 
 1. The release is out and its version is not 0.1.0.
-2. Actions → Previews → Run workflow, on `main`. From the run, download `windows-store-package` and unzip it.
+2. Actions → Previews → Run workflow, on the release's tag (`v0.4.0`), not on `main`. The package is there even when a test
+   failed: only if all three jobs are green, download `windows-store-package` from the run and unzip it.
 3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
 4. In Partner Center, create a known user group with the testers' addresses. Fill in the fields above, choose Private
    audience with that group, and submit. Microsoft reviews it.

@@ -6,8 +6,8 @@ the day. This guide maps each practice to the screen that holds it, then shows a
 and week. You don't need the book to use the app, but the app follows it closely.
 
 Bollingen is not a Pomodoro timer. A session lasts as long as the work needs (90 minutes by
-default), nothing tells you to take a break, and there are no ticking seconds. Pausing is
-there for real interruptions, not as a rhythm.
+default), and nothing tells you to take a break. Pausing is there for real interruptions, not
+as a rhythm. The mini window shows only the minutes left, if a clock with seconds distracts you.
 
 ## The practices and where they live
 

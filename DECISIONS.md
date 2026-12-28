@@ -14,14 +14,14 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D7** WebKitGTK 4.1 from a project-local dev root → _moot where webkit2gtk-4.1 is installed_
 - **D8** GUI verification under Xvfb + WebDriver → _the variable is now `BOLLINGEN_DATA_DIR`_
 - **D9** Cargo MSRV-aware resolver; Tauri held at 2.12 → _the Rust version is now pinned, D44_
-- **D10** Global shortcuts: X11 grabs plus a CLI for Wayland → _Wayland instructions in Settings: D30_
+- **D10** Global shortcuts: X11 grabs plus a CLI for Wayland → _Wayland instructions in Settings: D30; other keys on Windows: D63_
 - **D11** Session timing: pauses as rows, heartbeat, honest recovery → _a session without a timer since D62_
 - **D12** Closing the window hides it to the tray → _without a tray: D30_
 - **D13** Real tray and shortcut checks in e2e
 - **D14** Scoreboard rules → _the streak replaced by D36_
 - **D15** Planner: revisions, in-place edits, locking
 - **D16** Optimistic edits with a serialised save queue → _undo added by D43_
-- **D17** Shutdown and weekly review → _the workday can't be reopened since D61_
+- **D17** Shutdown and weekly review → _the workday can't be reopened since D61; the target: D65_
 - **D18** Distraction control: hosts helper with a lease, SIGTERM for apps → _turned on from the app since D28; hardened by D40_
 - **D19** Export/import and packaging → _imports checked since D40 and D46; package versions: D45_
 - **D20** Dev builds are a separate app; migrations back up first → _5 backups kept since D40_
@@ -61,12 +61,15 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D54** Windows through the Microsoft Store
 - **D55** Read the notebook back: your own words find past work
 - **D56** A saved log can be corrected → _and a session deleted since D60_
-- **D57** A copy each day, opened if the database is damaged
+- **D57** A copy each day, opened if the database is damaged → _or gone, since D64_
 - **D58** The mini window on Windows: moved by the app, remembered
 - **D59** The landing page opens with the author's own day
 - **D60** A session can be taken back
 - **D61** A shutdown is final
 - **D62** A forgotten session can be added by hand, and says so
+- **D63** On Windows, shortcuts use Alt+Shift
+- **D64** An app that can't open its data says so, and never starts empty next to a copy
+- **D65** A weekly target holds until the next one you set
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1234,6 +1237,38 @@ later are easy to invent, and one invented hour makes the others doubtful. So it
   give it a next step.
 - **Not offered before the first session** (D50): "Forgot the timer?" says nothing to someone who has never used it.
 - **Not built:** older days, linking it to a planned block, a shortcut, urges and a next step in its form (Correct has them).
+
+## D63 — On Windows, shortcuts use Alt+Shift (2026-12-28)
+
+Windows treats AltGr as `Ctrl+Alt`, and a global shortcut takes its keys from every app. So with `Ctrl+Alt+S`, `D` and `O` (D10), a
+Polish keyboard could no longer type ś and ó anywhere, nor a Croatian one đ.
+
+- **`Alt+Shift+S`, `D` and `O` on a new Windows install.** Windows' own apps prefer `Ctrl+Shift`, but `Ctrl+Shift+S` is "Save as" in many apps,
+  and it would be taken from all of them. Not tried yet on a real computer with two keyboard layouts, where `Alt+Shift` alone switches between them.
+- **A file from Linux or a Mac brings its `Ctrl+Alt` shortcuts,** so importing it on Windows changes them the same way, your own too, and says which.
+- **An installed copy keeps its shortcuts,** as with any default (plan 3.9): they may be a choice. The changelog says where to change them.
+- **`Ctrl+Alt` with a function key stays:** those type nothing.
+
+## D64 — An app that can't open its data says so, and never starts empty next to a copy (2026-12-28)
+
+A review found two silent ways to lose sight of a notebook. When the database couldn't be opened, the app ended without a window or a word. When
+the file was gone, it started empty, ignored the daily copies (D57), and replaced them one by one once there was new work.
+
+- **A box of the system's own** (`src-tauri/src/alert.rs`) gives the reason and the folder, then the app ends. Not a page: the pages can do nothing
+  without the data. It uses what is there already: GTK, Win32, and `osascript` on a Mac.
+- **The main window is created once the data is open.** Its page asks for it at once, and on Windows creating a window lets a second launch in: it
+  found no data and ended the first one.
+- **A missing database counts as a damaged one:** the newest good daily copy is opened, and the notice says the file was gone. To start over on purpose, remove the
+  `backups` folder too.
+
+## D65 — A weekly target holds until the next one you set (2026-12-28)
+
+The weekly review sets next week's target, the Scoreboard this week's "from this week on". With the review done on Friday, a target
+set on Saturday turned back on Monday.
+
+- **Setting a target removes those set earlier for later weeks.** The last one you set is the one that counts, whichever page it came from.
+- **A review not completed yet stores a target only if you changed it,** or it would bring back the one it was opened with.
+- **A completed review shows the target in force,** not the one it chose, if the Scoreboard changed it since.
 
 ## Open questions for me
 

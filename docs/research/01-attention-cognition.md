@@ -280,7 +280,7 @@ drains you".
 | **"What distracted you" note**                               | Supports learning about one's own triggers (environment, stuck feelings).                                                                                                | C                                   |
 | **Shutdown ritual + tomorrow's plan**                        | Detachment meta-analysis (A−); plan-making (C); Ovsiankina pull (B).                                                                                                     | B overall                           |
 | **Not a Pomodoro timer; sessions as long as the work needs** | Fixed short intervals are not shown to beat self-paced work for performance (Biwer 2023 vs Smits 2025: mixed).                                                           | C, defensible                       |
-| **Minutes, not ticking seconds; only 3 notifications**       | Avoids adding the external interruptions the app is meant to reduce.                                                                                                     | B (by inference)                    |
+| **Mini window: minutes, no seconds; only 3 notifications**   | Avoids adding the external interruptions the app is meant to reduce.                                                                                                     | B (by inference)                    |
 | **No willpower / "energy bar" metaphors**                    | Ego depletion failed preregistered replications.                                                                                                                         | Supports omission (D claim avoided) |
 
 ### (b) Where the evidence says the app is wrong or at risk
