@@ -43,9 +43,20 @@ fn platform_script() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 /// What the person reads when the database, or the folder it is in, can't be opened.
-fn cannot_open(why: &str, app: &tauri::AppHandle) -> String {
+fn cannot_open(why: &(dyn std::error::Error + 'static), app: &tauri::AppHandle) -> String {
     let folder = state::data_dir(app).map_or_else(|e| e.to_string(), |d| d.display().to_string());
-    format!("Bollingen can't open your notebook, so it didn't start.\n\n{why}\n\nYour data is in this folder:\n{folder}")
+    let full = why
+        .downcast_ref::<bollingen_core::Error>()
+        .is_some_and(bollingen_core::Error::maybe_full_disk);
+    let advice = if full {
+        "The disk may be full: make some room, then start Bollingen again.\n\n"
+    } else {
+        ""
+    };
+    format!(
+        "Bollingen can't open your notebook, so it didn't start.\n\n\
+         {why}\n\n{advice}Your data is in this folder:\n{folder}"
+    )
 }
 
 pub fn run() {
@@ -81,7 +92,7 @@ pub fn run() {
                 Err(e) => {
                     // Handed to Tauri, the error would end in a panic that nobody sees.
                     log::error(&format!("could not open the data: {e}"));
-                    alert::error(&cannot_open(&e.to_string(), app.handle()));
+                    alert::error(&cannot_open(e.as_ref(), app.handle()));
                     std::process::exit(1);
                 }
             };

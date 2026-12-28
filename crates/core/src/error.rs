@@ -1,3 +1,5 @@
+use rusqlite::ErrorCode;
+use rusqlite_migration::Error as MigrationError;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -79,6 +81,18 @@ impl Error {
         }
     }
 
+    /// Whether `SQLite` couldn't write, as on a full disk. Only opening the database writes a
+    /// file beside it, and `SQLite` calls that failure a "disk I/O error".
+    #[must_use]
+    pub fn maybe_full_disk(&self) -> bool {
+        let (Error::Db(e) | Error::Migration(MigrationError::RusqliteError { err: e, .. })) = self
+        else {
+            return false;
+        };
+        let code = e.sqlite_error_code();
+        matches!(code, Some(ErrorCode::DiskFull | ErrorCode::SystemIoFailure))
+    }
+
     /// A file couldn't be read or written; `msg` says which and why.
     pub fn io(msg: impl Into<String>) -> Self {
         Error::Io(msg.into())
@@ -94,3 +108,22 @@ impl Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_disk_that_may_be_full_is_told_from_other_trouble() {
+        let sqlite = |code| rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
+        for code in [rusqlite::ffi::SQLITE_FULL, rusqlite::ffi::SQLITE_IOERR_SHMSIZE] {
+            assert!(Error::Db(sqlite(code)).maybe_full_disk());
+            let query = String::new();
+            let err = sqlite(code);
+            let migration = MigrationError::RusqliteError { query, err };
+            assert!(Error::Migration(migration).maybe_full_disk());
+        }
+        assert!(!Error::Db(sqlite(rusqlite::ffi::SQLITE_CANTOPEN)).maybe_full_disk());
+        assert!(!Error::invalid("a newer version").maybe_full_disk());
+    }
+}
