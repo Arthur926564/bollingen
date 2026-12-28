@@ -356,6 +356,18 @@ fn two_timed_sessions_a_clock_set_back_made_overlap_still_come_back() {
 }
 
 #[test]
+fn a_timed_session_can_be_logged_even_if_a_clock_set_back_put_it_over_one_by_hand() {
+    let mut db = db();
+    add(&mut db, by_hand(), tuesday("16:00")).unwrap();
+    let id = timed(&mut db, tuesday("14:10"), tuesday("15:00"), &[]);
+    let entry = SessionLog {
+        minutes: 50,
+        ..by_hand().log
+    };
+    log(&mut db, &id, entry, tuesday("15:00")).unwrap();
+}
+
+#[test]
 fn a_correction_keeps_the_mark_and_never_adds_time() {
     let mut db = db();
     let s = add(&mut db, by_hand(), tuesday("18:00")).unwrap();

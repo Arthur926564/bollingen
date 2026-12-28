@@ -109,8 +109,8 @@ a weekly review you already completed. For work that went badly, keep the sessio
 
 Worked without the timer? Under your recent sessions, **Add a session by hand** takes a session of today or yesterday; later than that, memory is
 too poor a guide. It asks what got done, why the timer didn't run, and for your word that you really did it. Nobody checks: a record is only worth keeping if you can
-trust it. It counts like any other, but it always shows as added by hand, and the weekly review says how much of your week that was. Time
-another session already has is refused, except its pauses, and except a session that counts 0 minutes. To change its times, delete it and add it again.
+trust it. It counts like any other, but it always shows as added by hand, and the weekly review says how much of your week that was. You can't
+add time another session already has. Its pauses are free, and so is a session that counts 0 minutes. To change its times, delete it and add it again.
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.

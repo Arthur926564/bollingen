@@ -36,6 +36,7 @@ afterEach(() => {
   cleanup();
   clearDrafts();
   resetApi();
+  vi.restoreAllMocks();
 });
 
 describe("Focus", () => {
@@ -371,7 +372,6 @@ describe("Past sessions", () => {
     clock.mockReturnValue(1500);
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     expect(callsTo("startSession")).toHaveLength(1);
-    clock.mockRestore();
   });
 
   it("gives the focus back to Correct, also when the next frame comes before the button", async () => {

@@ -1226,7 +1226,7 @@ later are easy to invent, and one invented hour makes the others doubtful. So it
 - **No timer minutes, rather than minutes that look like it** (`focused_ms` stays empty). So it is never "adjusted from the timer", and
   stays out of planned against timer (D37). Its hours are left out of urges per deep hour: urges are noted while a timer runs, so they would only dilute the rate.
 - **The same minutes never count twice.** What counts is the time the other session measured: its pauses are free, or one left paused overnight would
-  leave no room for a whole evening. So is a session that counts 0 minutes (D56), until its time is given to another. A timer left running all day and logged as one
+  leave no room for a whole evening. So is a session that counts 0 minutes (D56); once its time is given to another, it can't count again. A timer left running all day and logged as one
   hour still holds the day: the app can't know which hour it was. Delete it and add its hour by hand too. Undoing a delete follows the same rule; adding a session ends the undo, as starting one does.
   Someone who counts a pause in a timed session's log (D11) can still add work in it: that log already shows "counted · timer".
 - **Correct can lower its minutes, not raise them** (D56). To change its times, delete it and add it again.

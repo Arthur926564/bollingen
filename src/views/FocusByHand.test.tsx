@@ -65,6 +65,7 @@ afterEach(() => {
   cleanup();
   clearDrafts();
   resetApi();
+  vi.restoreAllMocks();
 });
 
 it("adds a session by hand, says so, and Ctrl Enter starts nothing else", async () => {
@@ -226,7 +227,6 @@ it("keeps Ctrl Enter from the form above, also pressed twice", async () => {
   await submit();
   expect(callsTo("logSession")).toHaveLength(1);
   expect(callsTo("addSessionByHand")).toHaveLength(1);
-  clock.mockRestore();
 });
 
 it("leaves the focus in a search begun before the answer", async () => {
