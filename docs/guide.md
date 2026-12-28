@@ -114,3 +114,14 @@ add time another session already has. Its pauses are free, and so is a session t
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.
+
+### Moving to another computer
+
+Linux, Windows or macOS, in either direction:
+
+1. On the old computer, end any running session, then **Settings → Your data → Export JSON**. The file is in your Downloads folder.
+2. Bring it to the new computer, on a USB stick for example. It is your whole notebook in plain text, so keep it private.
+3. On the new computer: **Settings → Your data → Import JSON…**, then **Replace my data**.
+
+Everything comes along: sessions, plans, reviews, goals, timetable, lists and settings. An import replaces what is there and never merges, so if you go back and forth, always
+export from the computer you used last. The new computer needs the same version of Bollingen or a newer one.

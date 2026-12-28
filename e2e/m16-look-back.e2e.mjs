@@ -287,6 +287,35 @@ test("a forgotten session is added by hand, and says so for good", async () => {
   }
 });
 
+test("the notebook moves to another computer in one file", async () => {
+  const old = freshDataDir();
+  let app = await launch({ dataDir: old });
+  await app.quit();
+  seedSessions(old, [{ day: appToday() - DAY, minutes: 60, intention: "Thesis" }]);
+  app = await launch({ dataDir: old });
+  let file;
+  try {
+    await app.waitForText("Thesis", "[aria-label='Recent sessions']");
+    file = await app.invoke("data_export_json");
+  } finally {
+    await app.quit();
+  }
+
+  app = await launch({ dataDir: freshDataDir() });
+  try {
+    await app.waitForText("Finished sessions appear here.");
+    await app.goTo("settings");
+    await app.waitForText("To move to another computer");
+    await app.upload("input[name=importFile]", file);
+    await app.clickButton("Replace my data");
+    await app.waitForText("Imported", "[data-testid=data-status]");
+    await app.goTo("focus");
+    await app.waitForText("Thesis", "[aria-label='Recent sessions']");
+  } finally {
+    await app.quit();
+  }
+});
+
 test("ten years of notes are still searched at once", async () => {
   const dataDir = freshDataDir();
   let app = await launch({ dataDir });
