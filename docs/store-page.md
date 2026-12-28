@@ -57,8 +57,14 @@ blocking and no start at login yet: nothing here may promise them.
 - Light and dark
 - Export everything as JSON or CSV
 
-**What's new** (0.4.0)
+**What's new** (0.4.1, together with 0.4.0's)
 
+> See your whole week in Plan: press Week, or W. Press a day to open and change it.
+>
+> Copy a week into Google Calendar, Outlook or another calendar: Export week… saves it as a file, with or without the titles.
+>
+> The light theme is easier to read.
+>
 > Forgot the timer? Add a session of today or yesterday by hand. It always shows that no timer measured it.
 >
 > Take back a session you started or logged by mistake. You have 30 seconds to undo that.
@@ -105,7 +111,7 @@ App tile icon, 300 × 300: `packaging/windows/store-icon.png`.
 ## Steps
 
 1. The release is out and its version is not 0.1.0.
-2. Actions → Previews → Run workflow, on the release's tag (`v0.4.0`), not on `main`. The package is there even when a test
+2. Actions → Previews → Run workflow, on the release's tag (`v0.4.1`), not on `main`. The package is there even when a test
    failed: only if all three jobs are green, download `windows-store-package` from the run and unzip it.
 3. Partner Center → Bollingen → Start submission. Upload the `.msix`; it needs no signature.
 4. In Partner Center, create a known user group with the testers' addresses. Fill in the fields above, choose Private
