@@ -34,8 +34,8 @@ pub struct WeekPlan {
     pub now_min: i64,
     pub days: Vec<WeekDay>,
     pub deep_minutes: i64,
-    /// The Scoreboard's, once you have ever set one, for this week or a later one. What became of
-    /// an earlier week is the Scoreboard's to say.
+    /// The weekly target the Scoreboard shows, for this week or a later one. None if you never
+    /// set one, and for an earlier week.
     pub target_minutes: Option<i64>,
 }
 

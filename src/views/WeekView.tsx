@@ -43,6 +43,7 @@ export function WeekView({
   useFocusHeading("plan-title", switched && shown);
 
   // What the window leaves for the hours, below their headings.
+  const header = useRef<HTMLElement>(null);
   const hoursArea = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
@@ -55,6 +56,8 @@ export function WeekView({
     };
     const resized = new ResizeObserver(measure);
     resized.observe(main);
+    // It grows when a message shows.
+    if (header.current) resized.observe(header.current);
     measure();
     return () => resized.disconnect();
   }, [shown]);
@@ -88,7 +91,7 @@ export function WeekView({
 
   return (
     <section ref={page} className="px-8 pt-8 pb-10">
-      <header className="mb-4 pt-1">
+      <header ref={header} className="mb-4 pt-1">
         <div className="flex items-baseline justify-between gap-4">
           <h1 id="plan-title" data-testid="plan-week">
             Week of {shortDate(first)}

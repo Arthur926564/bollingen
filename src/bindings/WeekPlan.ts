@@ -7,7 +7,7 @@ export type WeekPlan = { today: string,
  */
 nowMin: number, days: Array<WeekDay>, deepMinutes: number, 
 /**
- * The weekly target you set, for this week or a later one. What became of an earlier week
- * is the Scoreboard's to say.
+ * The weekly target the Scoreboard shows, for this week or a later one. None if you never
+ * set one, and for an earlier week.
  */
 targetMinutes: number | null, };
