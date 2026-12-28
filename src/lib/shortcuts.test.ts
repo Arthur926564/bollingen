@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHORTCUTS, shortcutFor, shortcutRows, type Scope } from "./shortcuts";
+import { SHORTCUTS, heldTooLong, shortcutFor, shortcutRows, type Scope } from "./shortcuts";
 
 const press = (key: string, held: Partial<KeyboardEvent> = {}) => ({
   key,
@@ -28,6 +28,23 @@ describe("the shortcut table", () => {
         s.keys.map((k) => JSON.stringify(k)),
       );
       expect(new Set(keys).size, scope).toBe(keys.length);
+    }
+  });
+});
+
+describe("a key held down", () => {
+  const held = { repeat: true };
+  it("counts once: no string of urges, pauses, re-plans or deleted blocks", () => {
+    expect(heldTooLong("session", "urge", { repeat: false })).toBe(false);
+    expect(heldTooLong("session", "urge", held)).toBe(true);
+    expect(heldTooLong("session", "toggle", held)).toBe(true);
+    expect(heldTooLong("plan", "replan", held)).toBe(true);
+    expect(heldTooLong("plan", "remove", held)).toBe(true);
+  });
+
+  it("goes on moving what it moves", () => {
+    for (const id of ["moveLater", "shorter", "next", "nextDay"] as const) {
+      expect(heldTooLong("plan", id, held), id).toBe(false);
     }
   });
 });

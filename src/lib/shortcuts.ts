@@ -24,6 +24,8 @@ interface Shortcut {
   keys: Key[];
   /** Shorter words for the planner's panel, which lists only the shortcuts that have them. */
   panel?: string;
+  /** Held down, it goes on: it moves something. The others count once, however long the press. */
+  repeats?: true;
 }
 
 const k = (key: string, held: Omit<Key, "key"> = {}): Key => ({ key, ...held });
@@ -71,22 +73,29 @@ export const SHORTCUTS = {
       label: "Move 15 min",
       panel: "Move 15 min",
       keys: [k("arrowdown", { shift: true })],
+      repeats: true,
     },
-    moveEarlier: { sameRowAs: "moveLater", keys: [k("arrowup", { shift: true })] },
+    moveEarlier: {
+      sameRowAs: "moveLater",
+      keys: [k("arrowup", { shift: true })],
+      repeats: true,
+    },
     longer: {
       show: "Alt ↑↓",
       label: "Resize 15 min",
       panel: "Resize 15 min",
       keys: [k("arrowdown", { alt: true })],
+      repeats: true,
     },
-    shorter: { sameRowAs: "longer", keys: [k("arrowup", { alt: true })] },
+    shorter: { sameRowAs: "longer", keys: [k("arrowup", { alt: true })], repeats: true },
     next: {
       show: "J K",
       label: "Next, previous block",
       panel: "Next, previous",
       keys: [k("j"), k("arrowdown")],
+      repeats: true,
     },
-    previous: { sameRowAs: "next", keys: [k("k"), k("arrowup")] },
+    previous: { sameRowAs: "next", keys: [k("k"), k("arrowup")], repeats: true },
     rename: { show: "Enter", label: "Rename the block", panel: "Rename", keys: [k("enter")] },
     kind: { show: "T", label: "Change kind", panel: "Change kind", keys: [k("t")] },
     remove: {
@@ -107,8 +116,9 @@ export const SHORTCUTS = {
       label: "Previous, next day, today",
       panel: "Previous, next day, today",
       keys: [k("[")],
+      repeats: true,
     },
-    nextDay: { sameRowAs: "previousDay", keys: [k("]")] },
+    nextDay: { sameRowAs: "previousDay", keys: [k("]")], repeats: true },
     today: { sameRowAs: "previousDay", keys: [k(".")] },
     deselect: { show: "Esc", label: "Back to the day's summary", keys: [k("escape")] },
   },
@@ -119,7 +129,10 @@ export const SHORTCUTS = {
       keys: [k("z", { ctrl: true })],
     },
   },
-} as const satisfies Record<string, Record<string, Shortcut | { sameRowAs: string; keys: Key[] }>>;
+} as const satisfies Record<
+  string,
+  Record<string, Shortcut | ({ sameRowAs: string } & Pick<Shortcut, "keys" | "repeats">)>
+>;
 
 export type Scope = keyof typeof SHORTCUTS;
 export type ShortcutId<S extends Scope> = keyof (typeof SHORTCUTS)[S] & string;
@@ -148,6 +161,15 @@ function matches(want: Key, e: KeyPress): boolean {
 export function shortcutFor<S extends Scope>(scope: S, e: KeyPress): ShortcutId<S> | undefined {
   const hit = entries(scope).find(([, s]) => s.keys.some((want) => matches(want, e)));
   return hit?.[0] as ShortcutId<S> | undefined;
+}
+
+/** Whether a press is one too many: the key is held down, and its shortcut counts once. */
+export function heldTooLong<S extends Scope>(
+  scope: S,
+  id: ShortcutId<S>,
+  e: Pick<KeyboardEvent, "repeat">,
+): boolean {
+  return e.repeat && !(SHORTCUTS[scope] as Record<string, Entry>)[id]?.repeats;
 }
 
 /** Forms open over the page's own, and when the last one closed (`useSubmitKey`). */
@@ -191,7 +213,7 @@ export function useShortcuts<S extends Scope>(scope: S, handlers: Handlers<S>) {
   useKeyDown((e) => {
     if (isTyping(e.target) || forFocusedControl(e)) return;
     const id = shortcutFor(scope, e);
-    if (id && handlers[id]() !== false) e.preventDefault();
+    if (id && (heldTooLong(scope, id, e) || handlers[id]() !== false)) e.preventDefault();
   });
 }
 
@@ -215,7 +237,8 @@ export function useHelpShortcuts(handlers: Handlers<"help">) {
   useKeyDown((e) => {
     const id = shortcutFor("help", e);
     if (!id) return;
-    handlers[id]();
+    // Else `?` held down would open and close it by turns.
+    if (!heldTooLong("help", id, e)) handlers[id]();
     e.preventDefault();
   }, true);
 }
