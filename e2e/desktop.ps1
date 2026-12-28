@@ -12,6 +12,7 @@ public static class Desk {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; }
   [StructLayout(LayoutKind.Sequential)] public struct P { public int X, Y; }
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
@@ -25,6 +26,10 @@ public static class Desk {
     mouse_event(flags, (x * 65536 + s.Width / 2) / s.Width, (y * 65536 + s.Height / 2) / s.Height, 0, UIntPtr.Zero);
   }
   public static string Front() { var s = new StringBuilder(200); GetWindowText(GetForegroundWindow(), s, 200); return s.ToString(); }
+  public static bool Close(string title) {
+    var h = FindWindow(null, title);
+    return h != IntPtr.Zero && PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
+  }
   public static string Window(string title) {
     var h = FindWindow(null, title); R o, c; var p = new P();
     if (h == IntPtr.Zero) return "null";
@@ -54,6 +59,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
     'up' { [Desk]::Mouse(0x4, 0, 0) }
     'type' { [System.Windows.Forms.SendKeys]::SendWait($c.text) }
     'front' { $out = ConvertTo-Json ([Desk]::Front()) }
+    'close' { $out = ConvertTo-Json ([Desk]::Close($c.title)) }
     'window' { $out = [Desk]::Window($c.title) }
     'area' { $a = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $out = "{`"x`":$($a.X),`"y`":$($a.Y),`"w`":$($a.Width),`"h`":$($a.Height)}" }
     'shot' {
