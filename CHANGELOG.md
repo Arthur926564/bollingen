@@ -13,6 +13,8 @@ before 1.0, a minor version may change things in ways you notice.
 - **"System" finds a dark theme set only in GTK's settings file,** as is usual on Hyprland and Sway.
 - **The light theme is easier to read:** borders, the page you are on, and empty days on the Scoreboard stand out more.
 
+Coming from 0.3.0? Read [what 0.4.0 changed](https://github.com/Arthur926564/bollingen/blob/main/CHANGELOG.md#040) too: it is the larger of the two.
+
 ## 0.4.0
 
 What your notebook says is what happened: a slip can be taken back, and forgotten work added.
