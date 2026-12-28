@@ -7,6 +7,7 @@ import { useDraft } from "../lib/drafts";
 import { WEEKDAYS, shortDate } from "../lib/dates";
 import { REVIEW_STEPS, outcomeLine, planSentence } from "../lib/review";
 import { formatMinutes } from "../lib/session";
+import { focusHeading } from "../lib/nav";
 import { keyLabel } from "../lib/platform";
 import { useSubmitKey } from "../lib/shortcuts";
 import { useChanged } from "../lib/useChanged";
@@ -21,6 +22,8 @@ import { PlanStep } from "./review/PlanStep";
 import { ReflectStep } from "./review/ReflectStep";
 import { SessionsStep } from "./review/SessionsStep";
 import { TargetStep } from "./review/TargetStep";
+
+const TITLE = "review-heading";
 
 export function ReviewView() {
   // Another week's review replaces this one only once you have finished typing.
@@ -83,9 +86,10 @@ function Review({ data }: { data: ReviewData }) {
     return now;
   }, []);
   const go = (to: number) => {
-    if (refuse()) return;
+    if (refuse()) return false;
     void save(retarget);
     setStep(to);
+    return true;
   };
   const id = REVIEW_STEPS[step]?.id;
   const last = step === REVIEW_STEPS.length - 1;
@@ -93,7 +97,7 @@ function Review({ data }: { data: ReviewData }) {
   useSubmitKey(() => last || go(step + 1));
 
   return (
-    <Page title={`Week of ${shortDate(data.week.start)}`} why={EVIDENCE.review}>
+    <Page title={`Week of ${shortDate(data.week.start)}`} titleId={TITLE} why={EVIDENCE.review}>
       <p className="text-muted -mt-5 mb-6">
         {completed
           ? "Reviewed. You can still change it."
@@ -144,7 +148,15 @@ function Review({ data }: { data: ReviewData }) {
             {completed ? "Save review" : "Complete review"}
           </button>
         ) : (
-          <button key="next" type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
+          <button
+            key="next"
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              // The last step has no Next: the focus on it would go nowhere.
+              if (go(step + 1) && step + 2 === REVIEW_STEPS.length) focusHeading(TITLE);
+            }}
+          >
             Next <kbd>{keyLabel("Ctrl")}</kbd> <kbd>Enter</kbd>
           </button>
         )}

@@ -192,7 +192,7 @@ describe("Weekly review", () => {
     fireEvent.click(next);
     await settle();
     expect(screen.getByRole("button", { name: "Complete review" })).toBeTruthy();
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
   });
 
   it("plans a 50-minute block, with Ctrl Enter from its own row", async () => {
