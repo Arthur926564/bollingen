@@ -16,6 +16,8 @@ mod mini;
 mod releases;
 mod state;
 mod store;
+#[cfg(target_os = "linux")]
+mod theme;
 mod ticker;
 mod tray;
 #[cfg(windows)]
@@ -98,6 +100,8 @@ pub fn run() {
             };
             let settings = bollingen_core::settings::load(state.db().conn())?;
             app.manage(state);
+            #[cfg(target_os = "linux")]
+            let dark_before = theme::gtk_is_dark();
             // Only now (`"create": false` in tauri.conf.json): its page asks for the data at
             // once, and on Windows creating it already lets a second launch in.
             for window in app.config().app.windows.clone() {
@@ -111,6 +115,8 @@ pub fn run() {
             if let Err(e) = mini::create(app.handle()) {
                 crate::log::error(&format!("mini window unavailable: {e}"));
             }
+            #[cfg(target_os = "linux")]
+            theme::start(app.handle(), dark_before);
             if let Err(e) = tray::create(app.handle()) {
                 crate::log::error(&format!("tray unavailable: {e}"));
             }
@@ -168,6 +174,11 @@ pub fn run() {
                 }
                 WindowEvent::Focused(focused) if window.label() == "main" => {
                     mini::set_main_focused(app, *focused);
+                }
+                // The desktop's: every window hears it, and GTK has already followed.
+                #[cfg(target_os = "linux")]
+                WindowEvent::ThemeChanged(theme) if window.label() == "main" => {
+                    theme::desktop_changed(app, *theme == tauri::Theme::Dark);
                 }
                 _ => {}
             }

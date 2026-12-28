@@ -151,6 +151,22 @@ export async function trayHost() {
   };
 }
 
+const SCHEMES = { none: 0, dark: 1, light: 2 };
+
+/** A desktop that prefers dark, light or neither on the test bus; `prefer()` changes its mind. */
+export async function desktopPortal(scheme) {
+  const proc = spawn("python3", ["-I", join(root, "e2e/portal.py"), String(SCHEMES[scheme])], {
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  let ready = false;
+  proc.stdout.on("data", () => (ready = true));
+  await waitFor(() => ready, "a fake desktop portal");
+  return {
+    prefer: (next) => proc.stdin.write(`${SCHEMES[next]}\n`),
+    stop: () => proc.kill(),
+  };
+}
+
 const freePort = () =>
   new Promise((done) => {
     const server = createServer().listen(0, "127.0.0.1", () => {

@@ -20,6 +20,8 @@ pub struct AppState {
     /// Built from the repo (`tauri.dev.conf.json`), not installed from the package.
     pub dev: bool,
     pub desktop: Desktop,
+    #[cfg(target_os = "linux")]
+    pub desktop_dark: crate::theme::DesktopDark,
     blocker: Mutex<Engine>,
     /// What blocking is doing, as of the last tick. The Blocking page reads this, never the
     /// engine, whose lock the ticker holds while it talks to the helper (plan 2.1).
@@ -86,6 +88,8 @@ impl AppState {
             data_dir,
             dev,
             desktop,
+            #[cfg(target_os = "linux")]
+            desktop_dark: crate::theme::DesktopDark::default(),
             blocker: Mutex::new(blocker),
             blocking_status: Mutex::new(None),
             enabling: AtomicBool::new(false),
@@ -169,6 +173,10 @@ impl AppState {
 /// After a write: the pages showing `topics` refetch, and the tray and the mini window catch up.
 fn announce(app: &AppHandle, topics: &[Topic]) {
     events::changed(app, topics);
+    #[cfg(target_os = "linux")]
+    if topics.contains(&Topic::Settings) {
+        crate::theme::apply(app);
+    }
     crate::tray::refresh(app);
     crate::mini::sync(app);
 }
