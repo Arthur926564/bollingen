@@ -281,6 +281,8 @@ pub struct ReviewData {
     pub unlogged: i64,
     /// Logged sessions whose counted minutes differ from the timer's.
     pub adjusted: i64,
+    /// Counted minutes that no timer measured: those of sessions added by hand.
+    pub by_hand_minutes: i64,
     /// Deep time planned in the planner next to logged time.
     pub planned: PlannedVsLogged,
     /// What the stored review says to change, and how; None before it is first saved.
@@ -383,8 +385,15 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
         });
     }
     let review = review_for(db, &start.to_string())?;
+    let by_hand_minutes = sessions
+        .iter()
+        .filter(|s| s.is_by_hand())
+        .filter_map(|s| s.logged_minutes)
+        .sum::<i64>();
+    // Urges are noted while a timer runs: hours added by hand would only dilute the rate.
+    let timed = week.total_minutes - by_hand_minutes;
     Ok(ReviewData {
-        distractions: distraction_pattern(&distractions, start, week.total_minutes, tz),
+        distractions: distraction_pattern(&distractions, start, timed, tz),
         distraction_notes: sessions
             .iter()
             .filter(|s| !s.distraction_notes.is_empty())
@@ -398,6 +407,7 @@ pub fn load<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<ReviewData> {
             .unwrap_or(i64::MAX),
         unlogged: crate::time::count(sessions.iter().filter(|s| s.logged_at.is_none()).count()),
         adjusted: crate::time::count(sessions.iter().filter(|s| history::is_adjusted(s)).count()),
+        by_hand_minutes,
         planned: {
             let planned = planner::first_plan_deep_minutes(db.conn(), start, start + Days::new(6))?;
             let by_day: Vec<Option<i64>> = score::days_of_week(start)
@@ -716,6 +726,38 @@ mod tests {
             (r.distractions.total, r.distractions.sessions_with_urges),
             (0, 0)
         );
+    }
+
+    #[test]
+    fn hours_added_by_hand_are_counted_apart_and_dilute_no_rate() {
+        let mut db = Db::open_in_memory().unwrap();
+        work(&mut db, T0 - 4 * 86_400_000, 60, 5);
+        sessions::record_distraction(&mut db, "", T0 - 60_000, &Utc).unwrap();
+        let rate = |db: &Db| {
+            let r = load(db, T0, &Utc).unwrap();
+            (
+                r.week.total_minutes,
+                r.by_hand_minutes,
+                r.distractions.per_deep_hour,
+            )
+        };
+        // The review day is Friday; on this Saturday it is about this week.
+        assert_eq!(rate(&db), (60, 0, Some(1.0)));
+        let by_hand = sessions::SessionByHand {
+            intention: "Read".into(),
+            date: "2026-12-04".into(),
+            start_min: 9 * 60,
+            no_timer_reason: "In the library".into(),
+            log: SessionLog {
+                minutes: 120,
+                quality: 4,
+                accomplished: "Two papers".into(),
+                distraction_notes: String::new(),
+                next_step: None,
+            },
+        };
+        sessions::add_by_hand(&mut db, by_hand, T0, &Utc).unwrap();
+        assert_eq!(rate(&db), (180, 120, Some(1.0)));
     }
 
     #[test]

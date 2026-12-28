@@ -15,7 +15,7 @@ use crate::planner::{events, Block, Revision};
 use crate::repo::{self, bulk};
 use crate::review::{WeeklyReview, PLAN_MAX_CHARS};
 use crate::scoreboard::{Goal, WeekTarget};
-use crate::sessions::{clock, Distraction, Pause, Session, NEXT_STEP_MAX_CHARS};
+use crate::sessions::{clock, Distraction, Pause, Session, NEXT_STEP_MAX_CHARS, REASON_MAX_CHARS};
 use crate::shutdown::{Shutdown, ShutdownItem};
 use crate::{settings, Error, Result};
 
@@ -147,6 +147,11 @@ fn validate(conn: &Connection) -> Result<()> {
             Some("its timer is negative")
         } else if long(&s.next_step, NEXT_STEP_MAX_CHARS) {
             Some("its next step is too long")
+        } else if s.no_timer_reason.as_ref().is_some_and(|r| {
+            let as_written = !r.trim().is_empty() && !long(r, REASON_MAX_CHARS);
+            !as_written || s.focused_ms.is_some() || s.logged_at.is_none()
+        }) {
+            Some("why no timer ran is not as the app writes it")
         } else {
             None
         };
@@ -428,6 +433,20 @@ mod tests {
             T + 600_000,
         )
         .unwrap();
+        let by_hand = sessions::SessionByHand {
+            intention: "Reading".into(),
+            date: "2026-12-04".into(),
+            start_min: 14 * 60,
+            no_timer_reason: "In the library".into(),
+            log: SessionLog {
+                minutes: 45,
+                quality: 3,
+                accomplished: "One paper".into(),
+                distraction_notes: String::new(),
+                next_step: None,
+            },
+        };
+        sessions::add_by_hand(&mut db, by_hand, T, &Utc).unwrap();
         scoreboard::set_goal(&mut db, "Ship it", T, &Utc).unwrap();
         scoreboard::set_target(&mut db, 720, None, T, &Utc).unwrap();
         shutdown::prepare(&mut db, T, &Utc).unwrap();
@@ -566,6 +585,14 @@ mod tests {
                 json!(0),
                 "ends before it starts",
             ),
+            // The first session has a timer.
+            (
+                "reason beside a timer",
+                "sessions",
+                "no_timer_reason",
+                json!("Forgot"),
+                "why no timer ran",
+            ),
             // The table's CHECK catches this one first.
             ("rating", "sessions", "quality", json!(9), "quality"),
             (
@@ -659,6 +686,19 @@ mod tests {
             row(&mut doc, table, col, value);
             let e = import_json(&mut target, &doc, T).expect_err(what);
             assert!(e.to_string().contains(says), "{what}: {e}");
+        }
+        // The session added by hand: its reason, and the log it was added with.
+        for (col, value) in [
+            ("no_timer_reason", json!(" ")),
+            ("no_timer_reason", json!("x".repeat(REASON_MAX_CHARS + 1))),
+            ("logged_at", Value::Null),
+        ] {
+            let mut doc = good.clone();
+            let rows = doc["tables"]["sessions"].as_array_mut().unwrap();
+            let mut by_hand = rows.iter_mut().filter(|r| !r["no_timer_reason"].is_null());
+            by_hand.next().unwrap()[col] = value;
+            let e = import_json(&mut target, &doc, T).expect_err(col);
+            assert!(e.to_string().contains("why no timer ran"), "{col}: {e}");
         }
         let mut doc = good.clone();
         doc["tables"]["settings"] = json!([{

@@ -1,6 +1,7 @@
 import type { DayPlan } from "../bindings/DayPlan";
 import type { EndedSession } from "../bindings/EndedSession";
 import type { Enforcement } from "../bindings/Enforcement";
+import type { FocusContext } from "../bindings/FocusContext";
 import type { OpenSession } from "../bindings/OpenSession";
 import type { PlanBlock } from "../bindings/PlanBlock";
 import type { ReviewData } from "../bindings/ReviewData";
@@ -34,6 +35,7 @@ export const session = (over: Partial<Session> = {}): Session => ({
   distractionNotes: "",
   planBlockKey: null,
   nextStep: "",
+  noTimerReason: null,
   ...over,
 });
 
@@ -54,6 +56,16 @@ export const endedSession = (over: Partial<EndedSession> = {}): EndedSession => 
   maxMinutes: 60,
   pauseNote: null,
   asksNextStep: false,
+  ...over,
+});
+
+export const focusContext = (over: Partial<FocusContext> = {}): FocusContext => ({
+  today: "2026-12-08",
+  welcomeBack: null,
+  lengthHistory: null,
+  plan: null,
+  pickUp: null,
+  lines: [],
   ...over,
 });
 
@@ -132,6 +144,7 @@ export const reviewData = (over: Partial<ReviewData> = {}): ReviewData => ({
   abandoned: 0,
   unlogged: 0,
   adjusted: 0,
+  byHandMinutes: 0,
   planned: { rows: [], planned: 0, logged: 0, ahead: 0, anyPlan: false },
   change: null,
   distractions: {

@@ -5,7 +5,7 @@ import { useDeleteSession } from "../components/session/useDeleteSession";
 import { clearDrafts } from "../lib/drafts";
 import { useSessionState } from "../lib/useSessionState";
 import { callsTo, changed, refuse, reply, resetApi, settle } from "../test/api";
-import { endedSession, openSession, session, settings } from "../test/fixtures";
+import { endedSession, focusContext, openSession, session, settings } from "../test/fixtures";
 import { Focus } from "./Focus";
 
 vi.mock("../lib/api", async () => ({ api: (await import("../test/api")).fakeApi }));
@@ -36,6 +36,7 @@ afterEach(() => {
   cleanup();
   clearDrafts();
   resetApi();
+  vi.restoreAllMocks();
 });
 
 describe("Focus", () => {
@@ -128,13 +129,8 @@ describe("Focus", () => {
   });
 
   it("starts at once where the last session stopped, or fills the form with it", async () => {
-    reply("focusContext", {
-      welcomeBack: null,
-      lengthHistory: null,
-      plan: null,
-      pickUp: { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" },
-      lines: ["pickUp"],
-    });
+    const pickUp = { localDate: "2026-12-07", intention: "Lemma 4", nextStep: "the base case" };
+    reply("focusContext", focusContext({ pickUp, lines: ["pickUp"] }));
     render(<Page />);
     await settle();
     type("intention", "Something else");
@@ -352,6 +348,7 @@ describe("Past sessions", () => {
     type("accomplished", "Three pages");
     fireEvent.click(screen.getByRole("button", { name: /Absorbed/ }));
     // As after a mouse click: the focus is on nothing.
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     await settle();
     expect(callsTo("startSession")).toEqual([]);
@@ -369,7 +366,10 @@ describe("Past sessions", () => {
     ]);
     expect(field("accomplished")).toBeNull();
 
-    // Closed again, the key belongs to the start form.
+    // Closed again, the key belongs to the start form, unless it was only pressed twice.
+    fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
+    expect(callsTo("startSession")).toEqual([]);
+    clock.mockReturnValue(1500);
     fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true });
     expect(callsTo("startSession")).toHaveLength(1);
   });

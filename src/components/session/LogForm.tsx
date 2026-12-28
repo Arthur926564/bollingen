@@ -9,8 +9,7 @@ import { useSubmitKey } from "../../lib/shortcuts";
 import { useRun } from "../../lib/useRun";
 import { ErrorNote } from "../Page";
 import { NumberField } from "../NumberField";
-
-const QUALITY = ["Scattered", "Shallow", "Steady", "Focused", "Absorbed"] as const;
+import { QUALITY_AT_FIRST, QualityField } from "./QualityField";
 
 /** The log of a session that just ended, or the correction of one logged before. */
 export function LogForm({
@@ -27,12 +26,13 @@ export function LogForm({
 }) {
   const { session } = ended;
   const correcting = session.loggedAt !== null;
+  const byHand = session.noTimerReason !== null;
   const measured = Math.floor((session.focusedMs ?? 0) / 60_000);
   // Untouched, the next step follows the pause note, which can arrive a moment after the end.
   const typed = useDraft<Partial<SessionLog>>(`log:${session.id}`, {});
   const entry: SessionLog & { nextStep: string } = {
     minutes: session.loggedMinutes ?? Math.min(measured, ended.maxMinutes),
-    quality: session.quality ?? 3,
+    quality: session.quality ?? QUALITY_AT_FIRST,
     accomplished: session.accomplished,
     distractionNotes: session.distractionNotes,
     nextStep: correcting ? session.nextStep : (ended.pauseNote ?? ""),
@@ -71,12 +71,18 @@ export function LogForm({
               : "Session ended"}
         </h2>
         {!correcting && <p className="words mt-1 text-xl">{session.intention}</p>}
-        <p className="text-muted mt-1">
-          The timer measured {formatMinutes(measured)} of focus
-          {ended.distractionCount > 0 &&
-            `, with ${ended.distractionCount} urge${ended.distractionCount === 1 ? "" : "s"} resisted`}
-          .
-        </p>
+        {byHand ? (
+          <p className="text-muted mt-1">
+            Added by hand. Why the timer didn't run: {session.noTimerReason}
+          </p>
+        ) : (
+          <p className="text-muted mt-1">
+            The timer measured {formatMinutes(measured)} of focus
+            {ended.distractionCount > 0 &&
+              `, with ${ended.distractionCount} urge${ended.distractionCount === 1 ? "" : "s"} resisted`}
+            .
+          </p>
+        )}
       </div>
       <label className="grid max-w-xs gap-1.5">
         Deep minutes to count
@@ -87,28 +93,13 @@ export function LogForm({
           value={entry.minutes}
           onChange={(n) => set({ minutes: n })}
         />
-        {entry.minutes !== measured && (
+        {!byHand && entry.minutes !== measured && (
           <span className="text-muted text-sm" data-testid="counted-hint">
             Timer: {formatMinutes(measured)}. You're counting {formatMinutes(entry.minutes)}.
           </span>
         )}
       </label>
-      <fieldset>
-        <legend className="mb-1.5">How focused did it feel?</legend>
-        <div className="flex flex-wrap gap-2">
-          {QUALITY.map((label, i) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={entry.quality === i + 1}
-              className="btn aria-pressed:border-deep aria-pressed:bg-wash"
-              onClick={() => set({ quality: i + 1 })}
-            >
-              <span className="text-muted">{i + 1}</span> {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <QualityField value={entry.quality} onChange={(q) => set({ quality: q })} />
       <label className="grid gap-1.5">
         What got done
         <textarea
@@ -116,6 +107,7 @@ export function LogForm({
           name="accomplished"
           rows={3}
           className="field"
+          required={byHand}
           value={entry.accomplished}
           onChange={(e) => set({ accomplished: e.target.value })}
         />

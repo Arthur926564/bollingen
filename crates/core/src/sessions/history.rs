@@ -173,6 +173,7 @@ mod tests {
             distraction_notes: String::new(),
             plan_block_key: None,
             next_step: String::new(),
+            no_timer_reason: None,
         }
     }
 

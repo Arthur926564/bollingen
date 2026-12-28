@@ -32,6 +32,8 @@ pub struct WelcomeBack {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct FocusContext {
+    /// The day now, by the app's day start: a session added by hand names its day.
+    pub today: String,
     pub welcome_back: Option<WelcomeBack>,
     /// Planned against timer lengths of recent sessions planned here.
     pub length_history: Option<LengthHistory>,
@@ -155,11 +157,13 @@ pub fn context<Tz: TimeZone>(db: &Db, now: i64, tz: &Tz) -> Result<FocusContext>
     let scoreboard::Context { today, first_day } = scoreboard::context(conn, now, tz)?;
     let days = session_days_near(conn, today, first_day)?;
     let mut ctx = FocusContext {
+        today: today.to_string(),
         welcome_back: welcome_back(&days, today, first_day).filter(|w| !w.returned),
         length_history: history::length_history(
             &repo::find::<Session>(
                 conn,
-                "ended_at IS NOT NULL AND plan_block_key IS NULL ORDER BY started_at DESC LIMIT 30",
+                "ended_at IS NOT NULL AND plan_block_key IS NULL AND no_timer_reason IS NULL
+                 ORDER BY started_at DESC LIMIT 30",
                 &[],
             )?,
             history::LENGTH_HISTORY_MIN,
@@ -208,6 +212,7 @@ mod tests {
 
     fn empty() -> FocusContext {
         FocusContext {
+            today: "2026-12-08".into(),
             welcome_back: None,
             length_history: None,
             plan: None,
@@ -236,7 +241,7 @@ mod tests {
                 intention: "Thesis".into(),
                 next_step: "the base case".into(),
             }),
-            lines: vec![],
+            ..empty()
         };
         assert_eq!(shown(all.clone()), [Pick, Plan, Lengths]);
         let no_pick_up = FocusContext {

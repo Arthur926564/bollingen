@@ -1,33 +1,28 @@
 import { describe, expect, it } from "vitest";
-import type { FocusContext } from "../bindings/FocusContext";
 import { contextLines, lengthsLine, pickUpLine } from "./focus";
 import { WELCOME_BACK } from "./scoreboard";
+import { focusContext } from "../test/fixtures";
 
 // Which lines show, in what order, and how many is the core's (focus::lines): here, only the
 // wording of the lines it chose.
-const empty: FocusContext = {
-  welcomeBack: null,
-  lengthHistory: null,
-  plan: null,
-  pickUp: null,
-  lines: [],
-};
 const pickUp = { localDate: "2026-12-01", intention: "Thesis", nextStep: "the base case" };
 
 describe("contextLines", () => {
   it("is empty without context or lines", () => {
     expect(contextLines(undefined)).toEqual([]);
-    expect(contextLines(empty)).toEqual([]);
+    expect(contextLines(focusContext())).toEqual([]);
   });
 
   it("words the lines the core chose, in its order", () => {
-    const lines = contextLines({
-      welcomeBack: { returned: false },
-      lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
-      plan: { planIf: "it's 14:00", planThen: "note the urge" },
-      pickUp,
-      lines: ["plan", "pickUp", "welcomeBack"],
-    });
+    const lines = contextLines(
+      focusContext({
+        welcomeBack: { returned: false },
+        lengthHistory: { count: 5, plannedMedian: 50, timerMedian: 50 },
+        plan: { planIf: "it's 14:00", planThen: "note the urge" },
+        pickUp,
+        lines: ["plan", "pickUp", "welcomeBack"],
+      }),
+    );
     expect(lines.map((l) => l.key)).toEqual(["plan", "pick-up", "welcome"]);
     expect(lines[0]?.text).toBe("This week's plan: If it's 14:00, then I'll note the urge.");
     expect(lines[1]?.fill).toEqual({ intention: "Thesis" });

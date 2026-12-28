@@ -83,6 +83,7 @@ The numbers in brackets are the keys that open each screen.
 | Session               | One stretch of deep work, started from the Focus screen or a deep block                                           |
 | Log                   | The short record you write when a session ends                                                                    |
 | Timer, counted        | The minutes the timer measured, and the minutes you count in the log. Both are shown when they differ             |
+| Added by hand         | A session you forgot to time: no timer measured it, and it always says so                                         |
 | Urge resisted         | A moment you wanted to switch to something easier and didn't                                                      |
 | Internet window       | A time you allowed yourself in advance to be online freely                                                        |
 | Wildly important goal | The one goal all this deep work serves, shown on the scoreboard                                                   |
@@ -103,8 +104,13 @@ same words, and take some out to see more; **Show all** lists your latest 200 se
 
 Started a session by mistake? End it, then press **Delete this session** instead of writing a log. What you set out to do is back in the start form,
 with its place, rules and length, to correct and start again. A planned block starts again from Plan. One you logged already has **Delete** beside
-**Correct**: press it in your recent sessions first. **Undo**, or `Ctrl+Z`, brings it back for 30 seconds, unless you start another session. Its minutes and urges stop counting, except in
+**Correct**: press it in your recent sessions first. **Undo**, or `Ctrl+Z`, brings it back for 30 seconds, unless you start another session or add one by hand. Its minutes and urges stop counting, except in
 a weekly review you already completed. For work that went badly, keep the session: that is part of the record.
+
+Worked without the timer? Under your recent sessions, **Add a session by hand** takes a session of today or yesterday; later than that, memory is
+too poor a guide. It asks what got done, why the timer didn't run, and for your word that you really did it. Nobody checks: a record is only worth keeping if you can
+trust it. It counts like any other, but it always shows as added by hand, and the weekly review says how much of your week that was. You can't
+add time another session already has. Its pauses are free, and so is a session that counts 0 minutes. To change its times, delete it and add it again.
 
 Everything you plan and log stays in one SQLite file on your computer. **Settings → Your
 data** exports all of it to JSON or CSV whenever you want to look at your work another way.

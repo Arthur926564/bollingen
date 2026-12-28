@@ -56,10 +56,14 @@ export function timerMinutes(s: Pick<Session, "focusedMs">): number | null {
   return s.focusedMs === null ? null : Math.floor(Math.max(0, s.focusedMs) / 60_000);
 }
 
-/** "75 min counted · timer 62" when you changed the timer's minutes, else "1 h 15 min". */
-export function countedLine(s: Pick<Session, "focusedMs" | "loggedMinutes">): string {
+/** "75 min counted · timer 62" when you changed the timer's minutes, "1 h 15 min · added by hand"
+ * when there was none, else "1 h 15 min". */
+export function countedLine(
+  s: Pick<Session, "focusedMs" | "loggedMinutes" | "noTimerReason">,
+): string {
   if (s.loggedMinutes === null) return "Not logged";
   const counted = s.loggedMinutes;
+  if (s.noTimerReason !== null) return `${formatMinutes(counted)} · added by hand`;
   const timer = timerMinutes(s);
   if (timer === null || timer === counted) return formatMinutes(counted);
   return `${formatMinutes(counted)} counted · timer ${timer}`;

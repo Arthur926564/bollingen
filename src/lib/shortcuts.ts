@@ -48,7 +48,7 @@ export const SHORTCUTS = {
   form: {
     submit: {
       show: "Ctrl Enter",
-      label: "Start or log the session, complete the shutdown, or next review step",
+      label: "Start, log or add a session, complete the shutdown, or next review step",
       keys: [k("enter", { ctrl: true })],
     },
   },
@@ -150,22 +150,30 @@ export function shortcutFor<S extends Scope>(scope: S, e: KeyPress): ShortcutId<
   return hit?.[0] as ShortcutId<S> | undefined;
 }
 
-/** Corrections open on the page (`useSubmitKey`). */
+/** Forms open over the page's own, and when the last one closed (`useSubmitKey`). */
 let corrections = 0;
+let closedAt = -Infinity;
+/** A second press this soon was meant for the form that the first one closed. */
+const SECOND_PRESS_MS = 500;
 
 /** Ctrl Enter anywhere on the page, fields included. In a form it submits that form, which checks
  * its fields first; elsewhere it runs `otherwise`. While a `correction` is open it is meant: with
- * the start form above it, the key must not start a session. Held down, it counts once. */
+ * the start form above it, the key must not start a session, nor just after, pressed twice. Held
+ * down, it counts once. */
 export function useSubmitKey(otherwise: () => unknown, correction = false) {
   useEffect(() => {
     if (!correction) return;
     corrections++;
-    return () => void corrections--;
+    return () => {
+      corrections--;
+      closedAt = performance.now();
+    };
   }, [correction]);
   useKeyDown((e) => {
     if (!shortcutFor("form", e)) return;
     const form = e.target instanceof Element ? e.target.closest("form") : null;
-    if (!form && !correction && corrections > 0) return;
+    const another = corrections > 0 || performance.now() - closedAt < SECOND_PRESS_MS;
+    if (!form && !correction && another) return;
     e.preventDefault();
     if (e.repeat) return;
     if (form) form.requestSubmit();

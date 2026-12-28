@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { DAY, appToday } from "./clock.mjs";
+import { DAY, appToday, at, monday, startingAt } from "./clock.mjs";
 import { freshDataDir, launch, waitFor } from "./harness.mjs";
 import { seedSessions } from "./seed.mjs";
 
@@ -206,6 +206,82 @@ test("among sessions with the same words, the one you pressed is the one you see
     await app.press("Enter");
     await app.waitForText(", 37 min)", "[data-testid=undo]");
     await app.screenshot("m16-pressed-deleted");
+  } finally {
+    await app.quit();
+  }
+});
+
+test("a forgotten session is added by hand, and says so for good", async () => {
+  const dataDir = freshDataDir();
+  let app = await launch({ dataDir });
+  await app.waitForText("Finished sessions appear here.");
+  assert.ok(!(await app.text()).includes("by hand"), "nothing about it before the first session");
+  await app.quit();
+
+  // On Friday, a session from 10:00 to 11:00 today, and nothing for yesterday afternoon.
+  const friday = (monday(appToday()) + 4 * DAY - appToday()) / DAY;
+  const day = appToday() + friday * DAY;
+  seedSessions(dataDir, [{ day, minutes: 60, intention: "Thesis" }]);
+  app = await launch({ dataDir, env: startingAt(at(friday, 16)) });
+  const RECENT = "[aria-label='Recent sessions']";
+  const FORM = "form[aria-labelledby=by-hand-heading]";
+  try {
+    await app.waitForText("Forgot the timer?");
+    await app.screenshot("m16-by-hand-offer");
+    await app.clickButton("Add a session by hand");
+    await app.waitForText("Add only work you really did.", FORM);
+    assert.equal(await app.execute("return document.activeElement.id"), "by-hand-heading");
+    await app.screenshot("m16-by-hand-form");
+    assert.deepEqual(await app.axe(), []);
+
+    await app.type("input[name=byHandIntention]", "Read the Pottier paper");
+    await app.type("input[name=byHandStart]", "10:30");
+    await app.type("input[name=byHandMinutes]", "90");
+    await app.type("textarea[name=byHandAccomplished]", "Sections 1 to 3, with notes.");
+    await app.type("input[name=noTimerReason]", "In the library, without my laptop");
+    // Without the promise nothing is sent.
+    await app.press("Control", "Enter");
+    await sleep(300);
+    assert.ok(await app.execute(`return document.querySelector("${FORM}") !== null`));
+    assert.equal(await app.execute(`return document.querySelector("${FORM} [role=alert]")`), null);
+    await app.click("input[name=promised]");
+    // The timer already has 10:00 to 11:00 today.
+    await app.press("Control", "Enter");
+    await app.waitForText("“Thesis”, from 10:00 to 11:00, already has part of that time.", FORM);
+    const inView = `const r = document.querySelector("${FORM} [role=alert]").getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight`;
+    await waitFor(() => app.execute(inView), "why it was refused, in view");
+    await app.screenshot("m16-by-hand-refused");
+    assert.deepEqual(await app.axe(), []);
+    await app.clickButton("Yesterday");
+    await app.type("input[name=byHandStart]", "14:00");
+    await app.press("Control", "Enter");
+    await app.waitForText("Added “Read the Pottier paper”", "[data-testid=found]");
+    await app.waitForText("1 h 30 min · added by hand", RECENT);
+    await app.screenshot("m16-by-hand-added");
+    assert.deepEqual(await app.axe(), []);
+
+    // It counts, and the review says no timer measured it.
+    await app.goTo("review");
+    await app.waitForText("1 h 30 min of this was added by hand", "[data-testid=by-hand]");
+    await app.screenshot("m16-by-hand-review");
+    await app.goTo("focus");
+
+    // A correction keeps the mark; a delete takes it back.
+    await app.clickButton("Read the Pottier paper");
+    await app.waitForText("No timer: In the library, without my laptop", PAST);
+    await app.clickButton("Correct");
+    await app.waitForText("Added by hand. Why the timer didn't run: In the library", PAST);
+    await app.type("input[name=minutes]", "75");
+    await app.press("Control", "Enter");
+    await app.waitForText("1 h 15 min · added by hand", PAST);
+    await app.screenshot("m16-by-hand-corrected");
+    await app.execute(`document.querySelector("${PAST} [aria-label^=Delete]").click()`);
+    await app.waitForText("Deleted “Read the Pottier paper”", "[data-testid=undo]");
+    await waitFor(async () => {
+      const recent = await app.text(RECENT);
+      return recent && !recent.includes("by hand");
+    }, "it is gone from the recent sessions");
   } finally {
     await app.quit();
   }

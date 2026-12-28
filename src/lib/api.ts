@@ -7,6 +7,7 @@ import type { Draft } from "../bindings/Draft";
 import type { ItemText } from "../bindings/ItemText";
 import type { ReviewInput } from "../bindings/ReviewInput";
 import type { NewSession } from "../bindings/NewSession";
+import type { SessionByHand } from "../bindings/SessionByHand";
 import type { SessionLog } from "../bindings/SessionLog";
 import type { Settings } from "../bindings/Settings";
 import type { Topic } from "../bindings/Topic";
@@ -30,6 +31,8 @@ export const api = {
   resumeSession: () => call("session_resume"),
   endSession: (abandoned: boolean) => call("session_end", { abandoned }),
   logSession: (id: string, entry: SessionLog) => call("session_log", { id, entry }),
+  /** Add one no timer measured, today's or yesterday's. */
+  addSessionByHand: (session: SessionByHand) => call("session_add_by_hand", { session }),
   /** One ended session, to correct its log with `logSession`. */
   endedSession: (id: string) => call("session_ended", { id }),
   awaitingLog: () => call("session_awaiting_log"),
