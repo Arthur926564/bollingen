@@ -22,7 +22,8 @@ import { ReflectStep } from "./review/ReflectStep";
 import { SessionsStep } from "./review/SessionsStep";
 import { TargetStep } from "./review/TargetStep";
 
-export function ReviewView() {
+/** `onOpenWeek` shows the week of a date in Plan. */
+export function ReviewView({ onOpenWeek }: { onOpenWeek: (date: string) => void }) {
   // Another week's review replaces this one only once you have finished typing.
   const whenFree = useWhenFree();
   const week = useRef<string>(undefined);
@@ -37,10 +38,10 @@ export function ReviewView() {
   useChanged(["review", "plan", "sessions", "settings"], data.reload);
   useEveryMinute(data.reload);
   if (!data.data) return <ErrorNote message={data.error} />;
-  return <Review key={data.data.week.start} data={data.data} />;
+  return <Review key={data.data.week.start} data={data.data} onOpenWeek={onOpenWeek} />;
 }
 
-function Review({ data }: { data: ReviewData }) {
+function Review({ data, onOpenWeek }: { data: ReviewData; onOpenWeek: (date: string) => void }) {
   const week = data.week.start;
   const { value: step, set: setStep } = useDraft(`review-step:${week}`, 0);
   const draft = useDraft(`review:${week}`, () => asStored(data));
@@ -124,7 +125,7 @@ function Review({ data }: { data: ReviewData }) {
         {id === "target" && (
           <TargetStep data={data} hours={hours} set={set} onProblem={setTargetProblem} />
         )}
-        {id === "plan" && <PlanStep data={data} />}
+        {id === "plan" && <PlanStep data={data} onSeeWeek={() => onOpenWeek(data.nextWeekStart)} />}
       </div>
 
       <ErrorNote message={error} />

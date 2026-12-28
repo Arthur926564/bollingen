@@ -19,7 +19,7 @@ import { BlockingView } from "./views/BlockingView";
 import { Focus } from "./views/Focus";
 import { ReviewView } from "./views/ReviewView";
 import { ShutdownView } from "./views/ShutdownView";
-import { PlanView } from "./views/PlanView";
+import { PlanPage } from "./views/PlanPage";
 import { ScoreboardView } from "./views/ScoreboardView";
 import { SettingsView } from "./views/SettingsView";
 import { keyLabel } from "./lib/platform";
@@ -37,7 +37,8 @@ export function App() {
   const info = useQuery(api.appInfo);
   const recovered = info.data?.recovered;
   useTheme();
-  const [planDate, setPlanDate] = useState<string>();
+  // Where Plan opens: today, unless a link elsewhere asks for another day or a week.
+  const [planAt, setPlanAt] = useState<{ date?: string; week?: boolean }>({});
   // A section of Settings to bring into view when a link elsewhere opens it.
   const [settingsSection, setSettingsSection] = useState<string>();
   // While a session is open the whole app goes deep; see `[data-depth]` in index.css.
@@ -46,20 +47,18 @@ export function App() {
   const [help, setHelp] = useState(false);
   const [startSignal, setStartSignal] = useState(0);
   const [endRequested, setEndRequested] = useState(false);
-  useEffect(
-    () =>
-      api.onRequest((request) => {
-        leaveField();
-        setView("focus");
-        if (request === "focusStart") setStartSignal((n) => n + 1);
-        else setEndRequested(true);
-      }),
-    [],
-  );
+  useEffect(() => {
+    return api.onRequest((request) => {
+      leaveField();
+      setView("focus");
+      if (request === "focusStart") setStartSignal((n) => n + 1);
+      else setEndRequested(true);
+    });
+  }, []);
 
   const goTo = (next: ViewId) => {
     leaveField();
-    if (next === "plan") setPlanDate(undefined);
+    if (next === "plan") setPlanAt({});
     setView(next);
   };
   const calm = shutdown.state?.done && !deep ? shutdown.state : undefined;
@@ -141,9 +140,10 @@ export function App() {
               />
             )}
             {view === "plan" && (
-              <PlanView
-                key={planDate ?? "today"}
-                initialDate={planDate}
+              <PlanPage
+                key={JSON.stringify(planAt)}
+                initialDate={planAt.date}
+                initialWeek={planAt.week}
                 leftAlone={leftAlone}
                 onLeaveAlone={(key) => setLeftAlone((keys) => [...keys, key])}
                 onLost={setLost}
@@ -164,12 +164,19 @@ export function App() {
                 onOpenLog={() => setView("focus")}
                 onOpenReview={() => setView("review")}
                 onOpenPlan={(date) => {
-                  setPlanDate(date);
+                  setPlanAt({ date });
                   setView("plan");
                 }}
               />
             )}
-            {view === "review" && <ReviewView />}
+            {view === "review" && (
+              <ReviewView
+                onOpenWeek={(date) => {
+                  setPlanAt({ date, week: true });
+                  setView("plan");
+                }}
+              />
+            )}
             {view === "blocking" && <BlockingView />}
             {view === "settings" && (
               <SettingsView

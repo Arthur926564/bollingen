@@ -46,7 +46,7 @@ blocking and no start at login yet: nothing here may promise them.
 
 **Features** (one per line)
 
-- Plan the day in blocks on a timeline
+- Plan the day in blocks on a timeline, and see the whole week
 - Import a calendar from an .ics file
 - Sessions of any length you choose, up to 12 hours
 - Count an urge with a keypress instead of following it

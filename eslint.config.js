@@ -48,6 +48,13 @@ export default tseslint.config(
             "CallExpression[callee.property.name='addEventListener'][arguments.0.value='keydown']",
           message: "Bind shortcuts with useShortcuts (src/lib/shortcuts.ts).",
         },
+        {
+          // React calls what an effect returns when it ends. `scrollTo` returns a promise since
+          // Edge 150, and nothing in WebKit: the page broke on Windows only.
+          selector:
+            "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[body.type=/^(Call|Chain|Await)Expression$/]",
+          message: "Give the effect a body in braces, so it returns only a clean-up.",
+        },
       ],
     },
   },

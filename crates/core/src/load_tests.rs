@@ -177,6 +177,7 @@ fn the_planner_and_the_start_form_on_a_year_of_data() {
     let today = crate::time::local_date(NOW, &Utc, 5).to_string();
     let statements = traced(&mut db, |db| {
         planner::load(db, Some(&today), None, NOW, &Utc).unwrap();
+        planner::week::load_week(db, Some(&today), NOW, &Utc).unwrap();
         crate::focus::context(db, NOW, &Utc).unwrap();
     });
     let scans = scans(&db, &statements);

@@ -4,13 +4,16 @@ import { App } from "./App";
 import type { AppInfo } from "./bindings/AppInfo";
 import { callsTo, changed, refuse, reply, request, resetApi, settle } from "./test/api";
 import { stubDialog } from "./test/dialog";
+import { stubLayout } from "./test/layout";
 import {
   block,
   dayPlan,
   endedSession,
   openSession,
+  reviewData,
   settings,
   shutdownState,
+  weekPlan,
 } from "./test/fixtures";
 
 vi.mock("./lib/api", async () => ({ api: (await import("./test/api")).fakeApi }));
@@ -39,6 +42,24 @@ it("opens no help from the calm screen, then or later", async () => {
   fireEvent.keyDown(document.body, { key: "?" });
   await settle();
   expect(document.querySelector("dialog[open]")).not.toBeNull();
+});
+
+it("opens the week from the weekly review's last step", async () => {
+  stubLayout();
+  Element.prototype.scrollTo ??= () => {};
+  reply("shutdownState", shutdownState());
+  reply("review", reviewData());
+  reply("loadWeek", weekPlan("2026-12-14"));
+  render(<App />);
+  await settle();
+  fireEvent.keyDown(document.body, { key: "5", code: "Digit5" });
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: /Plan deep blocks/ }));
+  await settle();
+  fireEvent.click(screen.getByRole("button", { name: "See the week" }));
+  await settle();
+  expect(callsTo("loadWeek")).toEqual([["2026-12-14"]]);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Week of Mon 14 Dec");
 });
 
 it("saves a half-typed title when a global shortcut switches to Focus", async () => {

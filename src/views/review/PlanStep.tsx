@@ -10,7 +10,7 @@ import { formatMinutes } from "../../lib/session";
 import { clockLabel, parseClock } from "../../lib/timeline";
 import { useRun } from "../../lib/useRun";
 
-export function PlanStep({ data }: { data: ReviewData }) {
+export function PlanStep({ data, onSeeWeek }: { data: ReviewData; onSeeWeek: () => void }) {
   const { error, run } = useRun();
   const undo = useUndo<{ date: string; id: string; title: string }>();
   const remove = (date: string, { id, title }: { id: string; title: string }) =>
@@ -24,6 +24,8 @@ export function PlanStep({ data }: { data: ReviewData }) {
       <p>
         Deep blocks planned for the week of {shortDate(data.nextWeekStart)}:{" "}
         <strong data-testid="planned-total">{formatMinutes(total)}</strong>
+        {" · "}
+        <LinkButton onClick={onSeeWeek}>See the week</LinkButton>
       </p>
       <ul className="divide-rule border-rule divide-y border-y">
         {data.nextWeek.map((day) => (

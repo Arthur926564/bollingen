@@ -44,12 +44,16 @@ export function NumberField({
   // The browser's bubble on submit says the same as the line below the field.
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.setCustomValidity(problem ?? ""), [problem]);
+  useEffect(() => {
+    input.current?.setCustomValidity(problem ?? "");
+  }, [problem]);
   const reportProblem = useRef(onProblem);
   useEffect(() => {
     reportProblem.current = onProblem;
   });
-  useEffect(() => reportProblem.current?.(problem), [problem]);
+  useEffect(() => {
+    reportProblem.current?.(problem);
+  }, [problem]);
   // Gone from the page: its text is gone too, so nothing is wrong any more.
   useEffect(() => () => reportProblem.current?.(undefined), []);
   const accept = (raw: string) => {

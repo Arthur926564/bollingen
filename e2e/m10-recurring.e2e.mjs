@@ -114,3 +114,68 @@ test("a weekly commitment repeats, follows edits, and stops", async () => {
     await app.quit();
   }
 });
+
+test("the week shows days never opened as they will be, and leads to them (D67)", async () => {
+  const app = await launch({ dataDir: freshDataDir(), env: startingAt(at(0, 10)) });
+  const heading = (text) => app.waitForText(text, "main h1");
+  /** What each day of the week on screen has. */
+  const week = () =>
+    app.execute(`return [...document.querySelectorAll('[data-day]')].map((d) =>
+      [...d.querySelectorAll('[data-week-block]')].map((b) => b.title).join(' + '))`);
+  const shows = (day, text) =>
+    waitFor(async () => {
+      const days = await week();
+      if (days.length === 7 && days[day]?.includes(text)) return true;
+      throw new Error(JSON.stringify(days));
+    }, `${text} on day ${day}`);
+  try {
+    const { date } = await app.invoke("plan_load", { date: null, revision: null });
+    const block = { kind: "deep", title: "Thesis", startMin: 540, endMin: 660 };
+    await app.invoke("plan_save", { date, blocks: [block] });
+    const { blocks: saved } = await app.invoke("plan_load", { date, revision: null });
+    const repeat = { weekdays: [1, 2, 3, 4, 5, 6, 7], endsOn: null };
+    await app.invoke("recurring_create", { date, blockId: saved[0].id, repeat });
+
+    await app.goTo("plan");
+    await heading("today");
+    await app.press("w");
+    await heading("this week");
+    await app.press("]");
+    await waitFor(async () => !(await app.text("main h1")).includes("this week"), "next week");
+    for (let day = 0; day < 7; day++) await shows(day, "Thesis, Deep, 09:00 to 11:00");
+    await app.waitForText("14 h", "[data-testid=week-deep]");
+    await app.screenshot("m10-week");
+
+    // A block of a day that has no plan yet: opening it there plans the day, and selects it.
+    await app.click("[data-day]:nth-of-type(3) [data-week-block]");
+    await app.waitForText("Thesis, Deep, 09:00 to 11:00", "[data-testid=selected-block]");
+    await fill(app, "input[name=blockTitle]", "Thesis, chapter 2");
+    await app.press("w");
+    await shows(2, "Thesis, chapter 2, Deep");
+    await shows(3, "Thesis, Deep");
+
+    // It fits the window: the hours fill it to 40 px from its end, and nothing scrolls. In the
+    // smallest one the hours keep a size to read, so they scroll; the days still all fit.
+    for (const [width, height, scrolls] of [
+      [1120, 780, false],
+      [1600, 1000, false],
+      [820, 560, true],
+    ]) {
+      await app.resize(width, height);
+      await waitFor(async () => {
+        const now = await app.execute(
+          `const m = document.querySelector('main');
+           const end = document.querySelector('[data-day] ul').getBoundingClientRect().bottom;
+           return [innerWidth, m.scrollWidth - m.clientWidth, m.scrollHeight - m.clientHeight, innerHeight - end]`,
+        );
+        const [w, sideways, down, below] = now;
+        if (w === width && sideways === 0 && (scrolls ? down > 0 : down === 0 && below < 42))
+          return true;
+        throw new Error(JSON.stringify(now));
+      }, `the week in a window of ${width} by ${height}`);
+      if (width === 1600) await app.screenshot("m10-week-large");
+    }
+  } finally {
+    await app.quit();
+  }
+});

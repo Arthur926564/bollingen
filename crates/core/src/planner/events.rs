@@ -1,5 +1,5 @@
 //! Imported timetable events in day plans (D29). Like a weekly rule's block, an event is
-//! copied into a day the first time the day is planned (`drafts_on`, called by `fill`); the
+//! copied into a day the first time the day is planned (`drafts_on`, by way of `drafts_for`); the
 //! copy is then an ordinary commitment that remembers its event. When the file is updated,
 //! `sync` brings already-planned days in line: only copies nobody changed, and only where
 //! they haven't started (nor sit before a re-plan point), are touched; the past never is.

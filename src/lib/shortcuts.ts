@@ -120,7 +120,19 @@ export const SHORTCUTS = {
     },
     nextDay: { sameRowAs: "previousDay", keys: [k("]")], repeats: true },
     today: { sameRowAs: "previousDay", keys: [k(".")] },
+    week: { show: "W", label: "See the whole week", panel: "The whole week", keys: [k("w")] },
     deselect: { show: "Esc", label: "Back to the day's summary", keys: [k("escape")] },
+  },
+  week: {
+    day: { show: "W", label: "Open the day", keys: [k("w")] },
+    previousWeek: {
+      show: "[ ] .",
+      label: "Previous, next, this week",
+      keys: [k("[")],
+      repeats: true,
+    },
+    nextWeek: { sameRowAs: "previousWeek", keys: [k("]")], repeats: true },
+    thisWeek: { sameRowAs: "previousWeek", keys: [k(".")] },
   },
   undo: {
     undo: {

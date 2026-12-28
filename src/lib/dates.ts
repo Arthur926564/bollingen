@@ -64,10 +64,14 @@ export function opensAgain(s: { tomorrowDate: string; dayStartHour: number }): s
   return `${WEEKDAYS[isoWeekday(s.tomorrowDate) - 1]} at ${hour}:00`;
 }
 
+/** "Tue 1", where the month is said nearby. */
+export function weekdayAndDay(iso: string): string {
+  return `${weekdayShort(iso)} ${parseDate(iso).d}`;
+}
+
 /** "Tue 1 Dec" */
 export function shortDate(iso: string): string {
-  const { m, d } = parseDate(iso);
-  return `${weekdayShort(iso)} ${d} ${monthShort(m)}`;
+  return `${weekdayAndDay(iso)} ${monthShort(parseDate(iso).m)}`;
 }
 
 /** "Tue 1 Dec 2026" */

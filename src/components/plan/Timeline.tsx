@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type { BlockKind } from "../../bindings/BlockKind";
 import type { DayPlan } from "../../bindings/DayPlan";
 import type { Draft } from "../../bindings/Draft";
 import {
@@ -15,22 +14,7 @@ import {
   type Bounds,
 } from "../../lib/timeline";
 import { blockRef } from "../../lib/usePlan";
-
-const KIND_CLASS: Record<BlockKind, string> = {
-  deep: "bg-deep text-on-deep",
-  shallow: "bg-shallow text-ink",
-  break: "bg-rest text-ink",
-  admin: "bg-admin text-ink",
-  commitment: "kind-commitment text-ink",
-};
-
-const LOCKED_CLASS: Record<BlockKind, string> = {
-  deep: "kind-locked [--kind:var(--deep)]",
-  shallow: "kind-locked [--kind:var(--shallow)]",
-  break: "kind-locked [--kind:var(--rest)]",
-  admin: "kind-locked [--kind:var(--admin)]",
-  commitment: "kind-commitment text-muted",
-};
+import { KIND_CLASS, LOCKED_CLASS } from "./kinds";
 
 type Drag =
   | { mode: "create"; anchor: number }
@@ -63,10 +47,11 @@ export function Timeline({
   const locked = new Set(plan.blocks.filter((b) => b.locked).map((b) => b.id));
   const meta = new Map(plan.blocks.map((b) => [b.id, b]));
 
-  // Bring the current time (or the morning) into view when a day opens.
+  // Bring the block it opens at, the current time or the morning into view when a day opens.
   useEffect(() => {
     const scroller = area.current?.closest("main");
-    const focus = plan.nowMin ?? Math.max(bounds.start, 8 * 60);
+    const opened = drafts.find((d) => blockRef(d) === selected);
+    const focus = opened?.startMin ?? plan.nowMin ?? Math.max(bounds.start, 8 * 60);
     scroller?.scrollTo({ top: Math.max(0, (focus - bounds.start - 90) * PX_PER_MIN) });
     // Only when the day changes, not on every edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps

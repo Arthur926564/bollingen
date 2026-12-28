@@ -69,7 +69,7 @@ The numbers in brackets are the keys that open each screen.
   hours (planned and logged), your best and hardest sessions and when urges came; write a few
   lines and one if-then plan for the moment that cost you most ("If it's 14:00 and chat pulls
   me in, then I'll close it and press D"); set next week's target and place next week's deep
-  blocks in the planner. The plan shows above the start form all next week, and the next
+  blocks. **See the week** shows them among everything else (`W` in Plan). The if-then plan shows above the start form all next week, and the next
   review asks whether it happened.
 
 ## Words the app uses
