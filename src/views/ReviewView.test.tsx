@@ -56,6 +56,19 @@ describe("Weekly review", () => {
     ]);
   });
 
+  it("says how much of the week no timer measured, if any", async () => {
+    render(<ReviewView />);
+    await settle();
+    expect(screen.queryByTestId("by-hand")).toBeNull();
+    cleanup();
+    reply("review", reviewData({ byHandMinutes: 90 }));
+    render(<ReviewView />);
+    await settle();
+    expect(screen.getByTestId("by-hand").textContent).toBe(
+      "1 h 30 min of this was added by hand: no timer measured it.",
+    );
+  });
+
   it("compares nothing in a week before you started", async () => {
     reply("review", reviewData({ week: week("2026-12-07", { beforeStart: true }) }));
     render(<ReviewView />);

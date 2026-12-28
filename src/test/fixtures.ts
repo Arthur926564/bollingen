@@ -144,6 +144,7 @@ export const reviewData = (over: Partial<ReviewData> = {}): ReviewData => ({
   abandoned: 0,
   unlogged: 0,
   adjusted: 0,
+  byHandMinutes: 0,
   planned: { rows: [], planned: 0, logged: 0, ahead: 0, anyPlan: false },
   change: null,
   distractions: {

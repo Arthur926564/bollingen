@@ -6,7 +6,14 @@ import { formatMinutes } from "../../lib/session";
 export function HoursStep({ data }: { data: ReviewData }) {
   return (
     <div className="grid gap-8">
-      <WeekChart week={data.week} today={data.week.days[6]?.date ?? ""} past />
+      <div>
+        <WeekChart week={data.week} today={data.week.days[6]?.date ?? ""} past />
+        {data.byHandMinutes > 0 && (
+          <p className="text-muted mt-2" data-testid="by-hand">
+            {formatMinutes(data.byHandMinutes)} of this was added by hand: no timer measured it.
+          </p>
+        )}
+      </div>
       <PlannedTable data={data} />
     </div>
   );

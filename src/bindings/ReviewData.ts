@@ -13,6 +13,10 @@ export type ReviewData = { week: Week, sessions: Array<Session>, best: Session |
  */
 adjusted: number, 
 /**
+ * Counted minutes that no timer measured: those of sessions added by hand.
+ */
+byHandMinutes: number, 
+/**
  * Deep time planned in the planner next to logged time.
  */
 planned: PlannedVsLogged, 
