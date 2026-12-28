@@ -71,6 +71,7 @@ or extended it. Names and variables in old entries are those of their day (D26, 
 - **D64** An app that can't open its data says so, and never starts empty next to a copy
 - **D65** A weekly target holds until the next one you set
 - **D66** On Linux, lists and menus follow the theme chosen in Settings
+- **D67** The week in Plan is for looking; you edit in the day
 
 ## D1 — Domain logic lives in Rust (`crates/core`), React is a view (2026-12-05)
 
@@ -1286,6 +1287,19 @@ the light theme on a dark desktop, a black list opened on a pale page.
   Turning GTK dark for the length of a session would make "System" take the desktop for a dark one. Nor can a GTK theme that is dark by name (`Adwaita-dark`) be made light.
 - **The light palette's quiet colours are a little darker:** lines, the selected page, empty days on the Scoreboard, and the grey text to go with them.
   They stood out from the page less than in the dark theme (1.24:1 against 1.52:1 for lines).
+
+## D67 — The week in Plan is for looking; you edit in the day (2026-12-28)
+
+Asked for: the whole week at once, not one day after the other. Chosen by the user from three: only look, move blocks too, or edit everything there.
+
+- **Plan has two views, Day and Week** (`W`). It always opens on today's day. The week shows the plan as it stands, the deep hours of each day, and
+  their sum next to your weekly target if you set one. Logged hours stay on the Scoreboard: this page is about what you intend.
+- **Pressing a day or a block opens that day,** at that block. One place to edit keeps one set of rules: what is locked, what may overlap, undo.
+- **Looking stores nothing.** A day you haven't opened shows what its weekly rules and your timetable would give it, worked out each time. Were it
+  stored, changing a rule or a timetable would find weeks of days planned only because you looked at them. A past day that was never opened stays empty.
+- **08:00 to 18:00, wider when a block needs it,** so a week fits a window without scrolling. A block too short for its title still says it when
+  pointed at, and to a screen reader.
+- **With the keyboard, the day's heading opens it;** blocks aren't tab stops, or crossing a full week would take dozens of presses.
 
 ## Open questions for me
 
